@@ -60,3 +60,22 @@ def test_runes_appear_only_where_svelte_compiles_them() -> None:
         f"{offenders} call a rune, which Svelte compiles only in .svelte and .svelte.ts "
         "files. Rename the module to <name>.svelte.ts, or <name>.svelte.test.ts for a test."
     )
+
+
+LIBRARY_OWNER_COMPARISON = re.compile(
+    r"[Ll]ibrary\.owner_user_id\s*[!=]=|[!=]=\s*\w*[Ll]ibrary\.owner_user_id"
+)
+
+
+def test_only_library_access_compares_a_library_owner() -> None:
+    decider = REPO_ROOT / "services/control-api/src/primer_control/services/library_access.py"
+    assert LIBRARY_OWNER_COMPARISON.search(decider.read_text())
+    offenders = [
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in tracked("services/*/src/*.py", "packages/*/src/*.py")
+        if path != decider and LIBRARY_OWNER_COMPARISON.search(path.read_text())
+    ]
+    assert not offenders, (
+        f"{offenders} compare a library's owner. LibraryAccess alone decides who may read a "
+        "library, so sharing keeps working: take its predicate instead."
+    )
