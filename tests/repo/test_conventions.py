@@ -96,3 +96,25 @@ def test_python_projects_use_dependency_groups_and_uv_build() -> None:
         assert backend in (None, "uv_build"), (
             f"{name} builds with {backend}. Use uv_build, like every other member."
         )
+
+
+COMPONENT_IMPORT = re.compile(
+    r"""^\s*import\s+(?:[^;'"]*?\sfrom\s+)?["']([^"']+)["']""", re.MULTILINE
+)
+COMPONENT_PACKAGES = ("svelte", "$app", "@sivir-ui/svelte", "@lucide/svelte")
+
+
+def test_components_import_ui_from_sivir_and_icons_from_lucide() -> None:
+    components = tracked("apps/web/src/*.svelte")
+    assert components
+    for path in components:
+        for module in COMPONENT_IMPORT.findall(path.read_text()):
+            if module.startswith((".", "$lib", "#lib")):
+                continue
+            assert module.split("/")[0] in COMPONENT_PACKAGES or module.startswith(
+                COMPONENT_PACKAGES
+            ), (
+                f"{path.relative_to(REPO_ROOT)} imports {module}. Components come from "
+                "@sivir-ui/svelte and icons from @lucide/svelte; anything else belongs in a "
+                "module under src/lib that the component imports."
+            )
