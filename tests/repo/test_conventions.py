@@ -1,0 +1,45 @@
+"""Conventions that were prose in AGENTS.md, checked instead of asked for."""
+
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def tracked(*patterns: str) -> list[Path]:
+    listed = subprocess.run(  # noqa: S603 - a fixed git command on repository files
+        ["git", "ls-files", "--", *patterns],  # noqa: S607
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    return [REPO_ROOT / name for name in listed]
+
+
+MIGRATION_IMPORT = re.compile(
+    r"^\s*(?:import alembic\b|from alembic\b|from \S*\bmigrations import|import \S*\.migrations\b)",
+    re.MULTILINE,
+)
+
+
+def test_no_service_runs_its_migrations_on_startup() -> None:
+    sources = [
+        path
+        for path in tracked("services/*/src/*.py")
+        if path.name != "migrations.py" and "alembic" not in path.parts
+    ]
+    assert sources
+    offenders = [
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in sources
+        if MIGRATION_IMPORT.search(path.read_text())
+    ]
+    assert not offenders, (
+        f"{offenders} import Alembic or a migrations module. Services never migrate on "
+        "startup: the chart runs migrations as a pre-install hook "
+        "(deploy/helm/primer/templates/migrations.yaml). Move the call there."
+    )
