@@ -43,3 +43,20 @@ def test_no_service_runs_its_migrations_on_startup() -> None:
         "startup: the chart runs migrations as a pre-install hook "
         "(deploy/helm/primer/templates/migrations.yaml). Move the call there."
     )
+
+
+RUNE_CALL = re.compile(r"\$(?:state|derived|effect|props|bindable|inspect|host)(?:\.\w+)?\(")
+
+
+def test_runes_appear_only_where_svelte_compiles_them() -> None:
+    scripts = tracked("apps/web/src/*.ts")
+    assert scripts
+    offenders = [
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in scripts
+        if ".svelte." not in path.name and RUNE_CALL.search(path.read_text())
+    ]
+    assert not offenders, (
+        f"{offenders} call a rune, which Svelte compiles only in .svelte and .svelte.ts "
+        "files. Rename the module to <name>.svelte.ts, or <name>.svelte.test.ts for a test."
+    )
