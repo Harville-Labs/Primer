@@ -16,7 +16,7 @@ export function isMode(value: unknown): value is Mode {
 }
 
 /** What `system` currently resolves to. */
-export function prefersDark(): boolean {
+function prefersDark(): boolean {
 	return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 

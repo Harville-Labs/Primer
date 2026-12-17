@@ -77,7 +77,7 @@ export function foldGeneration(view: GenerationView, event: RawEvent): Generatio
 }
 
 /** Where a token stands against the same position in the other answer. */
-export type Agreement = 'same' | 'first' | 'after';
+type Agreement = 'same' | 'first' | 'after';
 
 export interface MarkedToken {
 	token: InspectedToken;

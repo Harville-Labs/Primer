@@ -40,7 +40,7 @@ export interface ChatApiOptions {
  * unrelated bug produces. Usually a restart or a deploy in progress, so
  * trying again is the advice.
  */
-export const CHAT_UNREACHABLE: ProblemDetail = {
+const CHAT_UNREACHABLE: ProblemDetail = {
 	code: 'chat_unreachable',
 	title: 'Chat is unreachable',
 	status: 503,

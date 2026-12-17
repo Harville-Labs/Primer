@@ -202,7 +202,7 @@ export async function* parseEvents(body: ReadableStream<Uint8Array>): AsyncGener
  * - the SSE `id:` field carries the same number, but as text, and reading
  * one of the two rather than both keeps a single source of truth.
  */
-export function decode(data: string): RawEvent | null {
+function decode(data: string): RawEvent | null {
 	if (!data) return null;
 	try {
 		return JSON.parse(data) as RawEvent;

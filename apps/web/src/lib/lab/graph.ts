@@ -12,7 +12,7 @@ import { visibleToken } from './heatmap';
  * that with a hunt.
  */
 
-export const COLUMN = 76;
+const COLUMN = 76;
 export const ROW = 40;
 const PAD = 28;
 /** Room on the left for the layer labels. */
@@ -26,7 +26,7 @@ export interface Placed {
 	y: number;
 }
 
-export interface PlacedEdge {
+interface PlacedEdge {
 	edge: GraphEdge;
 	from: Placed;
 	to: Placed;

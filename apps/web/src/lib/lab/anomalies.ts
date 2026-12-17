@@ -20,7 +20,7 @@ import { modelName } from './model';
  */
 
 /** A chat endpoint, scored through Chat from the logprobs it returns. */
-export interface EndpointSource {
+interface EndpointSource {
 	kind: 'endpoint';
 	key: string;
 	label: string;
@@ -31,7 +31,7 @@ export interface EndpointSource {
 }
 
 /** Lab's resident model, which holds the whole distribution at every token. */
-export interface LabSource {
+interface LabSource {
 	kind: 'lab';
 	key: 'lab';
 	label: string;
