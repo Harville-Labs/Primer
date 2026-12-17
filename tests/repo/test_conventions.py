@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import tomllib
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -79,3 +80,19 @@ def test_only_library_access_compares_a_library_owner() -> None:
         f"{offenders} compare a library's owner. LibraryAccess alone decides who may read a "
         "library, so sharing keeps working: take its predicate instead."
     )
+
+
+def test_python_projects_use_dependency_groups_and_uv_build() -> None:
+    projects = tracked("pyproject.toml", "*/pyproject.toml")
+    assert len(projects) > 1
+    for path in projects:
+        config = tomllib.loads(path.read_text())
+        name = path.relative_to(REPO_ROOT).as_posix()
+        assert "optional-dependencies" not in config.get("project", {}), (
+            f"{name} declares [project.optional-dependencies]. Put the group in "
+            "[dependency-groups] instead."
+        )
+        backend = config.get("build-system", {}).get("build-backend")
+        assert backend in (None, "uv_build"), (
+            f"{name} builds with {backend}. Use uv_build, like every other member."
+        )
