@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
+from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from primer_service.db import Database
-from primer_service.errors import ProblemError, problem_response, rendered, validation_problem
+from primer_service.errors import install_problem_handlers
 
 from primer_chat import __version__
 from primer_chat.clients import ControlClient, LibraryAuthority, PassageSource, RetrievalClient
@@ -67,19 +66,7 @@ def create_app(
         tools or ToolDesk(settings.tools, build_invoker(settings.tools)),
     )
 
-    @app.exception_handler(ProblemError)
-    async def _handle_problem(request: Request, exc: ProblemError) -> JSONResponse:
-        return problem_response(request, exc)
-
-    @app.exception_handler(RequestValidationError)
-    async def _handle_validation(request: Request, exc: RequestValidationError) -> JSONResponse:
-        """Answer a malformed request in the shape every other failure uses.
-
-        Without this, FastAPI answers in its own: a list of objects under
-        `detail`, where the contract promises a string. Clients read it as
-        one, and a rejected field arrived on screen as "[object Object]".
-        """
-        return rendered(request, validation_problem(exc))
+    install_problem_handlers(app)
 
     @app.get("/health/live", summary="Process liveness")
     async def live() -> dict[str, str]:

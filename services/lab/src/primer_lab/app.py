@@ -8,12 +8,10 @@ from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 from nnterp import StandardizedTransformer
 from primer_service.db import Database
-from primer_service.errors import ProblemError, problem_response, rendered, validation_problem
+from primer_service.errors import install_problem_handlers
 
 from primer_lab import __version__, editing, experiments, graphs, probes, saved, scan, scoring
 from primer_lab.config import Settings
@@ -113,13 +111,7 @@ def create_app(
     app.state.host = host
     app.state.database = database
 
-    @app.exception_handler(ProblemError)
-    async def _handle_problem(request: Request, exc: ProblemError) -> JSONResponse:
-        return problem_response(request, exc)
-
-    @app.exception_handler(RequestValidationError)
-    async def _handle_validation(request: Request, exc: RequestValidationError) -> JSONResponse:
-        return rendered(request, validation_problem(exc))
+    install_problem_handlers(app)
 
     @app.get("/health/live", summary="Process liveness")
     async def live() -> dict[str, str]:
