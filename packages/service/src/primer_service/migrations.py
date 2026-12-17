@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
-from alembic import context
+from alembic import command, context
+from alembic.config import Config
 from psycopg import sql
 from sqlalchemy import Connection, MetaData, engine_from_config, pool, text
 
@@ -161,3 +163,26 @@ def run_migrations(schema: str, metadata: MetaData) -> None:
         if role is not None:
             grant_runtime_role(connection, schema, role)
             connection.commit()
+
+
+@dataclass(frozen=True)
+class Migrations:
+    """One service's Alembic scripts, run from tests and entrypoints."""
+
+    script_location: Path
+
+    def config(self, url: str) -> Config:
+        config = Config()
+        config.set_main_option("script_location", str(self.script_location))
+        config.set_main_option("sqlalchemy.url", as_sync_url(url))
+        return config
+
+    def upgrade_to_head(self, url: str) -> None:
+        command.upgrade(self.config(url), "head")
+
+    def downgrade_to_base(self, url: str) -> None:
+        command.downgrade(self.config(url), "base")
+
+    def check_for_drift(self, url: str) -> None:
+        """Raise if the models describe a schema the migrations do not produce."""
+        command.check(self.config(url))
