@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from lab_owned import make
 from lab_streams import PROMPT, completed, generate
 from lab_support import HYBRID_EOS, HYBRID_LAYERS, TINY, build_tiny_hybrid_model, lab, settle
-from primer_contracts.lab import LocalModel
+from primer_contracts.lab_status import LocalModel
 from primer_lab.inspection import special_ids
 from primer_lab.interventions import generate as generate_tokens
 from primer_lab.interventions import stop_tokens

@@ -17,14 +17,13 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import torch
-from primer_contracts.lab import (
+from primer_contracts.lab import Probe, SteeringVector
+from primer_contracts.lab_status import (
     HubModel,
     LabModelStatus,
     LocalModel,
     ModelSwitch,
-    Probe,
     SaeStatus,
-    SteeringVector,
     TranscoderStatus,
 )
 

@@ -14,7 +14,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request
 from primer_contracts.indexing import Passage
-from primer_contracts.lab import LabModelStatus, Probe
+from primer_contracts.lab import Probe
+from primer_contracts.lab_status import LabModelStatus
 from pydantic import BaseModel, ConfigDict, Field
 
 from primer_lab.identity import CurrentPrincipal

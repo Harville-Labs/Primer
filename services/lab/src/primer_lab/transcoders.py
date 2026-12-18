@@ -20,8 +20,8 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from primer_contracts.lab import HubModel, TranscoderStatus
 from primer_contracts.lab_graphs import TRANSCODER_INPUT_HOOK, TRANSCODER_OUTPUT_HOOK
+from primer_contracts.lab_status import HubModel, TranscoderStatus
 from pydantic import BaseModel, ConfigDict, ValidationError
 from safetensors import SafetensorError, safe_open
 

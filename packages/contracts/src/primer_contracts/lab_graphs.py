@@ -16,7 +16,8 @@ from typing import Literal
 from pydantic import Field
 
 from primer_contracts.base import WireModel
-from primer_contracts.lab import VERBATIM, LabModelStatus, TranscoderStatus
+from primer_contracts.lab import VERBATIM
+from primer_contracts.lab_status import LabModelStatus, TranscoderStatus
 
 #: The hooks the published Qwen3 transcoders read and write. A transcoder
 #: trained on any other pair stands in for something else, and its graph
