@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from primer_contracts.lab import SaeStatus, TranscoderStatus
+from primer_contracts.lab_status import SaeStatus, TranscoderStatus
 
 
 class Fetched[Status](Protocol):

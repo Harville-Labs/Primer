@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from test_chart import containers, env_of, named, of_kind, refusal, render, workloads
+from chart import containers, env_of, named, of_kind, refusal, render, workloads
 
 OWN = ("vectorStore.url=https://qdrant.vectors:6333", "vectorStore.qdrant.enabled=false")
 KEYED = ("vectorStore.existingSecret=primer-qdrant",)

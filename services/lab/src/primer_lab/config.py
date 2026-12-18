@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, Literal
 
-from primer_contracts.lab import REPOSITORY_PATTERN, HubModel, LocalModel
+from primer_contracts.lab_status import REPOSITORY_PATTERN, HubModel, LocalModel
 from primer_service.identity import IdentitySettings
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict

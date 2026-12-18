@@ -16,10 +16,9 @@ from primer_contracts.lab import (
     ChatTurn,
     InspectRequest,
     InspectResponse,
-    LabStatus,
-    LoadModelRequest,
     PromptInput,
 )
+from primer_contracts.lab_status import LabStatus, LoadModelRequest
 from primer_service.errors import ProblemError
 
 from primer_lab.config import Settings

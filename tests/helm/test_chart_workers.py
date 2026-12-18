@@ -6,7 +6,7 @@ worker assertions and is past the size a file should be.
 
 from __future__ import annotations
 
-from test_chart import containers, named, render
+from chart import containers, named, render
 
 
 def pool_of(worker: str) -> str:

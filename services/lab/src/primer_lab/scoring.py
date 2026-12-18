@@ -18,7 +18,8 @@ from typing import Any, Literal
 import torch
 from fastapi import APIRouter, Request
 from primer_anomaly import SequenceScore, entropy_bits, score_exact
-from primer_contracts.lab import LabModelStatus, Probe, PromptInput
+from primer_contracts.lab import Probe, PromptInput
+from primer_contracts.lab_status import LabModelStatus
 from pydantic import BaseModel, ConfigDict, Field
 
 from primer_lab.config import Settings

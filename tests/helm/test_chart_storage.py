@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from test_chart import named, of_kind, refusal, render
+from chart import named, of_kind, refusal, render
 
 ON_A_VOLUME = ("sourceStore.url=file:///var/lib/primer/sources", "sourceStore.volume.enabled=true")
 #: Every optional workload that opens the store, so "nowhere else" is tested

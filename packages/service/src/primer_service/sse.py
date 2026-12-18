@@ -28,8 +28,3 @@ def encode(event: Event) -> str:
     kind = getattr(event, "type", "message")
     body = event.model_dump_json()
     return f"id: {event.id}\nevent: {kind}\ndata: {body}\n\n"
-
-
-def comment(text: str) -> str:
-    """An SSE comment, which keeps a connection alive without being an event."""
-    return f": {text}\n\n"

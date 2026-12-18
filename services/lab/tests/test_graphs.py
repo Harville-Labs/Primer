@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 from lab_graphs import CANNED, TRANSCODERS, FakeBuilder, build_transcoders
 from lab_support import MODEL, lab, settle
-from primer_contracts.lab import HubModel
+from primer_contracts.lab_status import HubModel
 from primer_lab.config import Settings
 
 GRAPH = "/api/v1/lab/graph"

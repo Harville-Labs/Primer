@@ -18,7 +18,7 @@ extract when a third service needs it, and a third one still does not.
 
 from __future__ import annotations
 
-from fastapi import Request, status
+from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from primer_contracts.errors import ErrorCode, ProblemDetail
@@ -123,3 +123,15 @@ def rendered(request: Request, problem: ProblemDetail) -> JSONResponse:
         ),
         media_type=PROBLEM_MEDIA_TYPE,
     )
+
+
+def install_problem_handlers(app: FastAPI) -> None:
+    """Answer raised problems and malformed requests in the one problem shape."""
+
+    @app.exception_handler(ProblemError)
+    async def handle_problem(request: Request, exc: ProblemError) -> JSONResponse:
+        return problem_response(request, exc)
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation(request: Request, exc: RequestValidationError) -> JSONResponse:
+        return rendered(request, validation_problem(exc))

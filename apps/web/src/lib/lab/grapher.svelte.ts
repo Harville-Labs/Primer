@@ -16,8 +16,8 @@ export interface GrapherOptions {
 }
 
 /** Lab's defaults, which `GraphRequest` documents. */
-export const NODE_THRESHOLD = 0.8;
-export const EDGE_THRESHOLD = 0.98;
+const NODE_THRESHOLD = 0.8;
+const EDGE_THRESHOLD = 0.98;
 
 export class Grapher {
 	prompt = $state('');

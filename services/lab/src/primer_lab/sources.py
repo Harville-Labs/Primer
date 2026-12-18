@@ -23,7 +23,7 @@ from huggingface_hub.errors import (
     RevisionNotFoundError,
 )
 from huggingface_hub.utils import filter_repo_objects
-from primer_contracts.lab import HubModel, LocalModel
+from primer_contracts.lab_status import HubModel, LocalModel
 
 from primer_lab.config import Settings
 from primer_lab.weights import WeightsRefused, check_config, check_weights

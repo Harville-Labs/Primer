@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from test_chart import containers, env_of, named, of_kind, refusal, render, workloads
+from chart import containers, env_of, named, of_kind, refusal, render, workloads
 from test_chart_qdrant import admitted
 
 OWN_EMBEDDER = (

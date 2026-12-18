@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from test_chart import containers, named, of_kind, refusal, render, workloads
+from chart import containers, named, of_kind, refusal, render, workloads
 
 BUNDLED = ("postgresql.bundled.enabled=true",)
 DATABASE_ADDRESS = "@primer-primer-postgresql:5432/primer"

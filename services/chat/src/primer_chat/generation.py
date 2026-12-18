@@ -395,35 +395,3 @@ def _exchanged(exchanges: tuple[ToolExchange, ...]) -> list[ChatMessage]:
             ChatMessage.from_tool(exchange.result, origin=exchange.call, error=exchange.failed)
         )
     return messages
-
-
-class StaticGenerator:
-    """A generator that replays fixed fragments. For tests and for offline use.
-
-    Plain strings are answer text, which is what almost every caller wants.
-    A caller exercising a reasoning model passes `Fragment`s instead and says
-    which channel each belongs to.
-    """
-
-    def __init__(
-        self, fragments: Iterator[str | Fragment] | list[str | Fragment], model: str = "static"
-    ) -> None:
-        self._fragments = [
-            fragment if isinstance(fragment, Fragment) else Fragment(Channel.ANSWER, fragment)
-            for fragment in fragments
-        ]
-        self.model = model
-
-    async def stream(
-        self,
-        system_prompt: str,
-        user_prompt: str,
-        *,
-        history: tuple[HistoryTurn, ...] = (),
-        model: str | None = None,
-        endpoint: Endpoint | None = None,
-        tools: Sequence[Tool] = (),
-        exchanges: tuple[ToolExchange, ...] = (),
-    ) -> AsyncIterator[Fragment | ToolCall]:
-        for fragment in self._fragments:
-            yield fragment

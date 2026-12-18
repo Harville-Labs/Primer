@@ -24,14 +24,8 @@ import numpy as np
 import torch
 from fastapi import APIRouter, Depends, Request, Response, status
 from primer_contracts.errors import ErrorCode
-from primer_contracts.lab import (
-    GenerateRequest,
-    GenerationCompleted,
-    HubModel,
-    LabModelStatus,
-    Probe,
-    SteeringVector,
-)
+from primer_contracts.lab import GenerateRequest, GenerationCompleted, Probe, SteeringVector
+from primer_contracts.lab_status import HubModel, LabModelStatus
 from primer_service.db import get_session
 from primer_service.durable import DurableRoute
 from primer_service.errors import ProblemError

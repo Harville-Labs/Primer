@@ -15,7 +15,7 @@ from typing import Any, cast
 import torch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from primer_contracts.lab import HubModel, LocalModel
+from primer_contracts.lab_status import HubModel, LocalModel
 from primer_lab.app import create_app
 from primer_lab.config import Settings
 from primer_service.credentials import WEB_TOKEN_HEADER

@@ -182,27 +182,6 @@ class Canvas:
         if label:
             self.chip(lx, ly + label_dy, label)
 
-    def elbow(
-        self,
-        start: tuple[float, float],
-        end: tuple[float, float],
-        *,
-        label: str = "",
-        via_y: float | None = None,
-        dashed: bool = False,
-    ) -> None:
-        """A right-angled connector, for links that must route around a box."""
-        (x1, y1), (x2, y2) = start, end
-        mid = via_y if via_y is not None else (y1 + y2) / 2
-        dash = ' stroke-dasharray="6 5"' if dashed else ""
-        path = f"M {x1} {y1} L {x1} {mid} L {x2} {mid} L {x2} {y2}"
-        self.add(
-            f'<path d="{path}" fill="none" class="edge" stroke-width="1.6"{dash} '
-            f'marker-end="url(#arrow)" stroke-linejoin="round"/>'
-        )
-        if label:
-            self.chip((x1 + x2) / 2, mid, label)
-
     def route(
         self,
         points: list[tuple[float, float]],

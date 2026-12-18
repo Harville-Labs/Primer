@@ -45,7 +45,7 @@ export interface LabApiOptions {
  * one optional service that is not running. Lab loads a model when it
  * starts, which takes a while, so trying again is the right advice.
  */
-export const LAB_UNREACHABLE: ProblemDetail = {
+const LAB_UNREACHABLE: ProblemDetail = {
 	code: 'lab_unreachable',
 	title: 'Lab is unreachable',
 	status: 503,

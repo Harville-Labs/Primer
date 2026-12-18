@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Literal
 
 import torch
-from primer_contracts.lab import SaeStatus
+from primer_contracts.lab_status import SaeStatus
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from primer_lab.config import Settings
