@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from test_chart import containers, named, render
+from chart import containers, named, render
 
 
 def test_the_proxy_waits_as_long_as_the_web_app_does_for_a_response() -> None:

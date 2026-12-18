@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from test_chart import render
+from chart import render
 from test_chart_graph import BUNDLED
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"

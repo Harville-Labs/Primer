@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from test_chart import containers, render, workloads
+from chart import containers, render, workloads
 
 BUNDLED = ("postgresql.bundled.enabled=true", "lab.enabled=true")
 STUDIO = ("studio.enabled=true", "studio.retentionDays=30")

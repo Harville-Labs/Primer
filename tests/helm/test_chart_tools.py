@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from test_chart import containers, env_of, named, of_kind, refusal, render
+from chart import containers, env_of, named, of_kind, refusal, render
 
 TOOLS_ON = ("tools.enabled=true",)
 SEARCH_ON = (*TOOLS_ON, "tools.search.enabled=true")
