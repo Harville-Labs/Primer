@@ -61,7 +61,7 @@ fails to find the binary.
 | Python 3.13; ty, never mypy or Pyright; `docs/superpowers/` untracked | `tests/repo/test_layout.py` |
 | Web types are generated from `schemas/`; identity headers go through `forward.ts` | `tests/repo/test_layout.py`, CI diff |
 | The browser never calls a service; only server code does | SvelteKit server-only modules (`$lib/server`, private env) |
-| Compose has no authentication; no secrets inlined | `tests/compose/`, `tests/helm/test_chart_credentials.py` |
+| Compose has no authentication; no secrets inlined | `tests/compose/`, `tests/helm/` |
 
 ## Judgment
 
