@@ -76,7 +76,6 @@ def test_the_index_worker_is_given_chat_to_extract_with(compose_config: dict[str
     assert "${PRIMER_GRAPH_EXTRACTION_API_KEY:-${" not in BASE.read_text()
 
 
-#: An operator's own PostgreSQL, in place of the bundled one.
 EXTERNAL_DATABASE_URL = "postgresql://primer:theirs@db.example:5432/primer"
 
 

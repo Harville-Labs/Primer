@@ -101,7 +101,6 @@ def test_several_replicas_on_a_single_node_volume_are_refused() -> None:
         "workers.parse.replicas=2", "workers.parse.modelCache.accessMode=ReadWriteOnce"
     )
 
-    # The way out is named, not just the problem.
     assert "Leave accessMode unset" in message
     assert "modelCache.enabled" in message
 
@@ -156,8 +155,6 @@ def test_every_worker_is_told_how_many_processes_to_run(
     for name, workload in workers.items():
         command = containers(workload)[0]["command"]
         assert "--concurrency" in command, name
-        # A number, not an empty string: `--concurrency ""` is how a
-        # required value that was set to nothing would reach Celery.
         assert int(command[command.index("--concurrency") + 1]) >= 1, name
 
 
@@ -387,8 +384,6 @@ def test_one_service_can_be_autoscaled_without_the_others() -> None:
     scalers = of_kind(rendered, "HorizontalPodAutoscaler")
 
     assert [scaler["metadata"]["name"] for scaler in scalers] == ["primer-primer-chat"]
-    # Merged over the shared defaults, so turning one on does not mean
-    # restating every threshold.
     assert scalers[0]["spec"]["minReplicas"] == 2
     assert scalers[0]["spec"]["maxReplicas"] == 6
 

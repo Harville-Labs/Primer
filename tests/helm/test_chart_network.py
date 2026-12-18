@@ -14,8 +14,6 @@ def test_nothing_is_reachable_until_something_allows_it(
     floor = policies(manifests)["all"]
 
     assert floor["spec"]["policyTypes"] == ["Ingress"]
-    # No `ingress` key at all is what makes it a deny: an empty list of rules
-    # matches nothing, while a missing policyTypes would restrict nothing.
     assert "ingress" not in floor["spec"]
     assert "app.kubernetes.io/component" not in floor["spec"]["podSelector"]["matchLabels"]
 
@@ -32,8 +30,6 @@ def test_each_service_admits_exactly_what_calls_it(manifests: list[dict[str, Any
     assert admits["control"] == {"web", "chat", "worker-parse", "worker-index"}
     assert admits["chat"] == {"web"}
     assert admits["retrieval"] == {"chat", "worker-parse", "worker-index"}
-    # Only the proxy reaches the web app: a pod that could reach it directly
-    # would arrive with no session and be whatever headers it chose to send.
     assert admits["web"] == {"auth"}
 
 
@@ -84,8 +80,6 @@ def test_every_workload_runs_as_its_own_account(manifests: list[dict[str, Any]])
     for name, workload in workloads(manifests).items():
         account = workload["spec"]["template"]["spec"].get("serviceAccountName")
         assert account in accounts, f"{name} runs as an account this chart did not create"
-        # The migration jobs are one component run three times, so they share
-        # one account; nothing else may.
         if not name.rsplit("-", 1)[0].endswith("migrate"):
             assert account not in seen, f"{account} is shared"
             seen.add(account)
@@ -117,10 +111,6 @@ def test_an_account_can_carry_the_cloud_role_that_reads_the_bucket() -> None:
     }
 
     role = "eks.amazonaws.com/role-arn"
-    # Present, not sole: these accounts are Helm hooks and carry the
-    # annotations that make them one. Asserting the whole map would make this
-    # a test of how the accounts are installed rather than of who may read
-    # the bucket.
     assert annotated["primer-primer-worker-parse"][role] == "arn:aws:iam::1:role/sources"
     assert role not in annotated["primer-primer-chat"]
 
@@ -133,6 +123,4 @@ def test_a_cluster_that_manages_its_own_accounts_can_say_so() -> None:
     for name, workload in workloads(rendered).items():
         pod = workload["spec"]["template"]["spec"]
         assert pod["serviceAccountName"] == "default", name
-        # Still not mounted: the default account's token is the one worth
-        # mounting least.
         assert pod["automountServiceAccountToken"] is False, name
