@@ -15,10 +15,10 @@ from pydantic import Base64Bytes, Field, model_validator
 
 from primer_contracts.base import WireModel
 from primer_contracts.images import (
-    MAX_IMAGES_PER_REQUEST,
     MAX_INPUT_BYTES,
     ImageModel,
     ImageOperation,
+    ImageParameters,
     ImageSize,
     ImageStreamEvent,
 )
@@ -70,7 +70,7 @@ class StudioImage(WireModel):
     provenance: StudioProvenance | None = None
 
 
-class StudioGeneration(WireModel):
+class StudioGeneration(ImageParameters):
     """One request to make images, as a person sends it.
 
     The same fields as Chat's `ImageRequest`, except that the image to edit
@@ -78,15 +78,6 @@ class StudioGeneration(WireModel):
     images, which is what lets the result record where it came from.
     """
 
-    provider_id: UUID
-    model: ImageModel
-    operation: ImageOperation
-    prompt: str = Field(min_length=1, max_length=4000)
-    negative_prompt: str | None = Field(default=None, max_length=4000)
-    size: ImageSize
-    count: int = Field(default=1, ge=1, le=MAX_IMAGES_PER_REQUEST)
-    seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
-    steps: int | None = Field(default=None, ge=1, le=200)
     source_id: UUID | None = None
     #: White where the image may change. Sent rather than stored: a mask is
     #: a working tool for one request, not an image anyone wants in a gallery.
@@ -94,14 +85,11 @@ class StudioGeneration(WireModel):
 
     @model_validator(mode="after")
     def _inputs_match_operation(self) -> Self:
-        if self.operation == "generate" and (self.source_id or self.mask):
-            raise ValueError("generating from a prompt takes no source image or mask")
-        if self.operation != "generate" and self.source_id is None:
-            raise ValueError(f"{self.operation} needs the image to change")
-        if self.operation == "edit" and self.mask:
-            raise ValueError("a mask is for inpaint; edit changes the whole image")
-        if self.operation == "inpaint" and not self.mask:
-            raise ValueError("inpaint needs a mask marking what may change")
+        problem = self.operation_problem(
+            self.source_id is not None, bool(self.mask), "source image"
+        )
+        if problem:
+            raise ValueError(problem)
         if self.mask is not None and len(self.mask) > MAX_INPUT_BYTES:
             raise ValueError(f"the mask is larger than {MAX_INPUT_BYTES} bytes")
         return self

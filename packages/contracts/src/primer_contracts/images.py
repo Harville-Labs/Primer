@@ -209,8 +209,8 @@ class ImageCapabilities(WireModel):
         return next((t for t in self.templates if t.name == name), None)
 
 
-class ImageRequest(WireModel):
-    """One generation or edit, as Control asks Chat for it."""
+class ImageParameters(WireModel):
+    """What to make, as both a person's request and Chat's request name it."""
 
     provider_id: UUID
     model: ImageModel
@@ -223,6 +223,22 @@ class ImageRequest(WireModel):
     #: Extension fields too, which vLLM-Omni and LocalAI read.
     seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
     steps: int | None = Field(default=None, ge=1, le=200)
+
+    def operation_problem(self, has_source: bool, has_mask: bool, source: str) -> str | None:
+        if self.operation == "generate" and (has_source or has_mask):
+            return f"generating from a prompt takes no {source} or mask"
+        if self.operation != "generate" and not has_source:
+            return f"{self.operation} needs the image to change"
+        if self.operation == "edit" and has_mask:
+            return "a mask is for inpaint; edit changes the whole image"
+        if self.operation == "inpaint" and not has_mask:
+            return "inpaint needs a mask marking what may change"
+        return None
+
+
+class ImageRequest(ImageParameters):
+    """One generation or edit, as Control asks Chat for it."""
+
     #: The image being edited, and for inpainting the mask: white where the
     #: image may change.
     image: Base64Bytes | None = None
@@ -230,14 +246,9 @@ class ImageRequest(WireModel):
 
     @model_validator(mode="after")
     def _inputs_match_operation(self) -> Self:
-        if self.operation == "generate" and (self.image or self.mask):
-            raise ValueError("generating from a prompt takes no image or mask")
-        if self.operation != "generate" and not self.image:
-            raise ValueError(f"{self.operation} needs the image to change")
-        if self.operation == "edit" and self.mask:
-            raise ValueError("a mask is for inpaint; edit changes the whole image")
-        if self.operation == "inpaint" and not self.mask:
-            raise ValueError("inpaint needs a mask marking what may change")
+        problem = self.operation_problem(bool(self.image), bool(self.mask), "image")
+        if problem:
+            raise ValueError(problem)
         for name, data in (("image", self.image), ("mask", self.mask)):
             if data is not None and len(data) > MAX_INPUT_BYTES:
                 raise ValueError(f"the {name} is larger than {MAX_INPUT_BYTES} bytes")
