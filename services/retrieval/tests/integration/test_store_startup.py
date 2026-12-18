@@ -43,3 +43,18 @@ def test_a_store_first_used_before_qdrant_is_up_creates_its_collection_once_it_i
 
     with qdrant_on_port(port):
         assert store.count_documents_by_filter(READINESS_FILTER) == 0
+
+
+async def test_the_async_path_also_creates_its_collection_once_qdrant_is_up(
+    qdrant_on_port: Callable[[int], QdrantContainer],
+) -> None:
+    port = unused_port()
+    store = build_document_store(
+        Settings(qdrant_url=f"http://127.0.0.1:{port}", qdrant_index="late_qdrant_async")
+    )
+
+    with pytest.raises(Exception):  # noqa: B017 - any transport error; nothing is listening
+        await store.count_documents_by_filter_async(READINESS_FILTER)
+
+    with qdrant_on_port(port):
+        assert await store.count_documents_by_filter_async(READINESS_FILTER) == 0
