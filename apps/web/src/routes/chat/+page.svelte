@@ -1,20 +1,18 @@
 <script lang="ts">
 	import {
 		Alert,
-		Attachment,
 		Button,
 		Composer,
 		Conversation,
-		Progress,
-		Toggle
+		Progress
 	} from '@sivir-ui/svelte';
-	import { Library, Plus } from '@lucide/svelte';
+	import { Plus } from '@lucide/svelte';
 	import { afterNavigate, goto, invalidateAll, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import CitationPanel from '#lib/components/CitationPanel.svelte';
 	import { LibrarySources } from '#lib/library-sources.svelte.ts';
-	import LibraryLink from '#lib/components/LibraryLink.svelte';
+	import ChatScope from '#lib/components/ChatScope.svelte';
 	import ModelPicker from '#lib/components/ModelPicker.svelte';
 	import ChatTurn from '#lib/components/ChatTurn.svelte';
 	import UploadNotices from '#lib/components/UploadNotices.svelte';
@@ -473,44 +471,13 @@
 		</Composer.Toolbar>
 	</Composer.Root>
 
-	<!--
-	  Below the composer, because whether this question is answered from your
-	  documents belongs with asking it rather than with the page around it.
-	-->
-	<div class="mt-2 flex flex-wrap items-center justify-between gap-3">
-		<div class="flex flex-wrap items-center gap-2">
-			<LibraryLink libraries={data.libraries} bind:value={libraryId} locked={started} />
-			{#if libraryId}
-				<Toggle
-					bind:pressed={acrossLibrary}
-					size="sm"
-					variant="outlined"
-					title="Answer from passages across the whole library, not only the nearest ones"
-				>
-					<Library class="size-4" aria-hidden="true" />
-					Across the library
-				</Toggle>
-			{/if}
-			{#each uploads.pending as upload (upload.id)}
-				<!--
-				  A preview of the document it is about to become rather than a
-				  bare spinner - what is happening is that this file specifically
-				  is becoming part of the library, not that work of some kind is in
-				  progress.
-				-->
-				<Attachment.Item
-					file={upload.file}
-					status={upload.status}
-					removable={false}
-					class="max-w-[14rem]"
-				/>
-			{/each}
-		</div>
-
-		{#if !libraryId}
-			<p class="mr-12 text-xs text-muted-foreground sm:mr-0">Answers will not be cited.</p>
-		{/if}
-	</div>
+	<ChatScope
+		libraries={data.libraries}
+		bind:libraryId
+		bind:acrossLibrary
+		locked={started}
+		pending={uploads.pending}
+	/>
 
 	<!--
 	  Uploads happen without the user reading this corner of the page, so they
