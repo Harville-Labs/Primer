@@ -28,7 +28,7 @@ from fastapi.testclient import TestClient
 from primer_retrieval.app import create_app
 from primer_retrieval.config import Settings
 
-SERVICE_TOKEN = "test-service-token"  # noqa: S105
+SERVICE_TOKEN = "test-service-token"
 
 
 class UnreachableEmbedder:
@@ -40,6 +40,7 @@ class UnreachableEmbedder:
 
 @pytest.fixture
 def client() -> TestClient:
+    unused: Any = object()
     app = create_app(
         Settings(
             embedding_base_url="http://nothing-here:8080/v1",
@@ -47,11 +48,11 @@ def client() -> TestClient:
             internal_api_token=SERVICE_TOKEN,
             worker_token=SERVICE_TOKEN,
         ),
-        store=object(),  # ty: ignore[invalid-argument-type]
+        store=unused,
         verify_embedder=lambda _consequence: None,
         document_embedder=UnreachableEmbedder(),
         text_embedder=UnreachableEmbedder(),
-        retriever=object(),
+        retriever=unused,
     )
     return TestClient(app, raise_server_exceptions=False)
 
@@ -165,6 +166,7 @@ class WorkingEmbedder:
 
 
 def client_storing(store: Any) -> TestClient:
+    unused: Any = object()
     app = create_app(
         Settings(
             embedding_base_url="http://nothing-here:8080/v1",
@@ -176,7 +178,7 @@ def client_storing(store: Any) -> TestClient:
         verify_embedder=lambda _consequence: None,
         document_embedder=WorkingEmbedder(),
         text_embedder=UnreachableEmbedder(),
-        retriever=object(),
+        retriever=unused,
     )
     return TestClient(app, raise_server_exceptions=False)
 

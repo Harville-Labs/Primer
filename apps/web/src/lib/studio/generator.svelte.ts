@@ -1,3 +1,4 @@
+import { readBody } from "#lib/api/body.ts";
 import { parseEvents } from "#lib/api/sse.ts";
 import type {
   DocumentSummary,
@@ -191,7 +192,7 @@ export class Generator {
     try {
       const response = await this.fetch("/studio/images", { method: "POST", body: form });
       if (!response.ok) throw await problemOf(response);
-      const image = (await response.json()) as StudioImage;
+      const image = await readBody<StudioImage>(response);
       this.history = [image, ...this.history];
       this.source = image;
     } catch (failure) {
@@ -208,7 +209,7 @@ export class Generator {
         `/studio/images?before=${encodeURIComponent(oldest.created_at)}`,
       );
       if (!response.ok) throw await problemOf(response);
-      const page = (await response.json()) as StudioImage[];
+      const page = await readBody<StudioImage[]>(response);
       const shown = new Set(this.history.map((each) => each.id));
       this.history = [...this.history, ...page.filter((each) => !shown.has(each.id))];
       this.more = page.length > 0;
@@ -243,7 +244,7 @@ export class Generator {
         body: JSON.stringify({ library_id: libraryId }),
       });
       if (!response.ok) throw await problemOf(response);
-      return (await response.json()) as DocumentSummary;
+      return await readBody<DocumentSummary>(response);
     } catch (failure) {
       this.failure = asFailure(failure);
       return null;

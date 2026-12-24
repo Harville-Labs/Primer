@@ -35,7 +35,7 @@ def schemas() -> dict[str, dict[str, Any]]:
         "control": create_control(ControlSettings(auth_mode="disabled")).openapi(),
         "chat": create_chat(ChatSettings(auth_mode="disabled")).openapi(),
         "retrieval": create_retrieval(
-            RetrievalSettings(graph_url="bolt://localhost:7687", graph_password="unused")  # noqa: S106
+            RetrievalSettings(graph_url="bolt://localhost:7687", graph_password="unused")
         ).openapi(),
         "lab": create_lab(LabSettings()).openapi(),
     }

@@ -58,7 +58,7 @@ def stack(*, wrote: bool) -> tuple[TestClient, list[str]]:
     router = APIRouter(route_class=DurableRoute)
 
     @router.post("/things", status_code=201)
-    async def create(_: Any = Depends(get_session)) -> dict[str, str]:  # noqa: B008
+    async def create(_: Any = Depends(get_session)) -> dict[str, str]:
         events.append("endpoint")
         return {"created": "yes"}
 
@@ -107,7 +107,7 @@ def test_every_kind_of_pending_change_counts(field: str) -> None:
     router = APIRouter(route_class=DurableRoute)
 
     @router.post("/things", status_code=201)
-    async def create(_: Any = Depends(get_session)) -> dict[str, str]:  # noqa: B008
+    async def create(_: Any = Depends(get_session)) -> dict[str, str]:
         events.append("endpoint")
         return {"created": "yes"}
 

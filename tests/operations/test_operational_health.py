@@ -25,8 +25,8 @@ from primer_retrieval.app import create_app as retrieval_app
 from primer_retrieval.config import Settings as RetrievalSettings
 from primer_service.db import Database
 
-SECRET_URL = "postgresql://primer:hunter2@db.internal:5432/primer"  # noqa: S105 - a sentinel
-TEST_TOKEN = "health-test"  # noqa: S105 - a fixture value
+SECRET_URL = "postgresql://primer:hunter2@db.internal:5432/primer"
+TEST_TOKEN = "health-test"
 
 
 class UnreachableDatabase(Database):
@@ -75,6 +75,7 @@ def control(database: Database, sources: Path | None = None) -> TestClient:
 
 
 def retrieval(store: Any) -> TestClient:
+    unused: Any = Unused()
     return TestClient(retrieval_app(
         RetrievalSettings(
             qdrant_url=SECRET_URL,
@@ -83,9 +84,9 @@ def retrieval(store: Any) -> TestClient:
             graph_password=TEST_TOKEN,
         ),
         store=store,
-        document_embedder=Unused(),  # ty: ignore[invalid-argument-type]
-        text_embedder=Unused(),  # ty: ignore[invalid-argument-type]
-        retriever=Unused(),
+        document_embedder=unused,
+        text_embedder=unused,
+        retriever=unused,
     ))
 
 

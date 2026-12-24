@@ -30,13 +30,13 @@ with torch.no_grad(), model.trace(torch.tensor([[1, 2, 3]])):
 
 assert not hasattr(object(), "save"), "the trace gave every object a save method"
 
-import anyio._backends._asyncio  # noqa: E402,F401  the import a route makes lazily
+import anyio._backends._asyncio
 """
 
 
 def test_a_trace_does_not_break_the_thread_pool_routes_run_in(tiny_model: Path) -> None:
     """The first trace, then the first threaded route, as Lab meets them after starting."""
-    result = subprocess.run(  # noqa: S603 - this interpreter, a fixed script
+    result = subprocess.run(
         [sys.executable, "-c", SCRIPT, str(tiny_model)],
         capture_output=True,
         text=True,

@@ -27,7 +27,7 @@ from primer_retrieval.stores import RetryingQdrantDocumentStore, build_document_
 
 QDRANT_IMAGE = "qdrant/qdrant:v1.19.0"
 NEO4J_IMAGE = "neo4j:5.26-community"
-SERVICE_TOKEN = "retrieval-service-token"  # noqa: S105 - a fixture value, not a real credential
+SERVICE_TOKEN = "retrieval-service-token"
 DIMENSIONS = 32
 
 WORD = re.compile(r"[a-z0-9]+")

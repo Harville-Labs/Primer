@@ -185,8 +185,13 @@ export async function* parseEvents(body: ReadableStream<Uint8Array>): AsyncGener
 function decode(data: string): RawEvent | null {
   if (!data) return null;
   try {
-    return JSON.parse(data) as RawEvent;
+    const event: unknown = JSON.parse(data);
+    return isRawEvent(event) ? event : null;
   } catch {
     return null;
   }
+}
+
+function isRawEvent(event: unknown): event is RawEvent {
+  return typeof event === "object" && event !== null && !Array.isArray(event);
 }

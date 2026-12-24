@@ -33,10 +33,14 @@ export function readStoredMode(): Mode {
   }
 }
 
-export function storeMode(mode: Mode): void {
+/** Whether the choice will outlive this page: a browser can refuse to store it. */
+export function storeMode(mode: Mode): boolean {
   try {
     window.localStorage.setItem(MODE_STORAGE_KEY, mode);
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function applyMode(mode: Mode): void {

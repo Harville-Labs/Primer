@@ -1,5 +1,6 @@
 <script lang="ts">
 import { ImagePlus } from "@lucide/svelte";
+import { untrack } from "svelte";
 import type { StudioImage } from "#lib/api/types.ts";
 import History from "#lib/components/studio/History.svelte";
 import ImageSettings from "#lib/components/studio/ImageSettings.svelte";
@@ -10,8 +11,7 @@ import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
 
-// svelte-ignore state_referenced_locally
-const generator = new Generator(data.offers, data.history);
+const generator = untrack(() => new Generator(data.offers, data.history));
 
 let settingsOpen = $state(false);
 

@@ -29,13 +29,13 @@ import uuid
 from dataclasses import dataclass
 
 from primer_contracts.images import ImageCapabilities
-from primer_contracts.providers import ProviderSummary
+from primer_contracts.providers import ProviderSource, ProviderSummary
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from primer_chat.config import Settings
 from primer_chat.models import Provider
-from primer_chat.secrets import SecretBox, UndecryptableSecret
+from primer_chat.secrets import SecretBox
 
 DEPLOYMENT_NAMESPACE = uuid.UUID("3f1b0c7a-2d54-4f8e-9a61-0c5b7e2d9a44")
 
@@ -56,7 +56,7 @@ class ResolvedProvider:
     name: str
     base_url: str
     api_key: str | None
-    source: str
+    source: ProviderSource
     enabled: bool = True
     supports_logprobs: bool = False
     supports_prompt_logprobs: bool = False
@@ -72,7 +72,7 @@ class ResolvedProvider:
             base_url=self.base_url,
             enabled=self.enabled,
             api_key_set=self.api_key is not None,
-            source=self.source,  # ty: ignore[invalid-argument-type]
+            source=self.source,
             supports_logprobs=self.supports_logprobs,
             supports_prompt_logprobs=self.supports_prompt_logprobs,
             serves_chat=self.serves_chat,
@@ -154,7 +154,7 @@ class ProviderStore:
         if row.api_key_sealed:
             try:
                 api_key = self._box.open(row.api_key_sealed)
-            except (UndecryptableSecret, Exception) as error:  # noqa: BLE001
+            except Exception as error:
                 key_error = str(error)
         return ResolvedProvider(
             id=row.id,

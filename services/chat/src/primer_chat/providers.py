@@ -12,6 +12,7 @@ moment a user tries it, which is worse than not offering it.
 
 from __future__ import annotations
 
+from primer_contracts.providers import trim_base_url
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 
@@ -34,20 +35,7 @@ class ProviderTarget(BaseModel):
     supports_tools: bool = False
     supports_json: bool = False
 
-    @field_validator("base_url")
-    @classmethod
-    def _normalize(cls, value: str) -> str:
-        """Trim trailing slashes and nothing else.
-
-        Provider paths differ - Ollama and llama.cpp serve at `/v1`, some
-        gateways at a prefix of their own - so Primer normalizes only what is
-        unambiguous. Rewriting the path would break every deployment whose
-        URL was already correct.
-        """
-        trimmed = value.strip().rstrip("/")
-        if not trimmed:
-            raise ValueError("base_url must not be empty")
-        return trimmed
+    _trim_base_url = field_validator("base_url")(trim_base_url)
 
     @property
     def secret(self) -> str:

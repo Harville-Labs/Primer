@@ -1,3 +1,4 @@
+import { readBody } from "./body";
 import type {
   DeploymentCapabilities,
   DeploymentStatus,
@@ -80,7 +81,7 @@ export class PrimerApi {
     if (response.status === 204) {
       return undefined as T;
     }
-    return (await response.json()) as T;
+    return readBody(response);
   }
 
   private async problemFrom(response: Response): Promise<ProblemDetail> {
@@ -255,11 +256,11 @@ export class PrimerApi {
   }
 
   /** Copy a Studio image into a library the caller manages, to be read as a document. */
-  addStudioImageToLibrary(imageId: string, libraryId: string): Promise<DocumentSummary> {
+  addStudioImageToLibrary(imageId: string, payload: unknown): Promise<DocumentSummary> {
     return this.request(`/api/v1/studio/images/${imageId}/library`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ library_id: libraryId }),
+      body: JSON.stringify(payload),
     });
   }
 

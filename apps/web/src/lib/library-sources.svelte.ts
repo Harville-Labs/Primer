@@ -1,3 +1,4 @@
+import { readBody } from "#lib/api/body.ts";
 import type { DocumentSummary } from "#lib/api/types.ts";
 
 /**
@@ -27,7 +28,7 @@ export class LibrarySources {
     try {
       const response = await this.fetch(`/libraries/${libraryId}/documents`);
       if (!response.ok) return;
-      documents = (await response.json()) as DocumentSummary[];
+      documents = await readBody<DocumentSummary[]>(response);
     } catch {
       return;
     }

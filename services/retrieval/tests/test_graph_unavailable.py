@@ -24,7 +24,7 @@ from pydantic import ValidationError
 from primer_retrieval.app import create_app
 from primer_retrieval.config import Settings
 
-SERVICE_TOKEN = "test-service-token"  # noqa: S105 - a fixture value, not a real credential
+SERVICE_TOKEN = "test-service-token"
 
 
 class EmptyStore:
@@ -63,6 +63,8 @@ class OneHitRetriever:
 
 
 def build_client(**settings: Any) -> TestClient:
+    empty: Any = EmptyStore()
+    unused: Any = object()
     app = create_app(
         Settings(
             internal_api_token=SERVICE_TOKEN,
@@ -70,9 +72,9 @@ def build_client(**settings: Any) -> TestClient:
             embedding_dimensions=8,
             **settings,
         ),
-        store=EmptyStore(),  # ty: ignore[invalid-argument-type]
+        store=empty,
         verify_embedder=lambda _consequence: None,
-        document_embedder=object(),  # ty: ignore[invalid-argument-type]
+        document_embedder=unused,
         text_embedder=FixedEmbedder(),
         retriever=OneHitRetriever(),
     )

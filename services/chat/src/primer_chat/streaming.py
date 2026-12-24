@@ -335,18 +335,17 @@ class Responder:
                         yield MessageDelta(id=next_id(), text=fragment.text)
                 if not calls or self._tools is None:
                     break
-                for call in calls:
-                    async for event in self._tools.handle(
-                        session,
-                        principal=turn.principal,
-                        conversation_id=conversation.id,
-                        call=call,
-                        next_id=next_id,
-                    ):
-                        if isinstance(event, ToolExchange):
-                            exchanges = (*exchanges, event)
-                        else:
-                            yield event
+                async for event in self._tools.handle_all(
+                    session,
+                    principal=turn.principal,
+                    conversation_id=conversation.id,
+                    calls=calls,
+                    next_id=next_id,
+                ):
+                    if isinstance(event, ToolExchange):
+                        exchanges = (*exchanges, event)
+                    else:
+                        yield event
         except Exception as error:
             code, detail = describe(error)
             logger.exception("message %s: generation failed (%s)", message.id, code)

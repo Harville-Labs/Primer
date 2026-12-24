@@ -18,9 +18,10 @@ from typing import Any, LiteralString
 from uuid import UUID
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from primer_contracts.graph import ChunkGraph, GraphEntity, GraphRelation
-from primer_contracts.identity import Principal
+from scope_support import scope
 from testcontainers.community.neo4j import Neo4jContainer
 
 from primer_retrieval.graph import GraphStore
@@ -313,23 +314,19 @@ def test_erasing_one_document_keeps_entities_another_still_mentions(graph: Graph
     assert reached(graph, library, [generation], "Marie Curie") == {remaining.chunk_id}
 
 
-def delete_body(library: UUID, version: UUID, generation: UUID) -> dict[str, Any]:
-    reader = Principal(subject="reader", user_id=uuid.uuid5(uuid.NAMESPACE_URL, "reader"))
-    return {
-        "principal": reader.model_dump(mode="json"),
-        "library_id": str(library),
-        "document_version_id": str(version),
-        "generation_id": str(generation),
-    }
+def graph_store(client: TestClient) -> GraphStore:
+    app = client.app
+    assert isinstance(app, FastAPI)
+    return app.state.retrieval.graph
 
 
 def test_deleting_a_generation_erases_its_graph(graph_client: TestClient, count: Count) -> None:
     library, version, generation = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    graph = graph_client.app.state.retrieval.graph  # ty: ignore[unresolved-attribute]
+    graph = graph_store(graph_client)
     graph.write(library, version, generation, [chunk_graph(("A",))])
 
     response = graph_client.post(
-        "/internal/v1/delete", json=delete_body(library, version, generation), headers=TOKEN_HEADER
+        "/internal/v1/delete", json=scope(library, version, generation), headers=TOKEN_HEADER
     )
 
     assert response.status_code == 200, response.text
@@ -338,11 +335,11 @@ def test_deleting_a_generation_erases_its_graph(graph_client: TestClient, count:
 
 def test_purging_a_version_erases_its_graph(graph_client: TestClient) -> None:
     library, version, old, current = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    graph = graph_client.app.state.retrieval.graph  # ty: ignore[unresolved-attribute]
+    graph = graph_store(graph_client)
     kept = chunk_graph(("A",))
     graph.write(library, version, old, [chunk_graph(("A", "B"))])
     graph.write(library, version, current, [kept])
-    body = delete_body(library, version, old)
+    body = scope(library, version, old)
     body.pop("generation_id")
 
     response = graph_client.post(
@@ -363,7 +360,7 @@ def test_an_indexed_graph_is_counted_by_verify(graph_client: TestClient) -> None
     """
     library, version, generation = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     graphs = [chunk_graph(("A", "B"), relate("A", "B")), chunk_graph(())]
-    body = delete_body(library, version, generation)
+    body = scope(library, version, generation)
 
     response = graph_client.post(
         "/internal/v1/graph/index",

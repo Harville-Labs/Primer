@@ -13,10 +13,7 @@ export class ProblemFailure extends Error {
 }
 
 export async function problemOf(response: Response): Promise<ProblemFailure> {
-  let body: unknown = null;
-  try {
-    body = await response.json();
-  } catch {}
+  const body: unknown = await response.json().catch(() => null);
   const problem = asProblem(body, response.status);
   return new ProblemFailure({
     title: problem.title,

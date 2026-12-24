@@ -112,3 +112,9 @@ class ServiceClient:
             },
             headers=self._headers,
         )
+
+
+async def create_library(user: UserClient, name: str = "Private") -> dict[str, Any]:
+    response = await user.post("/api/v1/libraries", {"name": name})
+    assert response.status_code == 201, response.text
+    return response.json()

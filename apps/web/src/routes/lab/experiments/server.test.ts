@@ -1,4 +1,3 @@
-import type { RequestEvent } from "@sveltejs/kit";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("$app/env/private", async () =>
@@ -28,7 +27,7 @@ function event(labAvailable: boolean, init: RequestInit = {}, id = "e1") {
     return Response.json(method === "GET" && url.endsWith("/experiments") ? [SUMMARY] : SUMMARY);
   }) as typeof globalThis.fetch;
   const request = new Request("http://primer.test/lab/experiments", init);
-  return { sent, event: { request, fetch, params: { id } } as unknown as RequestEvent };
+  return { sent, event: { request, fetch, params: { id } } };
 }
 
 const SAVE = {

@@ -90,7 +90,7 @@ class IngestionJobRepository:
             return ClaimResponse(outcome=await self._refusal(job_id, stage))
 
         job = await self._job(job_id)
-        assert job is not None  # noqa: S101 - the update above proved the row exists
+        assert job is not None
         version, document, library = await self._context(job)
         return ClaimResponse(
             outcome=ClaimOutcome.CLAIMED,

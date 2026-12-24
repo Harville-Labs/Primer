@@ -7,6 +7,7 @@
  * anyone.
  */
 
+import { readBody } from "#lib/api/body.ts";
 import type { DocumentSummary } from "#lib/api/types.ts";
 import { encodeFilename, UPLOAD_FILENAME_HEADER } from "#lib/upload.ts";
 
@@ -20,7 +21,7 @@ export interface UploadResult {
 
 async function failureFrom(response: Response, fallback: string): Promise<Error> {
   try {
-    const body = (await response.json()) as { error?: string };
+    const body = await readBody<{ error?: string }>(response);
     return new Error(body.error ?? fallback);
   } catch {
     return new Error(`${fallback} (${response.status})`);
@@ -44,7 +45,7 @@ export async function uploadDocument(file: File, libraryId?: string): Promise<Up
   if (!response.ok) {
     throw await failureFrom(response, `${file.name} could not be uploaded.`);
   }
-  return (await response.json()) as UploadResult;
+  return await readBody<UploadResult>(response);
 }
 
 /** Throw away a library that was created only to hold a dropped file. */

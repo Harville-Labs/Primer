@@ -180,7 +180,7 @@ class SourceStore:
     async def _discard(self, key: str) -> None:
         try:
             await self._run(self._fs.rm_file, key)
-        except Exception:  # noqa: BLE001 - a leftover temporary object is not a request failure
+        except Exception:
             return
 
     async def put(
@@ -275,5 +275,5 @@ class SourceStore:
         """
         try:
             self._fs.rm_file(self._key("sources", sha256))
-        except Exception:  # noqa: BLE001 - an object already gone is the wanted state
+        except Exception:
             return

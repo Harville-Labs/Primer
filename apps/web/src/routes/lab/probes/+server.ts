@@ -1,4 +1,3 @@
-import type { ProbeRequest } from "#lib/api/types.ts";
 import { relay } from "#lib/server/lab.ts";
 import type { RequestHandler } from "./$types";
 
@@ -6,6 +5,6 @@ import type { RequestHandler } from "./$types";
 export const GET: RequestHandler = (event) => relay(event, (lab) => lab.probes());
 
 export const POST: RequestHandler = async (event) => {
-  const body = (await event.request.json()) as ProbeRequest;
+  const body: unknown = await event.request.json();
   return relay(event, (lab) => lab.trainProbe(body));
 };

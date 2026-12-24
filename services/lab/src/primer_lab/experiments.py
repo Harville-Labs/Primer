@@ -47,6 +47,9 @@ MAX_PER_OWNER = 200
 
 _STRICT = ConfigDict(extra="forbid", frozen=True)
 
+ExperimentKind = Literal["neurons", "anomalies", "scan"]
+_KIND: TypeAdapter[ExperimentKind] = TypeAdapter(ExperimentKind)
+
 
 class NeuronsRun(BaseModel):
     """A generation with edits, from the Neurons tab."""
@@ -106,7 +109,7 @@ class ExperimentSummary(BaseModel):
     model_config = _STRICT
 
     id: UUID
-    kind: Literal["neurons", "anomalies", "scan"]
+    kind: ExperimentKind
     title: str
     model: LabModelStatus
     created_at: datetime
@@ -179,7 +182,7 @@ def _summary(request: Request, row: ExperimentRow) -> ExperimentSummary:
     _, days = _clock(request)
     return ExperimentSummary(
         id=row.id,
-        kind=row.kind,  # ty: ignore[invalid-argument-type]
+        kind=_KIND.validate_python(row.kind),
         title=row.title,
         model=LabModelStatus.model_validate(row.model),
         created_at=row.created_at,

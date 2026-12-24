@@ -19,9 +19,9 @@ from pydantic import ValidationError
 from primer_retrieval.app import create_app
 from primer_retrieval.config import Settings
 
-SERVICE_TOKEN = "retrieval-test-token"  # noqa: S105 - a fixture value, not a real credential
-CHAT_TOKEN = "chat-token"  # noqa: S105 - a fixture value, not a real credential
-WORKER_TOKEN = "worker-token"  # noqa: S105 - a fixture value, not a real credential
+SERVICE_TOKEN = "retrieval-test-token"
+CHAT_TOKEN = "chat-token"
+WORKER_TOKEN = "worker-token"
 LIBRARY_ID = str(uuid.uuid5(uuid.NAMESPACE_URL, "library"))
 GENERATION_ID = str(uuid.uuid5(uuid.NAMESPACE_URL, "generation"))
 VERSION_ID = str(uuid.uuid5(uuid.NAMESPACE_URL, "version"))
@@ -35,6 +35,10 @@ class Tripwire:
             raise AssertionError(f"the store was reached: {name}")
 
         return explode
+
+
+def tripwire() -> Any:
+    return Tripwire()
 
 
 class CountingStore:
@@ -64,11 +68,11 @@ def client(embedder: RecordingEmbedder) -> TestClient:
         Settings(
             internal_api_token=SERVICE_TOKEN, worker_token=SERVICE_TOKEN, embedding_dimensions=8
         ),
-        store=Tripwire(),  # ty: ignore[invalid-argument-type]
+        store=tripwire(),
         verify_embedder=lambda _consequence: None,
-        document_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
+        document_embedder=tripwire(),
         text_embedder=embedder,
-        retriever=Tripwire(),
+        retriever=tripwire(),
     )
     return TestClient(app)
 
@@ -209,11 +213,11 @@ def test_each_caller_reaches_only_its_own_routes(path: str, token: str) -> None:
     """
     app = create_app(
         Settings(internal_api_token=CHAT_TOKEN, worker_token=WORKER_TOKEN, embedding_dimensions=8),
-        store=Tripwire(),  # ty: ignore[invalid-argument-type]
+        store=tripwire(),
         verify_embedder=lambda _consequence: None,
-        document_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        text_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        retriever=Tripwire(),
+        document_embedder=tripwire(),
+        text_embedder=tripwire(),
+        retriever=tripwire(),
     )
 
     response = post(TestClient(app), path, {}, token=token)
@@ -226,11 +230,11 @@ def test_an_unconfigured_credential_denies_everything() -> None:
     """A missing environment variable must not mean an open path to every library."""
     app = create_app(
         Settings(internal_api_token=None, embedding_dimensions=8),
-        store=Tripwire(),  # ty: ignore[invalid-argument-type]
+        store=tripwire(),
         verify_embedder=lambda _consequence: None,
-        document_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        text_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        retriever=Tripwire(),
+        document_embedder=tripwire(),
+        text_embedder=tripwire(),
+        retriever=tripwire(),
     )
     response = TestClient(app).post(
         "/internal/v1/search",
@@ -245,10 +249,10 @@ def test_the_search_contract_itself_requires_a_scope() -> None:
     from primer_contracts.indexing import SearchRequest
 
     with pytest.raises(ValidationError):
-        SearchRequest(  # ty: ignore[missing-argument]
-            principal=Principal(subject="x", user_id=uuid.uuid4()),
-            query="anything",
-        )
+        SearchRequest.model_validate({
+            "principal": Principal(subject="x", user_id=uuid.uuid4()),
+            "query": "anything",
+        })
 
 
 def test_a_stored_document_keeps_its_verbatim_text() -> None:
@@ -375,15 +379,16 @@ def test_health_endpoints_need_no_credential() -> None:
     and the container is never reported healthy. That is how this was wrong
     the first time.
     """
+    counting: Any = CountingStore()
     app = create_app(
         Settings(
             internal_api_token=SERVICE_TOKEN, worker_token=SERVICE_TOKEN, embedding_dimensions=8
         ),
-        store=CountingStore(),  # ty: ignore[invalid-argument-type]
+        store=counting,
         verify_embedder=lambda _consequence: None,
-        document_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        text_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        retriever=Tripwire(),
+        document_embedder=tripwire(),
+        text_embedder=tripwire(),
+        retriever=tripwire(),
     )
     client = TestClient(app)
 
@@ -397,11 +402,11 @@ def test_readiness_reports_a_store_it_cannot_reach() -> None:
         Settings(
             internal_api_token=SERVICE_TOKEN, worker_token=SERVICE_TOKEN, embedding_dimensions=8
         ),
-        store=Tripwire(),  # ty: ignore[invalid-argument-type]
+        store=tripwire(),
         verify_embedder=lambda _consequence: None,
-        document_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        text_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        retriever=Tripwire(),
+        document_embedder=tripwire(),
+        text_embedder=tripwire(),
+        retriever=tripwire(),
     )
 
     assert TestClient(app).get("/health/ready").status_code == 503
@@ -414,11 +419,11 @@ def test_liveness_does_not_touch_the_store() -> None:
         Settings(
             internal_api_token=SERVICE_TOKEN, worker_token=SERVICE_TOKEN, embedding_dimensions=8
         ),
-        store=Tripwire(),  # ty: ignore[invalid-argument-type]
+        store=tripwire(),
         verify_embedder=lambda _consequence: None,
-        document_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        text_embedder=Tripwire(),  # ty: ignore[invalid-argument-type]
-        retriever=Tripwire(),
+        document_embedder=tripwire(),
+        text_embedder=tripwire(),
+        retriever=tripwire(),
     )
 
     assert TestClient(app).get("/health/live").status_code == 200

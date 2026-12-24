@@ -8,7 +8,7 @@ without one, and so swapping Haystack's client later touches one class.
 from __future__ import annotations
 
 import inspect
-from collections.abc import AsyncIterator, Iterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -16,7 +16,7 @@ import anyio
 import anyio.from_thread
 import anyio.to_thread
 from haystack.components.generators.chat import OpenAIChatGenerator
-from haystack.dataclasses import ChatMessage, ToolCall
+from haystack.dataclasses import ChatMessage, StreamingChunk, ToolCall
 from haystack.tools import Tool
 from haystack.utils import Secret
 from primer_contracts.chat import MessageRole
@@ -93,7 +93,7 @@ class ReasoningCarried(OpenAIChatGenerator):
     def _handle_stream_response(self, chat_completion: Any, callback: Any) -> Any:
         remembered = {"reasoning": ""}
 
-        def raw() -> Iterator[Any]:
+        def raw() -> Any:
             for chunk in chat_completion:
                 remembered["reasoning"] = _delta_reasoning(chunk)
                 yield chunk
@@ -103,7 +103,7 @@ class ReasoningCarried(OpenAIChatGenerator):
                 converted.meta[CARRIED_REASONING] = remembered["reasoning"]
             return callback(converted)
 
-        return super()._handle_stream_response(raw(), forward)  # ty: ignore[invalid-argument-type]
+        return super()._handle_stream_response(raw(), forward)
 
     async def _handle_async_stream_response(self, chat_completion: Any, callback: Any) -> Any:
         """The same rescue on the async path.
@@ -114,7 +114,7 @@ class ReasoningCarried(OpenAIChatGenerator):
         """
         remembered = {"reasoning": ""}
 
-        async def raw() -> AsyncIterator[Any]:
+        async def raw() -> Any:
             async for chunk in chat_completion:
                 remembered["reasoning"] = _delta_reasoning(chunk)
                 yield chunk
@@ -126,10 +126,7 @@ class ReasoningCarried(OpenAIChatGenerator):
             if inspect.isawaitable(result):
                 await result
 
-        return await super()._handle_async_stream_response(
-            raw(),  # ty: ignore[invalid-argument-type]
-            forward,
-        )
+        return await super()._handle_async_stream_response(raw(), forward)
 
 
 class NoEndpoint(Exception):
@@ -271,7 +268,7 @@ class HaystackChatGenerator:
         )
         splitter = ReasoningSplitter()
 
-        def on_chunk(chunk: object) -> None:
+        def on_chunk(chunk: StreamingChunk) -> None:
             thought = _reasoning_of(chunk)
             if thought:
                 anyio.from_thread.run(send.send, Fragment(Channel.REASONING, thought))
@@ -314,7 +311,7 @@ class HaystackChatGenerator:
         system_prompt: str,
         user_prompt: str,
         history: tuple[HistoryTurn, ...],
-        on_chunk: object,
+        on_chunk: Callable[[StreamingChunk], None],
         model: str | None,
         endpoint: Endpoint | None = None,
         *,
@@ -328,7 +325,7 @@ class HaystackChatGenerator:
                 ChatMessage.from_user(user_prompt),
                 *_exchanged(exchanges),
             ],
-            streaming_callback=on_chunk,  # ty: ignore[invalid-argument-type]
+            streaming_callback=on_chunk,
             tools=list(tools) or None,
         )
         replies: list[ChatMessage] = result.get("replies", [])

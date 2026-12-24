@@ -15,7 +15,7 @@ can say it could not look something up rather than pretend it did.
 from __future__ import annotations
 
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -105,6 +105,26 @@ class ToolDesk:
         source = self._source
         tools = await anyio.to_thread.run_sync(source.tools)
         return tuple(tool for tool in tools if self._policy.evaluate(principal, tool.name).allowed)
+
+    async def handle_all(
+        self,
+        session: AsyncSession,
+        *,
+        principal: Principal,
+        conversation_id: Any,
+        calls: Sequence[ModelToolCall],
+        next_id: Callable[[], int],
+    ) -> AsyncIterator[ToolEvent | ToolExchange]:
+        """Take a round's calls one after another."""
+        for call in calls:
+            async for event in self.handle(
+                session,
+                principal=principal,
+                conversation_id=conversation_id,
+                call=call,
+                next_id=next_id,
+            ):
+                yield event
 
     async def handle(
         self,

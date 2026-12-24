@@ -105,7 +105,7 @@ class ProviderDiagnostics:
                     f"{target.base_url}/models",
                     headers={"Authorization": f"Bearer {target.secret}"},
                 )
-        except Exception as error:  # noqa: BLE001 - any failure to reach it is unreachable
+        except Exception as error:
             logger.warning("provider %s unreachable for %s: %s", target.base_url, role, error)
             return CheckResult(
                 ok=False,

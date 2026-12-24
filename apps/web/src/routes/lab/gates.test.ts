@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DeploymentCapabilities } from "#lib/api/types.ts";
+import { capabilities } from "#lib/lab/fixture.ts";
 import { load as lab } from "./+layout.server";
 import { load as index } from "./+page.server";
 import { load as resident } from "./(resident)/+layout.server";
@@ -13,21 +13,6 @@ import { load as scan } from "./(resident)/scan/+page.server";
  * Scan reads libraries through Chat and scores them with Lab, so it needs
  * both.
  */
-
-function capabilities(labAvailable: boolean, chat: boolean): DeploymentCapabilities {
-  return {
-    auth_enabled: false,
-    ingestion_available: true,
-    chat_available: chat,
-    tools_available: false,
-    lab_available: labAvailable,
-    studio_available: false,
-    studio_library_available: false,
-    is_admin: false,
-    max_upload_bytes: 1024,
-    supported_extensions: [".pdf"],
-  };
-}
 
 function from(labAvailable: boolean, chat: boolean) {
   return { parent: async () => ({ capabilities: capabilities(labAvailable, chat) }) } as never;

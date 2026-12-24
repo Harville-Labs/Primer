@@ -10,14 +10,14 @@ from __future__ import annotations
 
 import pytest
 from primer_service.db import as_sync_url
-from primer_service.migrations import RUNTIME_PASSWORD_ENV, RUNTIME_ROLE_ENV
+from primer_service.settings import RUNTIME_PASSWORD_ENV, RUNTIME_ROLE_ENV
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import ProgrammingError
 
 from primer_control.migrations import upgrade_to_head
 
 ROLE = "primer_control_test"
-PASSWORD = 'it\'s a "password"; DROP ROLE x'  # noqa: S105 - a test value, quoting included
+PASSWORD = 'it\'s a "password"; DROP ROLE x'
 
 
 def _as_role(url: str, password: str = PASSWORD):

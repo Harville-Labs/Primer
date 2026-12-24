@@ -1,4 +1,3 @@
-import type { StudioToLibrary } from "#lib/api/types.ts";
 import { studioRelay } from "#lib/server/studio.ts";
 import type { RequestHandler } from "./$types";
 
@@ -8,8 +7,8 @@ import type { RequestHandler } from "./$types";
  * upload; this only carries the request there.
  */
 export const POST: RequestHandler = async (event) => {
-  const { library_id } = (await event.request.json()) as StudioToLibrary;
+  const body: unknown = await event.request.json();
   return studioRelay(event, (control) =>
-    control.addStudioImageToLibrary(event.params.imageId, library_id),
+    control.addStudioImageToLibrary(event.params.imageId, body),
   );
 };

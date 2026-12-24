@@ -11,8 +11,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def tracked(*patterns: str) -> list[Path]:
-    listed = subprocess.run(  # noqa: S603 - a fixed git command on repository files
-        ["git", "ls-files", "--", *patterns],  # noqa: S607
+    listed = subprocess.run(
+        ["git", "ls-files", "--", *patterns],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,

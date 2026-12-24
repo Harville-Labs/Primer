@@ -1,3 +1,4 @@
+import { readBody } from "#lib/api/body.ts";
 import type {
   ActivationSite,
   ActivationVector,
@@ -148,7 +149,7 @@ export class Inspector {
       body: JSON.stringify(body),
     });
     if (!response.ok) throw await problemOf(response);
-    return (await response.json()) as T;
+    return await readBody<T>(response);
   }
 
   /**
@@ -161,18 +162,24 @@ export class Inspector {
   private pollQueue(): () => void {
     let stopped = false;
     const tick = async () => {
-      try {
-        const response = await this.fetch("/lab/status");
-        if (response.ok && !stopped) {
-          const status = (await response.json()) as LabStatus;
-          if (!stopped) this.ahead = Math.max(0, status.queue_depth - 1);
-        }
-      } catch {}
+      const depth = await this.queueDepth();
+      if (depth !== null && !stopped) this.ahead = Math.max(0, depth - 1);
     };
     const timer = setInterval(tick, this.pollMs);
     return () => {
       stopped = true;
       clearInterval(timer);
     };
+  }
+
+  /** Null when Lab did not say, which leaves the last number on the screen. */
+  private async queueDepth(): Promise<number | null> {
+    try {
+      const response = await this.fetch("/lab/status");
+      if (!response.ok) return null;
+      return (await readBody<LabStatus>(response)).queue_depth;
+    } catch {
+      return null;
+    }
   }
 }

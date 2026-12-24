@@ -12,9 +12,9 @@ from uuid import UUID
 
 from haystack import Document
 from haystack.components.embedders import OpenAIDocumentEmbedder, OpenAITextEmbedder
-from haystack.document_stores.types import DocumentStore
 from haystack.utils import Secret
 from haystack_integrations.components.retrievers.qdrant import QdrantEmbeddingRetriever
+from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
 from primer_contracts.chunks import DocumentChunk
 from primer_contracts.indexing import Passage
 from primer_contracts.retrieval import FoundBy, RetrievedChunk, SourceLocator
@@ -37,7 +37,7 @@ class DocumentEmbedder(Protocol):
     def run(self, documents: list[Document]) -> dict[str, Any]: ...
 
 
-def build_text_embedder(settings: Settings) -> TextEmbedder:
+def build_text_embedder(settings: Settings) -> OpenAITextEmbedder:
     return OpenAITextEmbedder(
         api_key=Secret.from_token(
             settings.embedding_api_key.get_secret_value() if settings.embedding_api_key else "none"
@@ -50,7 +50,7 @@ def build_text_embedder(settings: Settings) -> TextEmbedder:
     )
 
 
-def build_document_embedder(settings: Settings) -> DocumentEmbedder:
+def build_document_embedder(settings: Settings) -> OpenAIDocumentEmbedder:
     return OpenAIDocumentEmbedder(
         api_key=Secret.from_token(
             settings.embedding_api_key.get_secret_value() if settings.embedding_api_key else "none"
@@ -65,8 +65,8 @@ def build_document_embedder(settings: Settings) -> DocumentEmbedder:
     )
 
 
-def build_retriever(store: DocumentStore) -> Any:
-    return QdrantEmbeddingRetriever(document_store=store)  # ty: ignore[invalid-argument-type]
+def build_retriever(store: QdrantDocumentStore) -> QdrantEmbeddingRetriever:
+    return QdrantEmbeddingRetriever(document_store=store)
 
 
 def scope_filter(library_id: UUID, generation_ids: tuple[UUID, ...]) -> dict[str, Any]:

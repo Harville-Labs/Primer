@@ -7,6 +7,7 @@ import math
 import re
 import uuid
 from dataclasses import replace
+from typing import Any
 from uuid import UUID
 
 from haystack import Document
@@ -42,7 +43,7 @@ class HashingDocumentEmbedder:
     def __init__(self, dimensions: int = DIMENSIONS) -> None:
         self.dimensions = dimensions
 
-    def run(self, documents: list[Document]) -> dict[str, object]:
+    def run(self, documents: list[Document]) -> dict[str, Any]:
         return {
             "documents": [
                 replace(document, embedding=embed_text(document.content or "", self.dimensions))
@@ -55,7 +56,7 @@ class HashingTextEmbedder:
     def __init__(self, dimensions: int = DIMENSIONS) -> None:
         self.dimensions = dimensions
 
-    def run(self, text: str) -> dict[str, object]:
+    def run(self, text: str) -> dict[str, Any]:
         return {"embedding": embed_text(text, self.dimensions)}
 
 

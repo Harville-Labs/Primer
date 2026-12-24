@@ -54,7 +54,7 @@ def use_inherited(store: SourceStore, results: multiprocessing.Queue[str]) -> No
     """Read through the store this child inherited, and report what happened."""
     try:
         store.download(ABSENT_SHA256, Path(os.devnull))
-    except Exception as error:  # noqa: BLE001 - the failure mode is what is under test
+    except Exception as error:
         results.put(f"{type(error).__name__}: {error}")
     else:
         results.put("no error")

@@ -1,4 +1,3 @@
-import type { RequestEvent } from "@sveltejs/kit";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("$app/env/private", async () =>
@@ -26,7 +25,7 @@ function post(fields: Record<string, string>) {
     headers: { "x-forwarded-user": "admin" },
     body: new URLSearchParams(fields),
   });
-  return { sent, event: { request, fetch } as unknown as RequestEvent };
+  return { sent, event: { request, fetch } };
 }
 
 describe("Declaring what a provider returns", () => {

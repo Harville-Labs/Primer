@@ -7,7 +7,6 @@ other removes one optional feature.
 
 from __future__ import annotations
 
-import pytest
 from provider_stub import StubProvider
 
 from primer_chat.provider_diagnostics import ProviderDiagnostics
@@ -104,13 +103,3 @@ async def test_capabilities_report_each_role_separately() -> None:
     assert capabilities.tools is True
     assert capabilities.embeddings is False
     assert capabilities.can_ingest is False
-
-
-@pytest.fixture
-def unused_port() -> int:
-    """A port nothing is listening on, for the unreachable case."""
-    import socket
-
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])

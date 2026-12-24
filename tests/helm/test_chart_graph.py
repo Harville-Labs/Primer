@@ -203,7 +203,7 @@ def test_a_bundled_neo4j_runs_under_the_charts_hardening() -> None:
         assert container["securityContext"]["readOnlyRootFilesystem"] is True
         assert container["securityContext"]["capabilities"] == {"drop": ["ALL"]}
     mounts = {mount["mountPath"] for mount in pod["containers"][0]["volumeMounts"]}
-    assert {"/data", "/var/lib/neo4j/conf", "/logs", "/tmp"} <= mounts  # noqa: S108
+    assert {"/data", "/var/lib/neo4j/conf", "/logs", "/tmp"} <= mounts
 
 
 def test_a_bundled_neo4j_is_given_its_schema_once_it_is_running() -> None:

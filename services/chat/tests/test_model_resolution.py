@@ -12,13 +12,15 @@ not to make the deployment work at all.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from primer_chat.config import Settings
 
 
-def settings(**overrides: object) -> Settings:
-    return Settings(chat_base_url="http://endpoint:8000/v1", **overrides)  # ty: ignore[invalid-argument-type]
+def settings(**overrides: Any) -> Settings:
+    return Settings(chat_base_url="http://endpoint:8000/v1", **overrides)
 
 
 def test_the_requested_model_wins() -> None:

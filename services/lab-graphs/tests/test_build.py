@@ -21,7 +21,6 @@ from transformers import PreTrainedTokenizerFast, Qwen3Config, Qwen3ForCausalLM
 
 LAYERS = 2
 WORDS = [f"w{i}" for i in range(29)] + ["<unk>", "<|endoftext|>"]
-ENDOFTEXT = WORDS.index("<|endoftext|>")
 PROMPT = [WORDS.index(w) for w in ("w3", "w7", "w7", "w1", "w2")]
 
 

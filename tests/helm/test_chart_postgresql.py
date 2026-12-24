@@ -139,7 +139,7 @@ def test_a_bundled_postgresql_runs_under_the_charts_hardening() -> None:
     assert container["securityContext"]["capabilities"] == {"drop": ["ALL"]}
     assert container["resources"]["requests"] and container["resources"]["limits"]
     mounts = {mount["mountPath"] for mount in container["volumeMounts"]}
-    assert {"/var/lib/postgresql/data", "/var/run/postgresql", "/tmp"} <= mounts  # noqa: S108
+    assert {"/var/lib/postgresql/data", "/var/run/postgresql", "/tmp"} <= mounts
 
 
 def test_bundling_postgresql_leaves_the_graph_choice_alone() -> None:

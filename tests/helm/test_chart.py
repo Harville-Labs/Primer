@@ -87,12 +87,11 @@ def test_no_credential_is_written_into_a_manifest(manifests: list[dict[str, Any]
     for deployment in of_kind(manifests, "Deployment"):
         for container in containers(deployment):
             for entry in container.get("env", []):
-                if entry["name"] in NOT_CREDENTIALS:
+                name = entry["name"]
+                if name in NOT_CREDENTIALS or (name.endswith("_URL") and "value" in entry):
                     continue
-                if entry["name"].endswith(("_TOKEN", "_API_KEY", "_SECRET", "_URL")):
-                    if entry["name"].endswith("_URL") and "value" in entry:
-                        continue
-                    assert "value" not in entry, f"{entry['name']} is inlined"
+                if name.endswith(("_TOKEN", "_API_KEY", "_SECRET", "_URL")):
+                    assert "value" not in entry, f"{name} is inlined"
                     assert "valueFrom" in entry
 
 
@@ -150,7 +149,7 @@ def test_every_pod_gets_a_writable_home_on_a_read_only_root(
     for name in ("-control", "-chat", "-retrieval", "-worker-parse"):
         deployment = named(manifests, "Deployment", name)
         mounts = {m["mountPath"] for m in containers(deployment)[0]["volumeMounts"]}
-        assert {"/tmp", "/home/primer"} <= mounts, name  # noqa: S108
+        assert {"/tmp", "/home/primer"} <= mounts, name
 
 
 def test_the_proxy_uses_pkce_and_secure_cookies(manifests: list[dict[str, Any]]) -> None:

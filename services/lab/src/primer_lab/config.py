@@ -6,6 +6,7 @@ reaches. See ADR 0005.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -76,3 +77,12 @@ class Settings(BaseSettings, IdentitySettings):
         description="PostgreSQL URL; migrations are applied out of band, never at startup",
     )
     lab_experiment_retention_days: int = Field(default=90, ge=1, le=3650)
+
+
+def builder_environment() -> dict[str, str]:
+    """Lab's environment without Lab's own settings, for the graph builder.
+
+    The builder is told everything it needs on stdin, and Lab's settings
+    include its database URL. torch's and CUDA's own variables pass through.
+    """
+    return {name: value for name, value in os.environ.items() if not name.startswith("PRIMER_")}

@@ -80,13 +80,19 @@ def save_qwen3_5_tokenizer(directory: Path) -> None:
     `Qwen3_5Tokenizer`, whatever its files name, so the word-level one the
     other tiny models use would encode a prompt to nothing here.
     """
-    merges = [("h", "e"), ("he", "l"), ("hel", "l"), ("hell", "o"), ("Ġ", "w")]
+    merges: Any = [
+        ("h", "e"),
+        ("he", "l"),
+        ("hel", "l"),
+        ("hell", "o"),
+        ("Ġ", "w"),
+    ]
     merges += [("Ġw", "o"), ("Ġwo", "r"), ("Ġwor", "l"), ("Ġworl", "d")]
     pieces = [*"helowrdĠ", *"0123456789", *("".join(pair) for pair in merges)]
     vocab = {piece: i for i, piece in enumerate(pieces)} | {"<|endoftext|>": 61}
     tokenizer = Qwen3_5Tokenizer(
         vocab=vocab,
-        merges=merges,  # ty: ignore[invalid-argument-type]
+        merges=merges,
         eos_token="<|endoftext|>",
     )
     tokenizer.save_pretrained(directory)
@@ -218,7 +224,7 @@ def switch_to_chat_model(client: TestClient, weights_dir: Path) -> None:
     assert settle(client)["model"]["reference"]["path"] == "chatty"
 
 
-WEB_TOKEN = "test-web-token"  # noqa: S105 - a test value
+WEB_TOKEN = "test-web-token"
 
 
 def as_user(name: str) -> dict[str, str]:

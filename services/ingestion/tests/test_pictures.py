@@ -155,7 +155,7 @@ chunks = parser.parse_and_chunk(
 )
 print("READ:" + " ".join(chunk.content for chunk in chunks))
 """
-    finished = subprocess.run(  # noqa: S603 - a fixed interpreter on a generated script
+    finished = subprocess.run(
         [sys.executable, "-c", script],
         capture_output=True,
         text=True,

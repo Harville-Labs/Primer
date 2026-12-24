@@ -68,7 +68,7 @@ class Compactor:
             ]).strip()
         except Exception:
             logger.exception("compaction failed; the dropped turns are forgotten")
-            return None
+            written = ""
 
         if not written:
             return None

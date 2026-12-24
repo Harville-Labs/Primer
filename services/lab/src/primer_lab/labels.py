@@ -108,6 +108,12 @@ def read_file(settings: Settings, repository: str, relative: Path) -> FeatureLab
     if path.stat().st_size > MAX_LABELS_BYTES:
         raise refuse(f"it is larger than {MAX_LABELS_BYTES // (1024 * 1024)} MB.")
 
+    def read_header(line: str, number: int) -> LabelsHeader:
+        header = LabelsHeader.model_validate_json(line)
+        if header.sae != repository:
+            raise refuse(f"line {number}: it labels {header.sae}, and is mapped to {repository}.")
+        return header
+
     header: LabelsHeader | None = None
     labels: dict[tuple[int, int], str] = {}
     with path.open("rb") as lines:
@@ -117,11 +123,7 @@ def read_file(settings: Settings, repository: str, relative: Path) -> FeatureLab
                 if not line.strip():
                     continue
                 if header is None:
-                    header = LabelsHeader.model_validate_json(line)
-                    if header.sae != repository:
-                        raise refuse(
-                            f"line {number}: it labels {header.sae}, and is mapped to {repository}."
-                        )
+                    header = read_header(line, number)
                     continue
                 entry = LabelLine.model_validate_json(line)
             except ValidationError as error:

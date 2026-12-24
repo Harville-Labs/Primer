@@ -1,3 +1,4 @@
+import { readBody } from "#lib/api/body.ts";
 import type {
   LabScored,
   LabScoreRequest,
@@ -116,8 +117,9 @@ export class Scorer {
             } satisfies ScoreRequest)),
       );
       if (!response.ok) throw await problemOf(response);
-      const body = (await response.json()) as Pick<ScoredText, "text" | "score"> &
-        Pick<Partial<LabScored>, "outliers" | "probe">;
+      const body = await readBody<
+        Pick<ScoredText, "text" | "score"> & Pick<Partial<LabScored>, "outliers" | "probe">
+      >(response);
       this.scored = {
         source,
         mode,

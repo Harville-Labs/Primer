@@ -61,7 +61,7 @@ def test_lab_writes_only_its_weights_and_scratch() -> None:
     deployment = lab(rendered)
     mounts = {m["mountPath"]: m["name"] for m in containers(deployment)[0]["volumeMounts"]}
 
-    assert set(mounts) == {"/models", "/tmp", "/home/primer"}  # noqa: S108
+    assert set(mounts) == {"/models", "/tmp", "/home/primer"}
     volumes = {v["name"]: v for v in deployment["spec"]["template"]["spec"]["volumes"]}
     claim = volumes[mounts["/models"]]["persistentVolumeClaim"]["claimName"]
     assert named(rendered, "PersistentVolumeClaim", "-lab-models")["metadata"]["name"] == claim

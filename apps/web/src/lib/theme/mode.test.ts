@@ -95,6 +95,6 @@ describe("storeMode", () => {
         throw new Error("site data blocked");
       },
     });
-    expect(() => storeMode("dark")).not.toThrow();
+    expect(storeMode("dark")).toBe(false);
   });
 });

@@ -39,6 +39,6 @@ class DependencyRegistry:
                 if inspect.isawaitable(outcome):
                     outcome = await outcome
                 results[name] = bool(outcome)
-            except Exception:  # noqa: BLE001 - a failing probe is an unready probe
+            except Exception:
                 results[name] = False
         return results

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { Activity, Bookmark } from "@lucide/svelte";
 import { Button } from "@sivir-ui/svelte";
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import type { AnomaliesRun, Experiment } from "#lib/api/types.ts";
 import ActivationHeatmap from "#lib/components/lab/ActivationHeatmap.svelte";
 import DetectorPicker from "#lib/components/lab/DetectorPicker.svelte";
@@ -18,10 +18,12 @@ import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
 
-// svelte-ignore state_referenced_locally
-const scorer = new Scorer(sourcesFrom(data.models, data.status?.model ?? null), {
-  labMaxNewTokens: data.status?.max_new_tokens,
-});
+const scorer = untrack(
+  () =>
+    new Scorer(sourcesFrom(data.models, data.status?.model ?? null), {
+      labMaxNewTokens: data.status?.max_new_tokens,
+    }),
+);
 
 const probes = new Probes();
 const experiments = new Experiments("anomalies");

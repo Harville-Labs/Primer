@@ -9,14 +9,13 @@ an operator reads.
 from __future__ import annotations
 
 import logging
-import os
 import sys
 
-os.environ["HF_HUB_OFFLINE"] = "1"
-os.environ["TRANSFORMERS_OFFLINE"] = "1"
+from primer_graphs.settings import forbid_downloads
 
 
 def main() -> int:
+    forbid_downloads()
     logging.basicConfig(level=logging.WARNING, stream=sys.stderr)
     from primer_contracts.lab_graphs import GraphBuild
     from pydantic import ValidationError
@@ -31,7 +30,7 @@ def main() -> int:
 
     try:
         graph = build(request)
-    except Exception as error:  # noqa: BLE001
+    except Exception as error:
         print(f"{type(error).__name__}: {error}", file=sys.stderr)
         return 1
     sys.stdout.write(graph.model_dump_json())

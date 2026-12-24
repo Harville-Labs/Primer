@@ -83,7 +83,7 @@ class Database:
         try:
             async with self.engine.connect() as connection:
                 await connection.execute(text("SELECT 1"))
-        except Exception:  # noqa: BLE001 - any failure to reach PostgreSQL means unready
+        except Exception:
             return False
         return True
 

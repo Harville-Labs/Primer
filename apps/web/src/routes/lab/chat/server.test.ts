@@ -1,4 +1,3 @@
-import type { RequestEvent } from "@sveltejs/kit";
 import { describe, expect, it, vi } from "vitest";
 import type { DeploymentCapabilities, SteeredChatRequest } from "#lib/api/types.ts";
 
@@ -41,7 +40,7 @@ describe("the steered chat route", () => {
       body: JSON.stringify(conversation),
     });
 
-    const response = await POST({ request, fetch } as unknown as RequestEvent as never);
+    const response = await POST({ request, fetch } as never);
 
     expect(asked).toEqual([{ url: "http://lab.test/api/v1/lab/chat", body: conversation }]);
     expect(await response.text()).toBe(frames);

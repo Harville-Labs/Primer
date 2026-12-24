@@ -125,12 +125,13 @@ def describe_figures(
 
     described = failed = 0
     for picture in asked:
-        description = picture.meta.description if picture.meta else None
-        if description is None:
+        meta = picture.meta
+        description = meta.description if meta else None
+        if meta is None or description is None:
             continue
         text = description.text.strip()[:MAX_DESCRIPTION_CHARS]
         if not text:
-            picture.meta.description = None  # ty: ignore[invalid-assignment]
+            meta.description = None
             failed += 1
             continue
         description.text = text

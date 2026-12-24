@@ -17,8 +17,8 @@ from pydantic import SecretStr
 
 from primer_service.errors import ProblemError
 
-SERVICE_TOKEN_HEADER = "X-Primer-Service-Token"  # noqa: S105 - a header name, not a secret
-WEB_TOKEN_HEADER = "X-Primer-Web-Token"  # noqa: S105 - a header name, not a secret
+SERVICE_TOKEN_HEADER = "X-Primer-Service-Token"
+WEB_TOKEN_HEADER = "X-Primer-Web-Token"
 
 
 def presents(request: Request, header: str, configured: SecretStr | None) -> bool:

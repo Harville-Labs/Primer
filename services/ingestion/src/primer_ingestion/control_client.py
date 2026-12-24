@@ -22,7 +22,7 @@ from primer_contracts.ingestion import (
 
 from primer_ingestion.config import Settings
 
-SERVICE_TOKEN_HEADER = "X-Primer-Service-Token"  # noqa: S105 - a header name, not a secret
+SERVICE_TOKEN_HEADER = "X-Primer-Service-Token"
 
 
 class JobTransitions(Protocol):

@@ -46,7 +46,7 @@ def test_a_dull_name_can_still_declare_tools() -> None:
 def test_a_context_window_must_be_stated() -> None:
     """A window Primer does not know is one it will overrun silently."""
     with pytest.raises(ValidationError):
-        ProviderTarget(base_url="http://model/v1", model="m")  # ty: ignore[missing-argument]
+        ProviderTarget.model_validate({"base_url": "http://model/v1", "model": "m"})
 
 
 def test_base_urls_keep_their_provider_specific_path() -> None:
@@ -76,19 +76,20 @@ def test_a_missing_key_still_sends_a_placeholder() -> None:
 
 def test_settings_are_immutable() -> None:
     """A profile changing under a running request would be untraceable."""
+    configured = target()
     with pytest.raises(ValidationError):
-        target().model = "swapped"  # ty: ignore[invalid-assignment]
+        setattr(configured, "model", "swapped")
 
 
 def test_unknown_settings_are_refused() -> None:
     """A typo must fail loudly rather than silently keeping a default."""
     with pytest.raises(ValidationError):
-        ProviderTarget(
-            base_url="http://model/v1",
-            model="m",
-            max_context_tokens=1,
-            supports_toolz=True,  # ty: ignore[unknown-argument]
-        )
+        ProviderTarget.model_validate({
+            "base_url": "http://model/v1",
+            "model": "m",
+            "max_context_tokens": 1,
+            "supports_toolz": True,
+        })
 
 
 def test_ingestion_depends_on_embeddings_not_on_chat() -> None:

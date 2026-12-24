@@ -239,7 +239,7 @@ describe("probes", () => {
   });
 
   it("says why training was refused, in Lab's words", async () => {
-    const fetch = (async () =>
+    const fetch: typeof globalThis.fetch = async () =>
       Response.json(
         {
           code: "x",
@@ -248,7 +248,7 @@ describe("probes", () => {
           detail: "This model's layers are 0 to 1.",
         },
         { status: 422 },
-      )) as unknown as typeof globalThis.fetch;
+      );
     const probes = new Probes({ fetch });
 
     const made = await probes.create({

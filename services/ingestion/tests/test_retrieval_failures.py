@@ -16,6 +16,7 @@ the budget runs out before anyone is told.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 
 import httpx2
 import pytest
@@ -56,13 +57,13 @@ def a_request() -> IndexRequest:
     )
 
 
-def client_answering(handler: object) -> RetrievalClient:
+def client_answering(handler: Callable[[httpx2.Request], httpx2.Response]) -> RetrievalClient:
     """A client wired to a transport that answers however a test wants."""
     return RetrievalClient(
         Settings(),
         client=httpx2.Client(
             base_url="http://retrieval.invalid",
-            transport=httpx2.MockTransport(handler),  # ty: ignore[invalid-argument-type]
+            transport=httpx2.MockTransport(handler),
         ),
     )
 

@@ -55,13 +55,13 @@ def test_retrieval_query_must_not_be_blank() -> None:
 
 def test_models_reject_unknown_fields() -> None:
     with pytest.raises(ValidationError):
-        Principal(subject="oidc-user", user_id=uuid4(), groups=(), is_admin=True)  # ty: ignore[unknown-argument]
+        Principal.model_validate({"subject": "oidc-user", "user_id": uuid4(), "is_admin": True})
 
 
 def test_models_are_immutable() -> None:
     principal = make_principal()
     with pytest.raises(ValidationError):
-        principal.subject = "someone-else"  # ty: ignore[invalid-assignment]
+        setattr(principal, "subject", "someone-else")
 
 
 def test_principal_requires_a_non_empty_subject() -> None:

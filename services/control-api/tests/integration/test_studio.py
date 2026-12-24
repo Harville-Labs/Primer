@@ -72,8 +72,8 @@ class Person:
 
 
 @pytest.fixture
-def chat() -> Iterator[Running]:
-    running = Running()
+def chat(unused_port: int) -> Iterator[Running]:
+    running = Running(unused_port)
     yield running
     running.stop()
 

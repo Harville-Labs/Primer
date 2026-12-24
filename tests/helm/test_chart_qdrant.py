@@ -49,9 +49,9 @@ def test_the_bundled_qdrant_runs_hardened_with_somewhere_to_write() -> None:
     assert qdrant["securityContext"]["readOnlyRootFilesystem"] is True
     assert statefulset["spec"]["template"]["spec"]["automountServiceAccountToken"] is False
     mounts = {mount["mountPath"] for mount in qdrant["volumeMounts"]}
-    assert mounts == {"/qdrant/storage", "/qdrant/snapshots", "/tmp"}  # noqa: S108
+    assert mounts == {"/qdrant/storage", "/qdrant/snapshots", "/tmp"}
     env = {entry["name"]: entry.get("value") for entry in qdrant["env"]}
-    assert env["QDRANT_INIT_FILE_PATH"].startswith("/tmp/")  # noqa: S108
+    assert env["QDRANT_INIT_FILE_PATH"].startswith("/tmp/")
 
 
 def test_your_own_qdrant_replaces_the_bundled_one() -> None:

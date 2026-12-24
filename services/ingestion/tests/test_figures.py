@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import uuid
 from pathlib import Path
+from typing import Any
 
 import pytest
 from primer_contracts.ingestion import FailureDisposition
@@ -44,12 +45,12 @@ def context(filename: str) -> DocumentContext:
     )
 
 
-def settings(endpoint: VisionEndpoint | None = None, **overrides: object) -> Settings:
+def settings(endpoint: VisionEndpoint | None = None, **overrides: Any) -> Settings:
     """No tokenizer and no OCR, so the only text a picture yields is its description."""
-    vision: dict[str, object] = {}
+    vision: dict[str, Any] = {}
     if endpoint is not None:
         vision = {"vision_base_url": endpoint.base_url, "vision_model": "fake-vl"}
-    return Settings(chunk_tokenizer=None, enable_ocr=False, **vision, **overrides)  # ty: ignore[invalid-argument-type]
+    return Settings(chunk_tokenizer=None, enable_ocr=False, **vision, **overrides)
 
 
 def chunk_texts(parser: DocumentParser, path: Path, media_type: str) -> list[str]:

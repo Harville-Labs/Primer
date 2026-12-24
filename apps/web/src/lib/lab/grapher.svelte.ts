@@ -1,3 +1,4 @@
+import { readBody } from "#lib/api/body.ts";
 import type { AttributionGraph, GraphRequest } from "#lib/api/types.ts";
 import { asFailure, type Failure, problemOf } from "./failure";
 
@@ -56,7 +57,7 @@ export class Grapher {
         body: JSON.stringify(body),
       });
       if (!response.ok) throw await problemOf(response);
-      this.built = (await response.json()) as AttributionGraph;
+      this.built = await readBody<AttributionGraph>(response);
       this.influence = body.node_threshold ?? NODE_THRESHOLD;
       this.selected = this.strongestLogit();
     } catch (failure) {

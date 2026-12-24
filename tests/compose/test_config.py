@@ -55,7 +55,7 @@ def resolve(*files: Path, env: dict[str, str] | None = None) -> dict[str, Any]:
     for path in files:
         command += ["-f", str(path)]
     command.append("config")
-    result = subprocess.run(  # noqa: S603 - a fixed command on repository files
+    result = subprocess.run(
         command,
         capture_output=True,
         text=True,

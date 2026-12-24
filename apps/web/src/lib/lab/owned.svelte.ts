@@ -1,3 +1,4 @@
+import { readBody } from "#lib/api/body.ts";
 import { asFailure, type Failure, problemOf } from "./failure";
 
 /**
@@ -31,7 +32,7 @@ export class OwnedList<T extends { id: string; label: string }, Request> {
     try {
       const response = await this.fetch(this.path);
       if (!response.ok) throw await problemOf(response);
-      this.items = (await response.json()) as T[];
+      this.items = await readBody<T[]>(response);
     } catch (failure) {
       this.failure = asFailure(failure);
     }
@@ -48,7 +49,7 @@ export class OwnedList<T extends { id: string; label: string }, Request> {
         body: JSON.stringify(request),
       });
       if (!response.ok) throw await problemOf(response);
-      const made = (await response.json()) as T;
+      const made = await readBody<T>(response);
       await this.load();
       return made;
     } catch (failure) {

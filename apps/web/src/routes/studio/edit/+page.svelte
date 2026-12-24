@@ -1,6 +1,7 @@
 <script lang="ts">
 import { ImageUp, Pencil } from "@lucide/svelte";
 import { Button, ToggleGroup } from "@sivir-ui/svelte";
+import { untrack } from "svelte";
 import type { ImageOperation, StudioImage } from "#lib/api/types.ts";
 import History from "#lib/components/studio/History.svelte";
 import ImageSettings from "#lib/components/studio/ImageSettings.svelte";
@@ -13,10 +14,10 @@ import type { PageData } from "./$types";
 
 let { data }: { data: PageData } = $props();
 
-// svelte-ignore state_referenced_locally
-const generator = new Generator(data.offers, data.history);
-// svelte-ignore state_referenced_locally
-if (data.source) generator.edit(data.source);
+const generator = untrack(() => new Generator(data.offers, data.history));
+untrack(() => {
+  if (data.source) generator.edit(data.source);
+});
 
 let settingsOpen = $state(false);
 let input = $state<HTMLInputElement>();

@@ -1,3 +1,4 @@
+import { readBody } from "./body";
 import { ApiError, asProblem } from "./client";
 import type {
   ChatModelList,
@@ -12,7 +13,6 @@ import type {
   ProviderSummary,
   ProviderUpdate,
   ScoredText,
-  ScoreRequest,
   ToolCallSummary,
 } from "./types";
 
@@ -80,7 +80,7 @@ export class ChatApi {
       throw new ApiError(problem);
     }
     if (response.status === 204) return undefined as T;
-    return (await response.json()) as T;
+    return readBody(response);
   }
 
   /**
@@ -138,7 +138,7 @@ export class ChatApi {
    * returns. Refused before the endpoint is called when its provider has
    * not declared that it returns them.
    */
-  score(payload: ScoreRequest): Promise<ScoredText> {
+  score(payload: unknown): Promise<ScoredText> {
     return this.request("/api/v1/score", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

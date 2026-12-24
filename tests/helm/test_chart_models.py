@@ -141,7 +141,7 @@ def test_the_bundled_servers_run_hardened_with_a_cache_that_survives_restarts() 
         assert pod["automountServiceAccountToken"] is False, server
         assert container["securityContext"]["readOnlyRootFilesystem"] is True, server
         assert container["securityContext"]["capabilities"]["drop"] == ["ALL"], server
-        assert {mount["mountPath"] for mount in container["volumeMounts"]} == {"/data", "/tmp"}  # noqa: S108
+        assert {mount["mountPath"] for mount in container["volumeMounts"]} == {"/data", "/tmp"}
         env = {entry["name"]: entry["value"] for entry in container["env"]}
         assert env["LLAMA_CACHE"] == "/data", server
         claims = statefulset["spec"]["volumeClaimTemplates"]

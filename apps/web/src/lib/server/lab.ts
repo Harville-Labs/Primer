@@ -44,6 +44,8 @@ export async function residentStatus(
   }
 }
 
+type Asked = Pick<RequestEvent, "request" | "fetch">;
+
 /**
  * Answer the browser with what Lab answered, problems included.
  *
@@ -51,7 +53,7 @@ export async function residentStatus(
  * it: `json(undefined)` would be a 200 with an empty body that is not JSON.
  */
 export async function relay(
-  event: RequestEvent,
+  event: Asked,
   call: (lab: LabApi) => Promise<unknown>,
 ): Promise<Response> {
   return answered(event, async (lab) => {
@@ -62,14 +64,14 @@ export async function relay(
 
 /** Pass Lab's event stream on. A refusal comes before it, and is answered as a problem. */
 export function relayStream(
-  event: RequestEvent,
+  event: Asked,
   call: (lab: LabApi) => Promise<Response>,
 ): Promise<Response> {
   return answered(event, async (lab) => eventStream((await call(lab)).body));
 }
 
 async function answered(
-  event: RequestEvent,
+  event: Asked,
   respond: (lab: LabApi) => Promise<Response>,
 ): Promise<Response> {
   requireLab(await apiFor(event.request, event.fetch).capabilities());

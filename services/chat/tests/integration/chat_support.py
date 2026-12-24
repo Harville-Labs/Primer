@@ -113,7 +113,7 @@ class FakeRetrieval:
         return GraphStatus(entities=4, relations=2, communities=1)
 
 
-def deployment(**overrides: object) -> Settings:
+def deployment(**overrides: Any) -> Settings:
     """A plausible deployment, with whatever this test needs changed.
 
     Chat used to default its model to a hosted one's name, so a test could
@@ -125,14 +125,13 @@ def deployment(**overrides: object) -> Settings:
     The generator is faked, so nothing is sent to this address; naming it is
     what makes the deployment under test a configured one.
     """
-    return Settings(
-        **{
-            "auth_mode": "oidc",
-            "chat_base_url": "http://model.invalid/v1",
-            "chat_model": "test-model",
-            **overrides,
-        }  # ty: ignore[invalid-argument-type]
-    )
+    configured: dict[str, Any] = {
+        "auth_mode": "oidc",
+        "chat_base_url": "http://model.invalid/v1",
+        "chat_model": "test-model",
+        **overrides,
+    }
+    return Settings(**configured)
 
 
 class FakeGenerator:
@@ -214,7 +213,7 @@ def parse_events(body: str) -> list[dict[str, Any]]:
     return events
 
 
-WEB_TOKEN = "test-web-token"  # noqa: S105 - a test value
+WEB_TOKEN = "test-web-token"
 
 
 class ChatUser:

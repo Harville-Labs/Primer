@@ -40,7 +40,7 @@ def settings(qdrant_url: str, request: pytest.FixtureRequest) -> Settings:
         qdrant_index=f"conformance_{unique}",
         embedding_dimensions=DIMENSIONS,
         graph_url="bolt://127.0.0.1:1",
-        graph_password="unused",  # noqa: S106 - never sent anywhere
+        graph_password="unused",
     )
 
 

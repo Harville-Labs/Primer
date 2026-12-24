@@ -1,27 +1,17 @@
+import { readBody } from "./body";
 import { ApiError, asProblem } from "./client";
 import type {
-  ActivationRequest,
   ActivationVector,
   AttributionGraph,
   Experiment,
-  ExperimentCreate,
-  ExperimentRename,
   ExperimentSummary,
-  GenerateRequest,
-  GraphRequest,
-  InspectRequest,
   InspectResponse,
   LabScanned,
-  LabScanRequest,
   LabScored,
-  LabScoreRequest,
   LabStatus,
   Probe,
-  ProbeRequest,
   ProblemDetail,
-  SteeredChatRequest,
   SteeringVector,
-  SteeringVectorRequest,
 } from "./types";
 
 /**
@@ -29,7 +19,8 @@ import type {
  *
  * Its own client for the reason Chat has one: a separate service with its
  * own address, which is optional, and which can be down while the rest of
- * Primer is fine.
+ * Primer is fine. Payloads are `unknown` because they are the browser's,
+ * passed on as they came, and Lab is what validates them.
  */
 export interface LabApiOptions {
   fetch?: typeof globalThis.fetch;
@@ -65,7 +56,7 @@ export class LabApi {
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    return (await (await this.send(path, init)).json()) as T;
+    return readBody(await this.send(path, init));
   }
 
   /** Lab's answer when it is a success, and an ApiError in Lab's words when not. */
@@ -99,16 +90,16 @@ export class LabApi {
     return this.request("/api/v1/lab/status");
   }
 
-  inspect(payload: InspectRequest): Promise<InspectResponse> {
+  inspect(payload: unknown): Promise<InspectResponse> {
     return this.post("/api/v1/lab/inspect", payload);
   }
 
   /** An attribution graph for a prompt. Minutes on a CPU, and the model is held throughout. */
-  graph(payload: GraphRequest): Promise<AttributionGraph> {
+  graph(payload: unknown): Promise<AttributionGraph> {
     return this.post("/api/v1/lab/graph", payload);
   }
 
-  activation(payload: ActivationRequest): Promise<ActivationVector> {
+  activation(payload: unknown): Promise<ActivationVector> {
     return this.post("/api/v1/lab/activation", payload);
   }
 
@@ -120,22 +111,22 @@ export class LabApi {
    * not have, a queue that is full - comes before the stream starts, as an
    * ordinary problem, and is thrown like any other.
    */
-  generate(payload: GenerateRequest): Promise<Response> {
+  generate(payload: unknown): Promise<Response> {
     return this.send("/api/v1/lab/generate", jsonPost(payload));
   }
 
   /** Lab's event stream for the next turn of a steered chat, unread, as `generate` returns it. */
-  chat(payload: SteeredChatRequest): Promise<Response> {
+  chat(payload: unknown): Promise<Response> {
     return this.send("/api/v1/lab/chat", jsonPost(payload));
   }
 
   /** The resident model's surprise at each token, with entropy over the whole vocabulary. */
-  score(payload: LabScoreRequest): Promise<LabScored> {
+  score(payload: unknown): Promise<LabScored> {
     return this.post("/api/v1/lab/score", payload);
   }
 
   /** A batch of passages' surprise, and a probe's reading of each. Lab is given text, not a library. */
-  scan(payload: LabScanRequest): Promise<LabScanned> {
+  scan(payload: unknown): Promise<LabScanned> {
     return this.post("/api/v1/lab/scan", payload);
   }
 
@@ -143,7 +134,7 @@ export class LabApi {
     return this.request("/api/v1/lab/vectors");
   }
 
-  createVector(payload: SteeringVectorRequest): Promise<SteeringVector> {
+  createVector(payload: unknown): Promise<SteeringVector> {
     return this.post("/api/v1/lab/vectors", payload);
   }
 
@@ -151,7 +142,7 @@ export class LabApi {
     return this.request("/api/v1/lab/probes");
   }
 
-  trainProbe(payload: ProbeRequest): Promise<Probe> {
+  trainProbe(payload: unknown): Promise<Probe> {
     return this.post("/api/v1/lab/probes", payload);
   }
 
@@ -160,7 +151,7 @@ export class LabApi {
     return this.request("/api/v1/lab/experiments");
   }
 
-  saveExperiment(payload: ExperimentCreate): Promise<Experiment> {
+  saveExperiment(payload: unknown): Promise<Experiment> {
     return this.post("/api/v1/lab/experiments", payload);
   }
 
@@ -168,7 +159,7 @@ export class LabApi {
     return this.request(experimentPath(id));
   }
 
-  renameExperiment(id: string, payload: ExperimentRename): Promise<ExperimentSummary> {
+  renameExperiment(id: string, payload: unknown): Promise<ExperimentSummary> {
     return this.request(experimentPath(id), { ...jsonPost(payload), method: "PATCH" });
   }
 

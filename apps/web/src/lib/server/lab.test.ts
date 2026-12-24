@@ -1,4 +1,3 @@
-import type { RequestEvent } from "@sveltejs/kit";
 import { describe, expect, it, vi } from "vitest";
 import type { DeploymentCapabilities } from "#lib/api/types.ts";
 
@@ -41,7 +40,7 @@ function event(lab: boolean, answerLab: () => Promise<Response>) {
   const request = new Request("http://primer.test/lab/status", {
     headers: { "x-forwarded-user": "ada" },
   });
-  return { asked, event: { request, fetch } as unknown as RequestEvent };
+  return { asked, event: { request, fetch } };
 }
 
 describe("Lab relay", () => {

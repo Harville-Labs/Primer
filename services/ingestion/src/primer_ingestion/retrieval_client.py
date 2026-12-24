@@ -34,7 +34,7 @@ from primer_contracts.indexing import (
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import PermanentStageError, StageError
 
-SERVICE_TOKEN_HEADER = "X-Primer-Service-Token"  # noqa: S105 - a header name, not a secret
+SERVICE_TOKEN_HEADER = "X-Primer-Service-Token"
 
 
 class VectorIndex(Protocol):

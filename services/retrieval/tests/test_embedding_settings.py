@@ -31,8 +31,8 @@ def test_the_prompts_reach_the_embedders() -> None:
     """
     settings = Settings(embedding_model="nomic-embed-text")
 
-    assert build_text_embedder(settings).prefix == "search_query: "  # ty: ignore[unresolved-attribute]
-    assert build_document_embedder(settings).prefix == "search_document: "  # ty: ignore[unresolved-attribute]
+    assert build_text_embedder(settings).prefix == "search_query: "
+    assert build_document_embedder(settings).prefix == "search_document: "
 
 
 def test_a_model_that_wants_no_passage_prompt_gets_none() -> None:
@@ -72,7 +72,7 @@ def test_an_unknown_model_with_a_width_embeds_without_prompts() -> None:
 
     assert settings.vector_dimensions == 1024
     assert settings.embedding_query_prefix is None
-    assert build_text_embedder(settings).prefix == ""  # ty: ignore[unresolved-attribute]
+    assert build_text_embedder(settings).prefix == ""
 
 
 def test_an_empty_variable_means_use_the_models_own(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -95,4 +95,4 @@ def test_documents_are_sent_in_batches_the_operator_declared(
 
     embedder = build_document_embedder(Settings(embedding_model="BAAI/bge-small-en-v1.5"))
 
-    assert embedder.batch_size == 8  # ty: ignore[unresolved-attribute]
+    assert embedder.batch_size == 8

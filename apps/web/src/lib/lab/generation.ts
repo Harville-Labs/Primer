@@ -53,7 +53,7 @@ export function foldGeneration(view: GenerationView, event: RawEvent): Generatio
       return next;
     }
     case "completed": {
-      const completed = event as unknown as GenerationCompleted;
+      const completed = event as RawEvent & GenerationCompleted;
       return {
         ...next,
         ahead: null,

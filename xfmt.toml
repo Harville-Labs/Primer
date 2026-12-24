@@ -1,7 +1,13 @@
 required-version = "0.5.1"
+provided-packages = ["haystack_integrations"]
 exclude = [
   "/apps/web/src/lib/api/generated/",
   "/docs/assets/diagrams/",
   "/schemas/",
   "/services/*/src/*/alembic/versions/",
 ]
+
+[[allow]]
+rule = "untyped-escape"
+paths = ["/apps/web/src/lib/api/body.ts"]
+reason = "Primer's services and the web app ship in one release, and CI generates these types from the services' OpenAPI schemas"

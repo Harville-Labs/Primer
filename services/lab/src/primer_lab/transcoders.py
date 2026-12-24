@@ -143,7 +143,7 @@ def check_layer(path: Path, hidden_size: int) -> int:
     """One layer's width, read from its header after checking its shapes."""
     try:
         with safe_open(str(path), framework="pt") as weights:
-            shapes = {name: tuple(weights.get_slice(name).get_shape()) for name in weights.keys()}  # noqa: SIM118
+            shapes = {name: tuple(weights.get_slice(name).get_shape()) for name in weights.keys()}
     except (SafetensorError, OSError):
         raise WeightsRefused(f"{path.name} is not a safetensors file.") from None
     held = set(shapes)

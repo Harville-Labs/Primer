@@ -57,6 +57,20 @@ class ProviderSummary(WireModel):
     updated_at: datetime | None = None
 
 
+def trim_base_url(value: str) -> str:
+    """Trim trailing slashes and nothing else.
+
+    Provider paths differ - Ollama and llama.cpp serve at `/v1`, some
+    gateways at a prefix of their own - so only what is unambiguous is
+    normalized. Rewriting the path would break every deployment whose URL
+    was already right.
+    """
+    trimmed = value.strip().rstrip("/")
+    if not trimmed:
+        raise ValueError("base_url must not be empty")
+    return trimmed
+
+
 class ProviderCreate(WireModel):
     """A provider being added through the settings page."""
 
@@ -75,20 +89,7 @@ class ProviderCreate(WireModel):
             raise ValueError("a provider must serve chat, make images, or both")
         return self
 
-    @field_validator("base_url")
-    @classmethod
-    def _normalize(cls, value: str) -> str:
-        """Trim trailing slashes and nothing else.
-
-        Provider paths differ - Ollama and llama.cpp serve at `/v1`, some
-        gateways at a prefix of their own - so only what is unambiguous is
-        normalized. Rewriting the path would break every deployment whose
-        URL was already right.
-        """
-        trimmed = value.strip().rstrip("/")
-        if not trimmed:
-            raise ValueError("base_url must not be empty")
-        return trimmed
+    _trim_base_url = field_validator("base_url")(trim_base_url)
 
 
 class ProviderUpdate(WireModel):

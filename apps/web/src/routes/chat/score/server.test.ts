@@ -1,4 +1,3 @@
-import type { RequestEvent } from "@sveltejs/kit";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("$app/env/private", async () =>
@@ -20,7 +19,7 @@ function event(answer: () => Promise<Response>) {
     headers: { "x-forwarded-user": "ada" },
     body: JSON.stringify({ provider_id: "p1", model: "m", mode: "text", text: " a" }),
   });
-  return { sent, event: { request, fetch } as unknown as RequestEvent };
+  return { sent, event: { request, fetch } };
 }
 
 describe("Scoring through Chat", () => {
