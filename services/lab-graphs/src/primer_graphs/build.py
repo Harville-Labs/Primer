@@ -31,7 +31,7 @@ def build(request: GraphBuild) -> BuiltGraph:
     dtype = getattr(torch, request.dtype)
     transcoders = load_transcoder_set(
         dict(enumerate(request.transcoders)),
-        scan=request.scan,
+        scan_name=request.scan,
         feature_input_hook=TRANSCODER_INPUT_HOOK,
         feature_output_hook=TRANSCODER_OUTPUT_HOOK,
         device=device,

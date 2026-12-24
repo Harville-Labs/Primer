@@ -36,6 +36,8 @@ ENV HAYSTACK_TELEMETRY_ENABLED=False \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
+RUN apk upgrade --no-cache
+
 RUN addgroup -g 10001 primer \
     && adduser -u 10001 -G primer -s /sbin/nologin -D primer
 

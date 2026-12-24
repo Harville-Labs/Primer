@@ -2,8 +2,8 @@
 
 A graph is built from a model and a set of transcoders - one per layer,
 each trained to stand in for that layer's MLP with sparse features - by
-circuit-tracer. Lab does not import circuit-tracer: it needs an older
-`transformers` than Lab runs on, so a separate program builds the graph and
+circuit-tracer. Lab does not import circuit-tracer: it needs a newer
+`nnsight` than Lab runs on, so a separate program builds the graph and
 Lab talks to it with `GraphBuild` and `BuiltGraph`. See ADR 0009.
 
 `GraphRequest` and `AttributionGraph` are what the web app sends and gets.

@@ -1,8 +1,8 @@
 """Attribution graphs: which transcoder features carried a prompt to a token.
 
 The graph is built by a separate program in its own environment (see ADR
-0009 and `services/lab-graphs`), because circuit-tracer needs an older
-`transformers` than Lab runs on. Lab decides everything about the build -
+0009 and `services/lab-graphs`), because circuit-tracer needs a newer
+`nnsight` than Lab runs on. Lab decides everything about the build -
 the tokens, the files, every bound - and the builder only computes. A build
 takes the run queue like any other run, so nobody else's forward pass
 shares the device with it.

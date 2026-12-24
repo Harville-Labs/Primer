@@ -11,10 +11,8 @@ MLP with a transcoder, running the prompt, and solving for each feature's
 direct effect on the rest. circuit-tracer does this, and reads the
 transcoders published for Qwen3-4B.
 
-circuit-tracer 0.5.0 is the release that reads those transcoders. It pins
-transformer-lens 3.2, which needs transformers 4.x, and nnsight below 0.8.
-Lab's lock has transformers 5 and nnsight 0.8, which nnterp and the rest of
-Lab are built on. One lock cannot hold both.
+circuit-tracer 0.5.5 reads those transcoders and needs nnsight 0.8. Lab
+needs nnsight 0.7. One lock cannot hold both.
 
 A graph is also expensive in ways a forward pass is not. The transcoders
 for Qwen3-4B are about 60GB. circuit-tracer loads its own copy of the
@@ -55,12 +53,10 @@ own lock, excluded from Primer's workspace. Lab runs it as a program,
 
 ## Alternatives considered
 
-- **Pin Lab to transformers 4.x.** One environment, and graphs built in
-  process. It would hold the rest of Lab, and nnterp's model support, to
-  the version circuit-tracer needs, for a feature most deployments leave
-  off.
-- **A later circuit-tracer.** Later releases changed the transcoder loader's
-  arguments and do not read the published Qwen3 sets as they are.
+- **Move Lab to circuit-tracer's nnsight.** One environment, and graphs
+  built in process. It would tie the rest of Lab, and nnterp's model
+  support, to the version circuit-tracer needs, for a feature most
+  deployments leave off.
 - **A separate service.** The builder would run in its own pod, with its own
   copy of the model loaded all the time. That is a second GPU allocation for
   a feature used now and then, and a second place that must agree with Lab
