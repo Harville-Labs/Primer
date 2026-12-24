@@ -38,13 +38,9 @@ class ClaimOutcome(StrEnum):
     """
 
     CLAIMED = "claimed"
-    #: Another worker holds an unexpired lease on this stage.
     IN_PROGRESS = "in_progress"
-    #: The job already moved past this stage; the message is a redelivery.
     ALREADY_COMPLETED = "already_completed"
-    #: A newer generation superseded the one this message belongs to.
     SUPERSEDED = "superseded"
-    #: The job was cancelled, or its document was deleted, while queued.
     CANCELLED = "cancelled"
 
 
@@ -56,11 +52,8 @@ class FailureDisposition(StrEnum):
     error code.
     """
 
-    #: Try again, if the job has retries left.
     RETRY = "retry"
-    #: Terminal: the stage failed and retrying cannot help.
     FAILED = "failed"
-    #: Terminal: the document is not something Primer can ingest.
     UNSUPPORTED = "unsupported"
 
 
@@ -96,7 +89,6 @@ class StageClaim(WireModel):
 
 class ClaimResponse(WireModel):
     outcome: ClaimOutcome
-    #: Present only when the outcome is `CLAIMED`.
     claim: JobClaim | None = None
 
 
@@ -122,15 +114,11 @@ class StageFailure(WireModel):
     generation_id: UUID
     code: str = Field(min_length=1, max_length=64)
     detail: str | None = Field(default=None, max_length=2000)
-    #: A non-retryable failure goes straight to a terminal state instead of
-    #: consuming the retry budget.
     disposition: FailureDisposition = FailureDisposition.RETRY
 
 
 class TransitionResult(WireModel):
     """The outcome of a completion, failure, or heartbeat."""
 
-    #: False when the transition did not apply, which is how a redelivered
-    #: completion is distinguished from the first one.
     applied: bool
     status: IngestionStatus

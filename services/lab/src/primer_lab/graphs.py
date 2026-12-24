@@ -43,16 +43,10 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/lab", tags=["lab"])
 
-#: Predicted tokens explained when no target is named: as many as make up
-#: most of the probability, up to this many.
 MAX_LOGITS = 10
 
-#: Time for the builder to be killed and the queue to hear of it, past the
-#: builder's own limit, so that limit is the one a user is told about.
 QUEUE_GRACE_SECONDS = 30.0
 
-#: The end of the builder's stderr kept in the log. Its own messages are
-#: one line; a traceback from deep in torch is not.
 STDERR_TAIL = 2000
 
 

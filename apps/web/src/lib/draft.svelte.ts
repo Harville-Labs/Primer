@@ -16,23 +16,23 @@
  */
 
 class Draft {
-	/** What the unsaved thread is called, or null when there is not one. */
-	title = $state<string | null>(null);
+  /** What the unsaved thread is called, or null when there is not one. */
+  title = $state<string | null>(null);
 
-	/**
-	 * Start showing one.
-	 *
-	 * Named from the question, like a stored conversation, so the entry does
-	 * not change its wording when it is saved a moment later.
-	 */
-	begin(question: string) {
-		this.title = question.trim() || 'New chat';
-	}
+  /**
+   * Start showing one.
+   *
+   * Named from the question, like a stored conversation, so the entry does
+   * not change its wording when it is saved a moment later.
+   */
+  begin(question: string) {
+    this.title = question.trim() || "New chat";
+  }
 
-	/** It has been stored, so the real entry takes over. */
-	settle() {
-		this.title = null;
-	}
+  /** It has been stored, so the real entry takes over. */
+  settle() {
+    this.title = null;
+  }
 }
 
 export const draft = new Draft();

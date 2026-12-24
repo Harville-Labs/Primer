@@ -59,33 +59,20 @@ class Compactor:
 
         prompt = build_summary_prompt(previous, dropped)
         try:
-            # The answer channel only. A reasoning model's deliberation is
-            # not its summary, and folding it in would put scratch work into
-            # the memory every later turn is built on.
-            written = "".join(
-                [
-                    fragment.text
-                    async for fragment in self._generator.stream(
-                        SUMMARY_SYSTEM_PROMPT, prompt, model=model
-                    )
-                    # No tools are offered here, so no call can come back;
-                    # the check is what the generator's type promises.
-                    if isinstance(fragment, Fragment) and fragment.channel is Channel.ANSWER
-                ]
-            ).strip()
+            written = "".join([
+                fragment.text
+                async for fragment in self._generator.stream(
+                    SUMMARY_SYSTEM_PROMPT, prompt, model=model
+                )
+                if isinstance(fragment, Fragment) and fragment.channel is Channel.ANSWER
+            ]).strip()
         except Exception:
-            # Logged rather than raised. The turn this was called during is
-            # already under way, and a user waiting for an answer should not
-            # be handed an error because bookkeeping failed.
             logger.exception("compaction failed; the dropped turns are forgotten")
             return None
 
         if not written:
             return None
 
-        # A model asked to be brief is not obliged to be. The room reserved
-        # for the summary was subtracted from the history's budget, so it is
-        # enforced here rather than assumed.
         return truncate_to_tokens(
             written,
             budget=budget,

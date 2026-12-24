@@ -25,13 +25,6 @@ import openai
 
 from primer_chat.generation import NoEndpoint
 
-#: What the reader is told, by the exception that caused it.
-#:
-#: Ordered, and deliberately so: `openai` arranges these as a hierarchy, and
-#: `APITimeoutError` is a kind of `APIConnectionError` while the four status
-#: errors all descend from `APIStatusError`. A dictionary keyed by class
-#: would answer for whichever key happened to be checked first, so this is a
-#: sequence and the more specific entries come first.
 FAILURES: tuple[tuple[type[BaseException], str, str], ...] = (
     (
         openai.AuthenticationError,
@@ -76,7 +69,6 @@ FAILURES: tuple[tuple[type[BaseException], str, str], ...] = (
     ),
 )
 
-#: What is said when nothing above matches. The model really may have stopped.
 GENERIC = ("generation_failed", "The model stopped before finishing this answer.")
 
 

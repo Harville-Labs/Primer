@@ -14,11 +14,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+
 from primer_storage import SourceStore, UnsupportedStorage, check_url
 from primer_storage.backends import PROBE_DIRECTORY, open_filesystem
 
-#: Every scheme Primer's configuration and chart tell an operator to use.
-#: `file` is the Compose default; `s3` is the chart's.
 DOCUMENTED_SCHEMES = ["file:///var/lib/primer/sources", "s3://primer-sources"]
 
 

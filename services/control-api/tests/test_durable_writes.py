@@ -53,8 +53,6 @@ def stack(*, wrote: bool) -> tuple[TestClient, list[str]]:
     async def get_session(request: Request) -> Any:
         setattr(request.state, SESSION_STATE, session)
         yield session
-        # Where the real dependency commits, and the whole problem: FastAPI
-        # runs this after the response has gone out.
         events.append("teardown")
 
     router = APIRouter(route_class=DurableRoute)

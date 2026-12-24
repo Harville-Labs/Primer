@@ -30,10 +30,6 @@ from primer_lab.weights import WeightsRefused, check_config, check_weights
 
 logger = logging.getLogger(__name__)
 
-#: Every file a fetch writes. Weights, configuration, and tokenizer
-#: vocabularies - all of them data. A repository's `.bin` checkpoints and
-#: `.py` modelling code are never downloaded, so they are never on disk for
-#: a later mistake to load.
 FETCHED_PATTERNS = (
     "*.safetensors",
     "*.json",
@@ -43,8 +39,6 @@ FETCHED_PATTERNS = (
     "*.tiktoken",
 )
 
-#: Under the weights volume. A user naming a local path cannot reach it,
-#: so the cache's layout is never something a request can address.
 HUB_CACHE = "hub"
 
 
@@ -61,7 +55,6 @@ class Listing:
     """What the hub says a revision holds, before anything is downloaded."""
 
     commit: str
-    #: Path in the repository to its size in bytes, None where unreported.
     files: dict[str, int | None]
 
 
@@ -89,8 +82,6 @@ class HuggingFaceHub:
         )
 
     def download(self, repository: str, commit: str, patterns: list[str]) -> Path:
-        # By commit, never by branch: the size check above was of this
-        # commit, and a branch can move between the two calls.
         path = snapshot_download(
             repository,
             revision=commit,
@@ -197,8 +188,6 @@ def hub_errors(repository: str, revision: str | None) -> Generator[None]:
     except RevisionNotFoundError:
         raise ModelUnavailable(f"{repository} has no revision {revision!r}.") from None
     except (HfHubHTTPError, OSError) as error:
-        # The network, the hub, or the volume - not the user's choice. Logged
-        # with the cause; told to the user as worth trying again.
         logger.warning("fetching %s failed: %s", repository, error)
         raise ModelUnavailable(
             f"Lab could not fetch {repository} from the model hub. Try again shortly.",

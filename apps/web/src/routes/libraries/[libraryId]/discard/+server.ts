@@ -1,7 +1,7 @@
-import { json } from '@sveltejs/kit';
-import { ApiError } from '#lib/api/client.ts';
-import { apiFor } from '#lib/server/api.ts';
-import type { RequestHandler } from './$types';
+import { json } from "@sveltejs/kit";
+import { ApiError } from "#lib/api/client.ts";
+import { apiFor } from "#lib/server/api.ts";
+import type { RequestHandler } from "./$types";
 
 /**
  * Throwing away a library that was created to hold a dropped file.
@@ -13,13 +13,13 @@ import type { RequestHandler } from './$types';
  * disagree with the first about who may do it.
  */
 export const POST: RequestHandler = async ({ params, request, fetch }) => {
-	try {
-		await apiFor(request, fetch).deleteLibrary(params.libraryId);
-	} catch (cause) {
-		if (cause instanceof ApiError) {
-			return json({ error: cause.message }, { status: cause.status });
-		}
-		throw cause;
-	}
-	return json({ discarded: true });
+  try {
+    await apiFor(request, fetch).deleteLibrary(params.libraryId);
+  } catch (cause) {
+    if (cause instanceof ApiError) {
+      return json({ error: cause.message }, { status: cause.status });
+    }
+    throw cause;
+  }
+  return json({ discarded: true });
 };

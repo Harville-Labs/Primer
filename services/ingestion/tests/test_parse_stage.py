@@ -10,11 +10,12 @@ from typing import Any, cast
 import pytest
 from docling.document_converter import DocumentConverter
 from primer_contracts.ingestion import JobClaim, StageName
+from primer_storage import ArtifactStore, SourceStore
+
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import StageError
 from primer_ingestion.parsing import DocumentParser
 from primer_ingestion.stages.parse import CHUNKS_ARTIFACT, ParseStage
-from primer_storage import ArtifactStore, SourceStore
 
 MARKDOWN = b"# Findings\n\nThe corpus was small but the effect was consistent.\n"
 CONTENT_HASH = "b" * 64
@@ -140,13 +141,11 @@ def read_chunks(store_root: Path, claim: JobClaim) -> list[dict[str, Any]]:
 
 def another_version(claim: JobClaim) -> JobClaim:
     """The same bytes, uploaded again as a different document."""
-    return claim.model_copy(
-        update={
-            "document_id": uuid.uuid4(),
-            "document_version_id": uuid.uuid4(),
-            "generation_id": uuid.uuid4(),
-        }
-    )
+    return claim.model_copy(update={
+        "document_id": uuid.uuid4(),
+        "document_version_id": uuid.uuid4(),
+        "generation_id": uuid.uuid4(),
+    })
 
 
 def test_the_same_bytes_are_not_converted_twice(

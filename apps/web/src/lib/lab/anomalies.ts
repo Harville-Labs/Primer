@@ -1,15 +1,15 @@
 import type {
-	ChatModel,
-	DeploymentCapabilities,
-	LabModelStatus,
-	Outliers,
-	ProbeReading,
-	SequenceScore,
-	Span,
-	TokenScore,
-} from '#lib/api/types.ts';
-import { qualify } from '#lib/models.ts';
-import { modelName } from './model';
+  ChatModel,
+  DeploymentCapabilities,
+  LabModelStatus,
+  Outliers,
+  ProbeReading,
+  SequenceScore,
+  Span,
+  TokenScore,
+} from "#lib/api/types.ts";
+import { qualify } from "#lib/models.ts";
+import { modelName } from "./model";
 
 /**
  * What the Anomalies tab can score with, and how its numbers are named.
@@ -21,26 +21,26 @@ import { modelName } from './model';
 
 /** A chat endpoint, scored through Chat from the logprobs it returns. */
 interface EndpointSource {
-	kind: 'endpoint';
-	key: string;
-	label: string;
-	providerId: string;
-	model: string;
-	/** Whether it can score text it did not write: `supports_prompt_logprobs`. */
-	scoresText: boolean;
+  kind: "endpoint";
+  key: string;
+  label: string;
+  providerId: string;
+  model: string;
+  /** Whether it can score text it did not write: `supports_prompt_logprobs`. */
+  scoresText: boolean;
 }
 
 /** Lab's resident model, which holds the whole distribution at every token. */
 interface LabSource {
-	kind: 'lab';
-	key: 'lab';
-	label: string;
-	scoresText: true;
+  kind: "lab";
+  key: "lab";
+  label: string;
+  scoresText: true;
 }
 
 export type Source = EndpointSource | LabSource;
 
-export type ScoreMode = 'generate' | 'text';
+export type ScoreMode = "generate" | "text";
 
 /**
  * Whether this deployment has anything the Anomalies tab could score with.
@@ -51,7 +51,7 @@ export type ScoreMode = 'generate' | 'text';
  * tab itself says when no model declares logprobs, and where to declare it.
  */
 export function canScore(capabilities: DeploymentCapabilities): boolean {
-	return capabilities.lab_available || capabilities.chat_available;
+  return capabilities.lab_available || capabilities.chat_available;
 }
 
 /**
@@ -63,26 +63,24 @@ export function canScore(capabilities: DeploymentCapabilities): boolean {
  * that than a sentence saying so.
  */
 export function sourcesFrom(models: ChatModel[], lab: LabModelStatus | null): Source[] {
-	const endpoints: Source[] = models.flatMap((model) =>
-		model.supports_logprobs && model.provider_id
-			? [
-					{
-						kind: 'endpoint' as const,
-						key: qualify(model),
-						label: model.provider_name ? `${model.id} · ${model.provider_name}` : model.id,
-						providerId: model.provider_id,
-						model: model.id,
-						scoresText: model.supports_prompt_logprobs,
-					},
-				]
-			: [],
-	);
-	return lab
-		? [
-				...endpoints,
-				{ kind: 'lab', key: 'lab', label: `${modelName(lab)} · Lab`, scoresText: true },
-			]
-		: endpoints;
+  const endpoints: Source[] = models.flatMap((model) =>
+    model.supports_logprobs && model.provider_id
+      ? [{
+          kind: "endpoint" as const,
+          key: qualify(model),
+          label: model.provider_name ? `${model.id} · ${model.provider_name}` : model.id,
+          providerId: model.provider_id,
+          model: model.id,
+          scoresText: model.supports_prompt_logprobs,
+        }]
+      : [],
+  );
+  return lab
+    ? [
+        ...endpoints,
+        { kind: "lab", key: "lab", label: `${modelName(lab)} · Lab`, scoresText: true },
+      ]
+    : endpoints;
 }
 
 /** How many logprobs an endpoint is asked for at each token. */
@@ -96,14 +94,14 @@ export const TOP_K = 20;
  * with Lab's exact value would otherwise read the difference as the model.
  */
 export function entropyBasis(score: SequenceScore): string {
-	return score.estimate === 'full'
-		? 'entropy over the whole vocabulary'
-		: `entropy over the top ${score.top_k ?? TOP_K} only, a lower bound`;
+  return score.estimate === "full"
+    ? "entropy over the whole vocabulary"
+    : `entropy over the top ${score.top_k ?? TOP_K} only, a lower bound`;
 }
 
 /** A token's entropy in bits, whichever kind the score measured. */
 export function entropyOf(token: TokenScore): number | null {
-	return token.entropy_bits ?? token.truncated_entropy_bits ?? null;
+  return token.entropy_bits ?? token.truncated_entropy_bits ?? null;
 }
 
 /**
@@ -114,27 +112,27 @@ export function entropyOf(token: TokenScore): number | null {
  * as uniformly pale and a strange one as uniformly dark.
  */
 export function surprisalShares(score: SequenceScore): number[] {
-	const peak = Math.max(0, ...score.tokens.map((token) => token.surprisal_bits));
-	return score.tokens.map((token) => (peak > 0 ? token.surprisal_bits / peak : 0));
+  const peak = Math.max(0, ...score.tokens.map((token) => token.surprisal_bits));
+  return score.tokens.map((token) => (peak > 0 ? token.surprisal_bits / peak : 0));
 }
 
-export const SPAN_KINDS: Record<Span['kind'], { label: string; measures: string }> = {
-	surprisal_spike: {
-		label: 'Surprisal spike',
-		measures: 'surprisal',
-	},
-	low_confidence: {
-		label: 'Low confidence',
-		measures: 'entropy',
-	},
+export const SPAN_KINDS: Record<Span["kind"], { label: string; measures: string }> = {
+  surprisal_spike: {
+    label: "Surprisal spike",
+    measures: "surprisal",
+  },
+  low_confidence: {
+    label: "Low confidence",
+    measures: "entropy",
+  },
 };
 
 /** The tokens a span covers, joined as the text they came from. */
 export function spanText(score: SequenceScore, span: Span): string {
-	return score.tokens
-		.slice(span.start, span.end)
-		.map((token) => token.token)
-		.join('');
+  return score.tokens
+    .slice(span.start, span.end)
+    .map((token) => token.token)
+    .join("");
 }
 
 /**
@@ -147,20 +145,20 @@ export function spanText(score: SequenceScore, span: Span): string {
  * half strength, so everything darker than that is past it.
  */
 export function distanceShares(outliers: Outliers): number[] {
-	const full = 2 * outliers.threshold;
-	return outliers.distances.map((distance) => (full > 0 ? Math.min(1, distance / full) : 1));
+  const full = 2 * outliers.threshold;
+  return outliers.distances.map((distance) => (full > 0 ? Math.min(1, distance / full) : 1));
 }
 
 /** How many tokens are further from ordinary text than the threshold. */
 export function pastThreshold(outliers: Outliers): number {
-	return outliers.distances.filter((distance) => distance > outliers.threshold).length;
+  return outliers.distances.filter((distance) => distance > outliers.threshold).length;
 }
 
 /** One row of the strip: its name, each cell's colour in -1..1, and each cell's number. */
 export interface StripRow {
-	name: string;
-	values: number[];
-	labels: string[];
+  name: string;
+  values: number[];
+  labels: string[];
 }
 
 /**
@@ -172,30 +170,28 @@ export interface StripRow {
  * second set, the positive ink one that reads like the first.
  */
 export function stripRows(
-	score: SequenceScore,
-	outliers: Outliers | null,
-	probe: ProbeReading | null,
+  score: SequenceScore,
+  outliers: Outliers | null,
+  probe: ProbeReading | null,
 ): StripRow[] {
-	const rows: StripRow[] = [
-		{
-			name: 'bits',
-			values: surprisalShares(score),
-			labels: score.tokens.map((token) => token.surprisal_bits.toFixed(1)),
-		},
-	];
-	if (outliers) {
-		rows.push({
-			name: `L${outliers.layer}`,
-			values: distanceShares(outliers),
-			labels: outliers.distances.map((distance) => (distance / outliers.threshold).toFixed(1)),
-		});
-	}
-	if (probe) {
-		rows.push({
-			name: 'probe',
-			values: probe.probabilities.map((p) => 2 * p - 1),
-			labels: probe.probabilities.map((p) => p.toFixed(2)),
-		});
-	}
-	return rows;
+  const rows: StripRow[] = [{
+    name: "bits",
+    values: surprisalShares(score),
+    labels: score.tokens.map((token) => token.surprisal_bits.toFixed(1)),
+  }];
+  if (outliers) {
+    rows.push({
+      name: `L${outliers.layer}`,
+      values: distanceShares(outliers),
+      labels: outliers.distances.map((distance) => (distance / outliers.threshold).toFixed(1)),
+    });
+  }
+  if (probe) {
+    rows.push({
+      name: "probe",
+      values: probe.probabilities.map((p) => 2 * p - 1),
+      labels: probe.probabilities.map((p) => p.toFixed(2)),
+    });
+  }
+  return rows;
 }

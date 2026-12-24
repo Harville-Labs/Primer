@@ -2,6 +2,8 @@ import math
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
+
 from primer_anomaly import (
     EmptySequence,
     EntropyEstimate,
@@ -16,7 +18,6 @@ from primer_anomaly import (
     score_full,
     score_truncated,
 )
-from pydantic import ValidationError
 
 FLAT = math.log(0.9)
 SPIKE = math.log(0.001)

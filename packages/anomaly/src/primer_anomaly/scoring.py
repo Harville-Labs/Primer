@@ -23,9 +23,6 @@ from primer_anomaly.measures import (
 from primer_anomaly.models import EntropyEstimate, SequenceScore, Span, SpanKind, TokenScore
 from primer_anomaly.spans import SPIKE_THRESHOLD, find_spans
 
-#: Entropy drifts more gradually than surprisal spikes, so a run of tokens
-#: modestly above the sequence's usual uncertainty is what marks a stretch
-#: the model was unsure of. One hesitant token is not a run.
 LOW_CONFIDENCE_THRESHOLD = 2.0
 LOW_CONFIDENCE_MIN_LENGTH = 3
 

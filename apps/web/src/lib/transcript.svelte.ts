@@ -1,6 +1,6 @@
-import { emptyStream, type RawEvent, reduce, type StreamState } from '#lib/api/sse.ts';
-import type { MessageSummary } from '#lib/api/types.ts';
-import { type Turn, turnsFrom } from '#lib/transcript.ts';
+import { emptyStream, type RawEvent, reduce, type StreamState } from "#lib/api/sse.ts";
+import type { MessageSummary } from "#lib/api/types.ts";
+import { type Turn, turnsFrom } from "#lib/transcript.ts";
 
 /**
  * The turns on screen, and the one still being written.
@@ -25,78 +25,68 @@ import { type Turn, turnsFrom } from '#lib/transcript.ts';
 
 /** Somewhere to write one answer as it arrives. */
 export interface Answer {
-	/** What has arrived so far. The same value the transcript is showing. */
-	readonly stream: StreamState;
-	/** Fold in one event from the stream. */
-	apply(event: RawEvent): void;
-	/** End the turn as failed, keeping whatever text arrived before it. */
-	fail(code: string, detail: string): void;
+  /** What has arrived so far. The same value the transcript is showing. */
+  readonly stream: StreamState;
+  /** Fold in one event from the stream. */
+  apply(event: RawEvent): void;
+  /** End the turn as failed, keeping whatever text arrived before it. */
+  fail(code: string, detail: string): void;
 }
 
 export class Transcript {
-	#turns = $state<Turn[]>([]);
+  #turns = $state<Turn[]>([]);
 
-	/** The turns, oldest first. Read this to render them. */
-	get turns(): Turn[] {
-		return this.#turns;
-	}
+  /** The turns, oldest first. Read this to render them. */
+  get turns(): Turn[] {
+    return this.#turns;
+  }
 
-	get length(): number {
-		return this.#turns.length;
-	}
+  get length(): number {
+    return this.#turns.length;
+  }
 
-	get last(): Turn | undefined {
-		return this.#turns.at(-1);
-	}
+  get last(): Turn | undefined {
+    return this.#turns.at(-1);
+  }
 
-	/** Show a stored conversation, replacing whatever is on screen. */
-	open(messages: MessageSummary[]): void {
-		this.#turns = turnsFrom(messages);
-	}
+  /** Show a stored conversation, replacing whatever is on screen. */
+  open(messages: MessageSummary[]): void {
+    this.#turns = turnsFrom(messages);
+  }
 
-	clear(): void {
-		this.#turns = [];
-	}
+  clear(): void {
+    this.#turns = [];
+  }
 
-	/**
-	 * Append a question that has been asked and not yet answered.
-	 *
-	 * The returned writer owns that turn's position for the life of the
-	 * turn, which is safe because turns are only ever appended.
-	 */
-	ask(question: string): Answer {
-		const index = this.#turns.length;
-		//: Deliberately a local, and deliberately never handed to `$state`:
-		//: everything the reducer produces is folded here and then copied
-		//: into the array, rather than the array's copy being edited in
-		//: place. See the note at the top of this file.
-		let stream = emptyStream();
-		this.#turns = [...this.#turns, { question, stream }];
-		//: The transcript this turn belongs to. A conversation can be closed
-		//: while its answer is still arriving, and without this the late
-		//: events would be written into whatever thread replaced it, at the
-		//: position this one used to occupy.
-		const own = this.#turns;
+  /**
+   * Append a question that has been asked and not yet answered.
+   *
+   * The returned writer owns that turn's position for the life of the
+   * turn, which is safe because turns are only ever appended.
+   */
+  ask(question: string): Answer {
+    const index = this.#turns.length;
+    let stream = emptyStream();
+    this.#turns = [...this.#turns, { question, stream }];
+    const own = this.#turns;
 
-		const write = () => {
-			if (this.#turns !== own) return;
-			own[index] = { question, stream };
-		};
+    const write = () => {
+      if (this.#turns !== own) return;
+      own[index] = { question, stream };
+    };
 
-		return {
-			get stream() {
-				return stream;
-			},
-			apply(event: RawEvent) {
-				stream = reduce(stream, event);
-				write();
-			},
-			fail(code: string, detail: string) {
-				// The text is kept. A half-written answer is the only thing
-				// the reader can see about what went wrong.
-				stream = { ...stream, error: { code, detail }, done: true };
-				write();
-			},
-		};
-	}
+    return {
+      get stream() {
+        return stream;
+      },
+      apply(event: RawEvent) {
+        stream = reduce(stream, event);
+        write();
+      },
+      fail(code: string, detail: string) {
+        stream = { ...stream, error: { code, detail }, done: true };
+        write();
+      },
+    };
+  }
 }

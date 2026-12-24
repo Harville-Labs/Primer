@@ -27,6 +27,7 @@ from haystack.components.generators.chat.openai import (
     _convert_chat_completion_chunk_to_streaming_chunk,
 )
 from openai.types.chat import ChatCompletionChunk
+
 from primer_chat.generation import (
     CARRIED_REASONING,
     ReasoningCarried,
@@ -37,15 +38,13 @@ from primer_chat.generation import (
 
 def wire_chunk(**delta: Any) -> ChatCompletionChunk:
     """A streaming chunk exactly as an OpenAI-compatible server sends one."""
-    return ChatCompletionChunk.model_validate(
-        {
-            "id": "chunk-1",
-            "object": "chat.completion.chunk",
-            "created": 1,
-            "model": "a-reasoning-model",
-            "choices": [{"index": 0, "delta": delta, "finish_reason": None}],
-        }
-    )
+    return ChatCompletionChunk.model_validate({
+        "id": "chunk-1",
+        "object": "chat.completion.chunk",
+        "created": 1,
+        "model": "a-reasoning-model",
+        "choices": [{"index": 0, "delta": delta, "finish_reason": None}],
+    })
 
 
 def converted(chunk: ChatCompletionChunk) -> Any:
@@ -111,6 +110,4 @@ def test_the_generator_rescues_thinking_across_a_whole_stream() -> None:
         "Then I answer.",
         "",
     ]
-    # The answer is untouched: thinking is a separate channel, and folding
-    # it into the content is the failure this whole path exists to avoid.
     assert "".join(chunk.content for chunk in seen) == "It doubled."

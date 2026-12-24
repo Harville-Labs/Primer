@@ -162,8 +162,6 @@ def test_a_bundled_neo4j_takes_its_password_from_the_graph_secret() -> None:
 
     reference = env["PRIMER_GRAPH_PASSWORD"]["valueFrom"]["secretKeyRef"]
     assert reference == {"name": "primer-neo4j", "key": "graph-password"}
-    # Expanded by the kubelet from the variable above; a literal here would
-    # be a password in the manifest.
     assert env["NEO4J_AUTH"]["value"] == "neo4j/$(PRIMER_GRAPH_PASSWORD)"
     assert env["NEO4J_server_http_enabled"]["value"] == "false"
 

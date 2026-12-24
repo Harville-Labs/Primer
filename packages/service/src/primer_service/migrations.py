@@ -84,8 +84,6 @@ def grant_runtime_role(connection: Connection, schema: str, role: RuntimeRole) -
             target, ident
         ),
         sql.SQL("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA {} TO {}").format(target, ident),
-        # Which migrations have run is the migration run's to record. A
-        # service that could rewrite it could make the next upgrade skip one.
         sql.SQL("REVOKE INSERT, UPDATE, DELETE ON {}.alembic_version FROM {}").format(
             target, ident
         ),

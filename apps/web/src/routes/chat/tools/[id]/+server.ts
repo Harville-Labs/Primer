@@ -1,8 +1,8 @@
-import { json } from '@sveltejs/kit';
-import type { ToolDecision } from '#lib/api/chat-client.ts';
-import { chatFor } from '#lib/server/chat.ts';
-import { answeredWithProblems } from '#lib/server/problem.ts';
-import type { RequestHandler } from './$types';
+import { json } from "@sveltejs/kit";
+import type { ToolDecision } from "#lib/api/chat-client.ts";
+import { chatFor } from "#lib/server/chat.ts";
+import { answeredWithProblems } from "#lib/server/problem.ts";
+import type { RequestHandler } from "./$types";
 
 /**
  * A user's decision on a tool call, passed to Chat.
@@ -14,24 +14,23 @@ import type { RequestHandler } from './$types';
  * do it without asking Chat anyway.
  */
 
-const DECISIONS: readonly ToolDecision[] = ['approve', 'deny'];
+const DECISIONS: readonly ToolDecision[] = ["approve", "deny"];
 
 export const POST: RequestHandler = async ({ request, params, fetch }) => {
-	const { decision } = (await request.json()) as { decision?: unknown };
-	// Allow-listed, because the decision becomes part of a path on Chat.
-	if (!DECISIONS.includes(decision as ToolDecision)) {
-		return json(
-			{
-				code: 'INVALID_DECISION',
-				title: 'Not a decision',
-				status: 400,
-				detail: 'A tool call is approved or denied, and nothing else.',
-				request_id: null,
-			},
-			{ status: 400 },
-		);
-	}
-	return answeredWithProblems(async () =>
-		json(await chatFor(request, fetch).decideTool(params.id, decision as ToolDecision)),
-	);
+  const { decision } = (await request.json()) as { decision?: unknown };
+  if (!DECISIONS.includes(decision as ToolDecision)) {
+    return json(
+      {
+        code: "INVALID_DECISION",
+        title: "Not a decision",
+        status: 400,
+        detail: "A tool call is approved or denied, and nothing else.",
+        request_id: null,
+      },
+      { status: 400 },
+    );
+  }
+  return answeredWithProblems(async () =>
+    json(await chatFor(request, fetch).decideTool(params.id, decision as ToolDecision)),
+  );
 };

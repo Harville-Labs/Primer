@@ -66,11 +66,8 @@ class SaeConfig(BaseModel):
 
 @dataclass(frozen=True, slots=True)
 class SaeLayer:
-    #: (d_sae, d_model), memory-mapped from the file rather than read in.
     encoder: torch.Tensor
-    #: (d_sae,)
     bias: torch.Tensor
-    #: (d_model, d_sae): column f is what feature f writes into the stream.
     decoder: torch.Tensor
 
 
@@ -80,9 +77,7 @@ class SaeSet:
     commit: str
     config: SaeConfig
     layers: dict[int, SaeLayer]
-    #: The operator's labels, once checked against these SAEs.
     labels: FeatureLabels | None = None
-    #: Why the operator's labels were not used, when they were not.
     labels_error: str | None = None
 
     def status(self) -> SaeStatus:
@@ -203,8 +198,6 @@ def load_layer(path: Path, config: SaeConfig) -> SaeLayer:
     try:
         state = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
     except (pickle.UnpicklingError, RuntimeError) as error:
-        # The loader's message names the global it refused, which is for
-        # whoever investigates, not for the user reading the status.
         logger.warning("refused SAE file %s: %s", path.name, error)
         raise WeightsRefused(
             f"{path.name} is not a plain set of tensors, so Lab will not open it."
@@ -226,7 +219,4 @@ def load_layer(path: Path, config: SaeConfig) -> SaeLayer:
             raise WeightsRefused(
                 f"{path.name}: {name} is {tuple(tensor.shape)}, and the config says {shape}."
             )
-    # The decoder bias is checked and not kept. A feature edit adds the
-    # change in one feature times its decoder column; the bias is the same
-    # on both sides of that change, so it cancels.
     return SaeLayer(encoder=state["W_enc"], bias=state["b_enc"], decoder=state["W_dec"])

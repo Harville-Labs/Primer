@@ -32,15 +32,8 @@ from primer_contracts.chat import MessageRole
 
 from primer_chat.rag import GroundedContext, HistoryTurn
 
-#: Roughly right for English prose across the tokenizers in common use, and
-#: an underestimate for code, tables, and non-Latin scripts - which is why it
-#: is configurable. Lower it for a deployment whose documents are none of
-#: those things.
 CHARACTERS_PER_TOKEN = 4.0
 
-#: Every message costs more than its text: a role, and the framing the
-#: endpoint's template puts around it. The exact number is the template's
-#: business, so this is a deliberate over-estimate.
 MESSAGE_OVERHEAD_TOKENS = 8
 
 
@@ -91,10 +84,6 @@ def split_history(
         kept.append(turn)
     kept.reverse()
 
-    # An answer whose question was cut is a non-sequitur, and a model shown
-    # one will try to make sense of it. Better to start the replay at a
-    # question - and the orphan goes to the dropped half, where it is
-    # summarized rather than lost.
     while kept and kept[0].role is MessageRole.ASSISTANT:
         kept.pop(0)
 

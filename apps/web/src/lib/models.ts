@@ -7,10 +7,10 @@
  * which endpoint a question should go to. The pair is the name.
  */
 export function qualify(
-	model: { id: string; provider_id?: string | null } | undefined | null,
+  model: { id: string; provider_id?: string | null } | undefined | null,
 ): string {
-	if (!model?.id) return '';
-	return model.provider_id ? `${model.provider_id}:${model.id}` : model.id;
+  if (!model?.id) return "";
+  return model.provider_id ? `${model.provider_id}:${model.id}` : model.id;
 }
 
 /**
@@ -27,31 +27,27 @@ export function qualify(
  * picker on whatever the deployment offers by default.
  */
 export function modelOf(
-	messages: readonly {
-		role: string;
-		provider_model?: string | null;
-		provider_id?: string | null;
-	}[],
+  messages: readonly {
+    role: string;
+    provider_model?: string | null;
+    provider_id?: string | null;
+  }[],
 ): string {
-	// The last answer, not the first: the model in force is the one that
-	// wrote most recently, which is what a follow-up continues from.
-	for (let index = messages.length - 1; index >= 0; index -= 1) {
-		const message = messages[index];
-		if (message.role !== 'assistant' || !message.provider_model) continue;
-		return qualify({ id: message.provider_model, provider_id: message.provider_id });
-	}
-	return '';
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.role !== "assistant" || !message.provider_model) continue;
+    return qualify({ id: message.provider_model, provider_id: message.provider_id });
+  }
+  return "";
 }
 
 /** Split a qualified name back into what the request sends. */
 export function unqualify(value: string): { model?: string; provider_id?: string } {
-	if (!value) return {};
-	const separator = value.indexOf(':');
-	// A bare name is still valid: a deployment with only its own provider
-	// never qualifies anything, and an older client may not either.
-	if (separator === -1) return { model: value };
-	return {
-		provider_id: value.slice(0, separator),
-		model: value.slice(separator + 1),
-	};
+  if (!value) return {};
+  const separator = value.indexOf(":");
+  if (separator === -1) return { model: value };
+  return {
+    provider_id: value.slice(0, separator),
+    model: value.slice(separator + 1),
+  };
 }

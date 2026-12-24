@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from neo4j.exceptions import CypherSyntaxError, ServiceUnavailable
+
 from primer_retrieval.graph import GraphHit
 from primer_retrieval.hybrid import blend, fuse, provenance, question_names, related_chunks
 

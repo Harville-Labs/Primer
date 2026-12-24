@@ -1,5 +1,5 @@
-import { studioTab } from '#lib/server/studio.ts';
-import type { PageServerLoad } from './$types';
+import { studioTab } from "#lib/server/studio.ts";
+import type { PageServerLoad } from "./$types";
 
 /**
  * As Generate, with the image to start from when another tab sent one.
@@ -9,7 +9,7 @@ import type { PageServerLoad } from './$types';
  * recent, and one that is not is picked again from the history.
  */
 export const load: PageServerLoad = async (event) => {
-	const tab = await studioTab(event, ['edit', 'inpaint']);
-	const wanted = event.url.searchParams.get('source');
-	return { ...tab, source: tab.history.find((each) => each.id === wanted) ?? null };
+  const tab = await studioTab(event, ["edit", "inpaint"]);
+  const wanted = event.url.searchParams.get("source");
+  return { ...tab, source: tab.history.find((each) => each.id === wanted) ?? null };
 };

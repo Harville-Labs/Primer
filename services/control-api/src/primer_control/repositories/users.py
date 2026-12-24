@@ -49,16 +49,14 @@ class UserRepository:
         )
         email = func.coalesce(insertion.excluded.email, User.email)
         display_name = func.coalesce(insertion.excluded.display_name, User.display_name)
-        await self._session.execute(
-            insertion.on_conflict_do_update(
-                index_elements=[User.subject],
-                set_={"email": email, "display_name": display_name},
-                where=or_(
-                    User.email.is_distinct_from(email),
-                    User.display_name.is_distinct_from(display_name),
-                ),
-            )
-        )
+        await self._session.execute(insertion.on_conflict_do_update(
+            index_elements=[User.subject],
+            set_={"email": email, "display_name": display_name},
+            where=or_(
+                User.email.is_distinct_from(email),
+                User.display_name.is_distinct_from(display_name),
+            ),
+        ))
 
     async def find_by_email(self, email: str) -> list[User]:
         """Everyone signed in under this address.

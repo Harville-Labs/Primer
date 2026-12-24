@@ -7,28 +7,22 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "pytest",
-    "pytest-asyncio",
-    "pyyaml",
-    "ruff",
-    "ty",
+  "pytest",
+  "pytest-asyncio",
+  "pyyaml",
+  "ruff",
+  "ty",
 ]
 docs = [
-    "mkdocs<2",
-    "mkdocs-material",
-    "mkdocstrings[python]",
+  "mkdocs<2",
+  "mkdocs-material",
+  "mkdocstrings[python]",
 ]
 
 [tool.uv.workspace]
 members = ["packages/*", "services/*"]
-#: The attribution-graph builder needs an older `transformers` than the rest
-#: of Primer, so it is its own project with its own lock. See ADR 0009.
 exclude = ["services/lab-graphs"]
 
-#: Docling's layout models run on torch. Primer parses documents on CPU, and
-#: the default Linux wheels carry a bundled CUDA runtime that is several
-#: gigabytes of nothing this deployment uses, so Linux resolves torch from
-#: PyTorch's CPU index instead. macOS wheels are already CPU-only.
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
@@ -49,24 +43,20 @@ select = ["E", "F", "I", "B", "BLE", "UP", "ASYNC", "S", "C4", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]
 "tests/**" = ["S101"]
-# `token` here is a piece of text a model generated, which S106 reads as a password.
 "packages/anomaly/**" = ["S106"]
-# A tokenizer's `unk_token` and `eos_token` are vocabulary entries, not passwords.
 "services/lab/tests/**" = ["S101", "S106"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages", "services"]
 asyncio_mode = "auto"
-# The graph builder runs its tests in its own environment. See ADR 0009.
 addopts = "-ra --ignore=services/lab-graphs"
 markers = [
-    "integration: needs Docker; runs against a real PostgreSQL container",
-    "models: needs network on first run; downloads Docling's layout models",
+  "integration: needs Docker; runs against a real PostgreSQL container",
+  "models: needs network on first run; downloads Docling's layout models",
 ]
 
 [tool.ty.environment]
 python-version = "3.13"
 
-# Checked in its own environment, which has circuit-tracer. See ADR 0009.
 [tool.ty.src]
 exclude = ["services/lab-graphs"]

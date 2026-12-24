@@ -133,8 +133,6 @@ class DocumentRepository:
         records = []
         for document in documents:
             version = current.get(document.id)
-            # A document with no version was interrupted mid-upload; it has
-            # nothing a user could read, so it is not listed.
             if version is None:
                 continue
             records.append(DocumentRecord(document, version, latest.get(version.id)))
@@ -210,7 +208,7 @@ class DocumentRepository:
         and did nothing.
         """
         job = record.job
-        if job is None:  # pragma: no cover - every version is created with a job
+        if job is None:
             return None
         if IngestionStatus(job.state) not in TERMINAL_STATES and not self._abandoned(job):
             return None
@@ -236,7 +234,7 @@ class DocumentRepository:
         publishing destructive work twice.
         """
         job = record.job
-        if job is None:  # pragma: no cover - every version is created with a job
+        if job is None:
             return None
         if IngestionStatus(job.state) in {IngestionStatus.DELETING, IngestionStatus.DELETED}:
             return None
@@ -285,7 +283,6 @@ class DocumentRepository:
             await self._session.execute(delete(SourceObject).where(SourceObject.sha256 == sha256))
             await savepoint.commit()
         except IntegrityError:
-            # A version in another document still points at these bytes.
             await savepoint.rollback()
             return False
         return True

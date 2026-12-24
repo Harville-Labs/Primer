@@ -30,7 +30,6 @@ from primer_chat.tool_turn import ToolEvent
 
 logger = logging.getLogger(__name__)
 
-#: Stored on an answer whose reader left before it finished.
 INTERRUPTED = "interrupted"
 
 Event = (

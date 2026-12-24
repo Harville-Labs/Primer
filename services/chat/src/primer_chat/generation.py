@@ -25,15 +25,8 @@ from primer_chat.config import Settings
 from primer_chat.rag import HistoryTurn
 from primer_chat.reasoning import Channel, Fragment, ReasoningSplitter
 
-#: Where an endpoint that separates thinking itself puts it. There is no
-#: standard for this - it is not in the OpenAI API - so the field is whatever
-#: a given server chose. These are the two in circulation: `reasoning_content`
-#: from vLLM's reasoning parsers and DeepSeek, `reasoning` from others.
 REASONING_FIELDS = ("reasoning_content", "reasoning")
 
-#: Where `ReasoningCarried` puts what it rescued, for `_reasoning_of` to
-#: find. Under Primer's own name so it cannot collide with a key Haystack
-#: adds later.
 CARRIED_REASONING = "primer_reasoning"
 
 
@@ -110,9 +103,6 @@ class ReasoningCarried(OpenAIChatGenerator):
                 converted.meta[CARRIED_REASONING] = remembered["reasoning"]
             return callback(converted)
 
-        # Annotated `Stream`, but only ever iterated - Haystack says as much
-        # where it declines to isinstance-check this for the same reason:
-        # observability tools wrap the stream and hand back another type.
         return super()._handle_stream_response(raw(), forward)  # ty: ignore[invalid-argument-type]
 
     async def _handle_async_stream_response(self, chat_completion: Any, callback: Any) -> Any:
@@ -213,11 +203,6 @@ class HaystackChatGenerator:
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
-        #: Keyed by endpoint as well as model. A deployment can hold several
-        #: providers serving the same model name, and keying on the name
-        #: alone would send a question to whichever of them happened to be
-        #: asked first - and keep doing so after an administrator changed
-        #: the endpoint, because the cached client would still be there.
         self._generators: dict[tuple[str, str], OpenAIChatGenerator] = {}
 
     @property
@@ -242,11 +227,6 @@ class HaystackChatGenerator:
         name = model or self._settings.chat_model
         if name is None:
             raise NoEndpoint("No model was chosen and this deployment configures no default.")
-        # Refused rather than defaulted. The OpenAI client reads a null base
-        # URL as its own hosted API, so a deployment that has simply not been
-        # pointed anywhere would send its users' questions - and the passages
-        # retrieved from their private documents - to a third party. Primer
-        # is self-hosted; that failure has to be loud.
         if not target.base_url:
             raise NoEndpoint(
                 "No inference endpoint is configured, so there is nowhere to send this question."
@@ -255,7 +235,6 @@ class HaystackChatGenerator:
         key = (target.base_url, name)
         if key not in self._generators:
             self._generators[key] = ReasoningCarried(
-                # Many local servers ignore the key but require the header.
                 api_key=Secret.from_token(target.api_key or "none"),
                 model=name,
                 api_base_url=target.base_url,
@@ -293,9 +272,6 @@ class HaystackChatGenerator:
         splitter = ReasoningSplitter()
 
         def on_chunk(chunk: object) -> None:
-            # A provider that separates thinking itself needs no parsing, and
-            # must not be fed through the splitter: its content field carries
-            # no tags, and its reasoning is not the answer.
             thought = _reasoning_of(chunk)
             if thought:
                 anyio.from_thread.run(send.send, Fragment(Channel.REASONING, thought))
@@ -319,8 +295,6 @@ class HaystackChatGenerator:
                     )
                 )
             finally:
-                # Anything the splitter was holding back for a tag that never
-                # arrived belongs to the reader, not to the parser.
                 for fragment in splitter.finish():
                     await send.send(fragment)
                 for call in calls:
@@ -355,9 +329,6 @@ class HaystackChatGenerator:
                 *_exchanged(exchanges),
             ],
             streaming_callback=on_chunk,  # ty: ignore[invalid-argument-type]
-            # None rather than an empty list: some servers reject a request
-            # that carries `tools: []`, and a turn with nothing offered
-            # should look exactly like one from before tools existed.
             tools=list(tools) or None,
         )
         replies: list[ChatMessage] = result.get("replies", [])

@@ -172,16 +172,6 @@ def test_a_search_returns_no_more_than_its_limit(client: TestClient) -> None:
     assert len(results) == 2
 
 
-# Counting and deleting happen inside Qdrant, not in this service.
-#
-# Verify, delete, and purge each used to read a whole generation back - every
-# passage, with its vector - only to count it or collect the ids to delete.
-# That is correct at any size and unaffordable at a large one: a document of
-# ten thousand passages at 1024 dimensions moved forty megabytes across the
-# network to produce one integer. The results are the same either way, so
-# only a store that refuses to be read back can tell the difference.
-
-
 def two_generations(client: TestClient) -> None:
     for generation, passages in ((GENERATION, 3), (NEXT_GENERATION, 2)):
         chunks = [chunk(MINE, generation, f"passage {n}", ordinal=n) for n in range(passages)]

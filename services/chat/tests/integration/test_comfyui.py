@@ -23,9 +23,10 @@ from chat_support import ChatUser
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 from httpx2 import AsyncClient
+from primer_contracts.images import ImageCapabilities
+
 from primer_chat.config import Settings
 from primer_chat.providers_store import deployment_image_provider
-from primer_contracts.images import ImageCapabilities
 
 PNG = b"\x89PNG\r\n\x1a\n made by the fake"
 ENCODED = base64.b64encode(PNG).decode()
@@ -70,7 +71,6 @@ class FakeComfy:
         self.keep_history = True
         self.history: dict[str, Any] = {}
         self.sockets: dict[str, WebSocket] = {}
-        # Held so a run is not collected while it is still sending.
         self.runs: set[asyncio.Task[None]] = set()
         app = FastAPI()
 

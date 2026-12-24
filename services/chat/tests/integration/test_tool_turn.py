@@ -16,13 +16,6 @@ import pytest
 from chat_support import LIBRARY_ID, FakeControl, FakeGenerator, FakeRetrieval, deployment
 from haystack.dataclasses import ToolCall as ModelToolCall
 from haystack.tools import Tool
-from primer_chat.models import ToolCall
-from primer_chat.rag import TOOL_GUIDANCE
-from primer_chat.repository import ChatRepository
-from primer_chat.streaming import Answering, Responder
-from primer_chat.tool_config import ToolConfiguration, ToolServer
-from primer_chat.tool_repository import ToolRepository
-from primer_chat.tool_turn import DENIED, EXPIRED, ToolDesk
 from primer_contracts.chat import (
     MessageCompleted,
     ToolCompleted,
@@ -37,6 +30,14 @@ from primer_service.db import Database
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from primer_chat.models import ToolCall
+from primer_chat.rag import TOOL_GUIDANCE
+from primer_chat.repository import ChatRepository
+from primer_chat.streaming import Answering, Responder
+from primer_chat.tool_config import ToolConfiguration, ToolServer
+from primer_chat.tool_repository import ToolRepository
+from primer_chat.tool_turn import DENIED, EXPIRED, ToolDesk
+
 SEARCH = "searxng_web_search"
 PRINCIPAL = Principal(subject="owner", user_id=uuid.uuid5(uuid.NAMESPACE_URL, "owner"))
 
@@ -49,14 +50,12 @@ class RecordingSource:
         self.invoked: list[tuple[str, dict[str, Any]]] = []
 
     def tools(self) -> list[Tool]:
-        return [
-            Tool(
-                name=SEARCH,
-                description="Search the web.",
-                parameters={"type": "object", "properties": {"query": {"type": "string"}}},
-                function=lambda **_: "",
-            )
-        ]
+        return [Tool(
+            name=SEARCH,
+            description="Search the web.",
+            parameters={"type": "object", "properties": {"query": {"type": "string"}}},
+            function=lambda **_: "",
+        )]
 
     def invoke(self, tool_name: str, arguments: dict[str, Any]) -> str:
         self.invoked.append((tool_name, arguments))
@@ -143,7 +142,6 @@ async def test_an_approved_call_runs_and_its_result_reaches_the_model(
     assert source.invoked == [(SEARCH, {"query": "heron"})]
     kinds = [type(event) for event in events if type(event).__name__.startswith("Tool")]
     assert kinds == [ToolRequested, ToolDecided, ToolRunning, ToolOutput, ToolCompleted]
-    # The second round is the model reading what it asked for.
     assert len(generator.exchanges) == 2
     (exchange,) = generator.exchanges[1]
     assert exchange.result == source.output

@@ -25,8 +25,6 @@ from typing import Any
 from fastapi import Request, Response
 from fastapi.routing import APIRoute
 
-#: Where `get_session` leaves the session so this can reach it. A request
-#: that never asked for one simply has nothing here.
 SESSION_STATE = "primer_session"
 
 
@@ -45,16 +43,6 @@ class DurableRoute(APIRoute):
         async def durable(request: Request) -> Response:
             response = await handler(request)
             session = getattr(request.state, SESSION_STATE, None)
-            # An open transaction is the whole condition. It is tempting to
-            # skip reads by testing `session.new or dirty or deleted` first,
-            # and that is wrong: the repositories flush to obtain identifiers,
-            # and a flushed object is no longer new or dirty - it is
-            # persistent, and uncommitted. Measured against a running stack
-            # that heuristic dropped roughly one upload in ten back into
-            # exactly the behaviour this exists to remove.
-            #
-            # Committing a transaction that only read is close to free and is
-            # what the session's own teardown would have done anyway.
             if session is not None and session.in_transaction():
                 await session.commit()
             return response

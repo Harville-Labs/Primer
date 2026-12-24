@@ -32,10 +32,6 @@ from transformers import DynamicCache
 from primer_lab.inspection import read_site, write_site
 from primer_lab.saes import SaeLayer, SaeSet, feature_activation
 
-#: The order a layer runs its sites in. nnsight requires a trace to touch
-#: modules in the order they run, so edits are applied in this order
-#: whatever order they were asked for in. A feature is read from the
-#: residual stream, so it shares that site's slot.
 _ORDER: dict[InterventionSite, int] = {
     "attn_out": 0,
     "mlp_neuron": 1,
@@ -62,7 +58,6 @@ class Edit:
     positions: InterventionPositions
     vector: torch.Tensor | None = None
     sae: SaeLayer | None = None
-    #: How many features the SAE fires, which decides whether this one does.
     k: int = 0
 
     @property
@@ -125,19 +120,17 @@ def resolve(
                     f"{where}: there is no steering vector {item.vector_id}. Vectors last until "
                     "the model changes; make it again."
                 )
-        edits.append(
-            Edit(
-                site=item.site,
-                layer=item.layer,
-                index=item.index,
-                op=item.op,
-                value=item.value,
-                positions=item.positions,
-                vector=vector,
-                sae=sae,
-                k=k,
-            )
-        )
+        edits.append(Edit(
+            site=item.site,
+            layer=item.layer,
+            index=item.index,
+            op=item.op,
+            value=item.value,
+            positions=item.positions,
+            vector=vector,
+            sae=sae,
+            k=k,
+        ))
     return edits
 
 
@@ -166,7 +159,6 @@ class _Context:
     """What every step of one generation shares."""
 
     groups: list[tuple[tuple[int, ActivationSite], list[tuple[int, Edit]]]]
-    #: Each `mean` edit's value, by its place in the list.
     means: dict[int, torch.Tensor]
     prompt_length: int
     special: set[int]
@@ -242,7 +234,6 @@ def prompt_means(
     if not any(wanted):
         return {}
     text = torch.tensor([token not in special for token in prompt])
-    # A prompt that is all template is averaged over what there is.
     keep = text if bool(text.any()) else torch.ones(len(prompt), dtype=torch.bool)
     means: dict[int, torch.Tensor] = {}
     groups = _grouped([edit for edit in edits if edit.op == "mean"])
@@ -258,18 +249,16 @@ def prompt_means(
 def _step(model: Any, chunk: list[int], offset: int, cache: Any, context: _Context) -> Any:
     """One forward pass over `chunk`, at absolute positions from `offset`, edited."""
     masks = {
-        n: torch.tensor(
-            [
-                selected(
-                    edit.positions,
-                    position=offset + i,
-                    token=token,
-                    prompt_length=context.prompt_length,
-                    special=context.special,
-                )
-                for i, token in enumerate(chunk)
-            ]
-        )
+        n: torch.tensor([
+            selected(
+                edit.positions,
+                position=offset + i,
+                token=token,
+                prompt_length=context.prompt_length,
+                special=context.special,
+            )
+            for i, token in enumerate(chunk)
+        ])
         for _, group in context.groups
         for n, edit in group
     }
@@ -290,7 +279,6 @@ def _step(model: Any, chunk: list[int], offset: int, cache: Any, context: _Conte
 
 
 def stop_tokens(model: Any) -> set[int]:
-    # A multimodal model's end-of-sequence token is in its text config.
     configured = model.config.get_text_config().eos_token_id
     ids = set(configured if isinstance(configured, list) else [configured])
     return {i for i in ids | {model.tokenizer.eos_token_id} if i is not None}
@@ -299,7 +287,6 @@ def stop_tokens(model: Any) -> set[int]:
 @dataclass(frozen=True, slots=True)
 class Generation:
     tokens: list[int]
-    #: The logits for the first answer token, read before anything was written.
     first_logits: torch.Tensor
 
 
@@ -327,8 +314,6 @@ def generate(
         special=special,
     )
     stops = stop_tokens(model)
-    # Built from the config so each layer gets the cache its kind needs: a
-    # linear-attention layer keeps a recurrent state, not keys and values.
     cache = DynamicCache(config=model.config)
     chunk, offset = list(prompt), 0
     tokens: list[int] = []

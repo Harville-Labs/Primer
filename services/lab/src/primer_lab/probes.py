@@ -34,7 +34,6 @@ from primer_lab.steering import last_token_residuals
 
 router = APIRouter(prefix="/api/v1/lab", tags=["lab"])
 
-#: At most; fewer when a set is smaller, so every fold holds out one of each.
 FOLDS = 5
 
 
@@ -68,12 +67,10 @@ def fit_probe(rows: np.ndarray, labels: np.ndarray) -> Fitted:
     positive = int(labels.sum())
     folds = min(FOLDS, positive, len(labels) - positive)
     regression = LogisticRegression(max_iter=1000)
-    # A fixed shuffle, so the same prompts give the same accuracy twice.
     split = StratifiedKFold(n_splits=folds, shuffle=True, random_state=0)
     accuracy = float(cross_val_score(regression, rows, labels, cv=split).mean())
     regression.fit(rows, labels)
     chance = max(positive, len(labels) - positive) / len(labels)
-    # Two standard errors of a coin weighted to `chance` over this many prompts.
     margin = 2 * math.sqrt(chance * (1 - chance) / len(labels))
     return Fitted(
         weights=regression.coef_[0],
@@ -112,12 +109,10 @@ async def train_probe(request: Request, body: ProbeRequest, principal: CurrentPr
     model = resident.loaded.model
 
     def work() -> Fitted:
-        rows = torch.cat(
-            [
-                last_token_residuals(model, positive, body.layer),
-                last_token_residuals(model, negative, body.layer),
-            ]
-        )
+        rows = torch.cat([
+            last_token_residuals(model, positive, body.layer),
+            last_token_residuals(model, negative, body.layer),
+        ])
         labels = np.array([1] * len(positive) + [0] * len(negative))
         return fit_probe(rows.double().numpy(), labels)
 

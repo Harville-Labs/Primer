@@ -14,8 +14,6 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
-#: Per owner, of each kind. The oldest goes when a new one would pass this,
-#: so a session that makes them in a loop cannot grow the process without end.
 MAX_PER_OWNER = 32
 
 

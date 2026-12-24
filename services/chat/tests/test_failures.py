@@ -16,6 +16,7 @@ from __future__ import annotations
 import httpx2
 import openai
 import pytest
+
 from primer_chat.failures import GENERIC, describe
 from primer_chat.generation import NoEndpoint
 

@@ -91,18 +91,14 @@ async def list_passages(
     retrieval: PassageSource = request.app.state.retrieval
     scope = await _readable_scope(request, principal, library_id)
     if not scope.generation_ids:
-        # Readable, and nothing indexed yet. Retrieval refuses an empty
-        # scope rather than reading it as everything, so it is not asked.
         return PassagesResult()
     try:
-        return await retrieval.passages(
-            PassagesRequest(
-                principal=principal,
-                library_id=library_id,
-                generation_ids=scope.generation_ids,
-                limit=limit,
-            )
-        )
+        return await retrieval.passages(PassagesRequest(
+            principal=principal,
+            library_id=library_id,
+            generation_ids=scope.generation_ids,
+            limit=limit,
+        ))
     except SearchUnavailable as failed:
         raise _unavailable(str(failed)) from None
 
@@ -122,14 +118,10 @@ async def graph_status(
     retrieval: PassageSource = request.app.state.retrieval
     scope = await _readable_scope(request, principal, library_id)
     if not scope.generation_ids:
-        # Nothing indexed: no graph and no topics, said without asking a
-        # Retrieval that refuses an empty scope.
         return GraphStatus(entities=0, relations=0, communities=0)
     try:
-        return await retrieval.graph_status(
-            GraphStatusRequest(
-                principal=principal, library_id=library_id, generation_ids=scope.generation_ids
-            )
-        )
+        return await retrieval.graph_status(GraphStatusRequest(
+            principal=principal, library_id=library_id, generation_ids=scope.generation_ids
+        ))
     except SearchUnavailable as failed:
         raise _unavailable(str(failed)) from None

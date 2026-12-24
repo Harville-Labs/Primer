@@ -29,22 +29,12 @@ from dataclasses import dataclass
 class EmbeddingModel:
     """One model, under every name a server is likely to serve it as."""
 
-    #: The Hugging Face repository, or the vendor's own name for a hosted
-    #: model that has none.
     model_id: str
-    #: Native output width. Changing it invalidates every stored vector.
     dimensions: int
-    #: The most tokens the model reads; anything longer is truncated by the
-    #: server, silently, so chunks must fit inside it.
     max_tokens: int
     query_prefix: str = ""
     document_prefix: str = ""
-    #: The tokenizer chunks are sized against. None for a hosted model that
-    #: publishes none; chunking then falls back to document structure.
     tokenizer: str | None = None
-    #: Names local servers use. Ollama in particular serves its own names,
-    #: not repository ids, and `nomic-embed-text` has to resolve to the same
-    #: row as `nomic-ai/nomic-embed-text-v1.5`.
     aliases: tuple[str, ...] = ()
 
 
@@ -66,13 +56,7 @@ def _qwen3(size: str, dimensions: int) -> EmbeddingModel:
     )
 
 
-#: Ordered by how strongly Primer recommends them. The first is the default
-#: the documentation and the bundled server use.
 KNOWN_MODELS: tuple[EmbeddingModel, ...] = (
-    # Apache-2.0, ungated, and small enough for a CPU: the bundled
-    # llama-server runs its GGUF. Other packagings of the same weights - the
-    # ONNX export, Ollama's tag - produce the same vectors, so they are the
-    # same row.
     EmbeddingModel(
         model_id="Qwen/Qwen3-Embedding-0.6B",
         dimensions=1024,
@@ -83,9 +67,6 @@ KNOWN_MODELS: tuple[EmbeddingModel, ...] = (
     ),
     _qwen3("4B", 2560),
     _qwen3("8B", 4096),
-    # The `Document` prompt carries no title. Chunks do not have one that
-    # means anything to the model, and the card's "title: none" is what it
-    # was trained to see in that case.
     EmbeddingModel(
         model_id="google/embeddinggemma-2",
         dimensions=768,

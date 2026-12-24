@@ -28,8 +28,6 @@ spec:
     name: {{ include "primer.fullname" $ }}-worker-{{ $name }}
   minReplicaCount: {{ $worker.queueScaling.minReplicas }}
   maxReplicaCount: {{ $worker.queueScaling.maxReplicas }}
-  # Long enough that a pod finishing a large document is not removed while
-  # the next one is still being published to its queue.
   cooldownPeriod: {{ $worker.queueScaling.cooldownSeconds }}
   triggers:
     {{- range $queue := include "primer.workerQueues" $name | splitList "," }}
@@ -38,8 +36,6 @@ spec:
         protocol: amqp
         queueName: {{ $queue }}
         mode: QueueLength
-        # One pod per this many waiting documents. Matching the worker's own
-        # concurrency means a pod is added when the ones running are full.
         value: {{ $worker.queueScaling.messagesPerReplica | default $worker.concurrency | quote }}
       authenticationRef:
         name: {{ include "primer.fullname" $ }}-broker
@@ -55,8 +51,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # The same URL the workers connect with, read from the same Secret, so
-  # there is no second credential to rotate.
   secretTargetRef:
     - parameter: host
       name: {{ required "rabbitmq.existingSecret is required" .Values.rabbitmq.existingSecret }}

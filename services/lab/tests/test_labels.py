@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 from lab_support import SAES, build_saes, lab_with_saes, settle
+
 from primer_lab.config import Settings
 from primer_lab.labels import LabelsRefused, read_labels
 

@@ -43,24 +43,16 @@ async def capabilities(principal: CurrentPrincipal, settings: Config) -> Deploym
     """
     return DeploymentCapabilities(
         auth_enabled=settings.auth_enabled,
-        # Without a broker an upload is accepted and then sits queued
-        # forever, which the interface should say plainly rather than
-        # letting a user wonder.
         ingestion_available=bool(settings.broker_url),
         chat_available=bool(settings.chat_service_url),
         tools_available=settings.tools_enabled,
         lab_available=bool(settings.lab_service_url),
-        # Chat makes the images, so Studio switched on without it would be
-        # a gallery with no way to fill it but uploads.
         studio_available=settings.studio_enabled and bool(settings.chat_service_url),
         studio_library_available=settings.studio_enabled
         and settings.vision_enabled
         and bool(settings.broker_url),
         max_upload_bytes=settings.max_upload_bytes,
         supported_extensions=tuple(sorted(SUPPORTED_EXTENSIONS)),
-        # Reported rather than left for the browser to work out: it cannot
-        # see the group policy, and it must not be the thing deciding this
-        # even for hiding a link.
         is_admin=is_admin(
             principal,
             auth_enabled=settings.auth_enabled,

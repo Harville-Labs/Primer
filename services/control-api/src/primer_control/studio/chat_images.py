@@ -105,9 +105,6 @@ async def stream_images(
     url = f"{settings.chat_service_url.rstrip('/')}/api/v1/images/stream"
     timeout = settings.studio_timeout_seconds
     try:
-        # A deadline for the whole run as well as the client's per-read one:
-        # a provider that reports progress forever would never trip the
-        # second.
         async with (
             asyncio.timeout(timeout),
             httpx2.AsyncClient(timeout=httpx2.Timeout(timeout, connect=10.0)) as client,
@@ -146,5 +143,4 @@ async def stream_images(
     except httpx2.RequestError:
         yield unreachable()
         return
-    # The stream ended without a result: Chat restarted mid-run.
     yield unreachable()

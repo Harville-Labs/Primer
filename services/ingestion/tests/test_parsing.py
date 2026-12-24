@@ -15,11 +15,12 @@ from tempfile import gettempdir
 import pytest
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
+from primer_storage import PPTX_MEDIA_TYPE
+
 from primer_ingestion.chunking import DocumentContext, chunk_id_for
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import PermanentStageError, UnsupportedDocument
 from primer_ingestion.parsing import DocumentParser, working_copy
-from primer_storage import PPTX_MEDIA_TYPE
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

@@ -125,8 +125,6 @@ async def store_results(run: Run, result: ImageResult) -> StudioDone:
             await run.store.put(image_id, picture.data)
         async with run.database.session() as session:
             repository = StudioRepository(session)
-            # Checked again here, not only before starting: the run took
-            # minutes, and uploads or other runs may have landed meanwhile.
             refusal = over_quota(
                 await repository.bytes_used(owner),
                 sum(len(picture.data) for _, picture in stored),
@@ -176,13 +174,10 @@ async def execute(run: Run, emit: Callable[[StudioEvent], None]) -> None:
                 done = await store_results(run, event.result)
                 outcome = done.model_copy(update={"id": next(counter)})
         if outcome is None:
-            # `stream_images` ends every stream with one; reaching here is a
-            # bug, reported as one by the handler below.
             raise RuntimeError("the image stream ended without a result")
     except ProblemError as error:
         outcome = failed_from(error, next(counter))
     except Exception:
-        # Logged without the request: a prompt is not for the log.
         logger.exception("studio generation %s failed", run.generation_id)
         outcome = StudioFailed(
             id=next(counter),
@@ -194,8 +189,6 @@ async def execute(run: Run, emit: Callable[[StudioEvent], None]) -> None:
     try:
         await finish(run, outcome.code if isinstance(outcome, StudioFailed) else None)
     except Exception:
-        # The generation row only feeds the hourly limit; failing to mark it
-        # finished leaves that count right and is not worth losing images.
         logger.exception("could not record the end of studio generation %s", run.generation_id)
     emit(outcome)
 

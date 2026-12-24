@@ -15,9 +15,9 @@ import re
 import pytest
 from chat_support import LIBRARY_ID, ChatUser, FakeGenerator, FakeRetrieval, deployment
 from httpx2 import AsyncClient
+
 from primer_chat.config import Settings
 
-#: Long enough that a handful of them cannot share a small window.
 PASSAGE = "The measured result was unambiguous in every replication. " * 12
 
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 from chat_support import ChatUser, FakeGenerator
 from httpx2 import AsyncClient
+
 from primer_chat.reasoning import Channel, Fragment
 
 THINKING = "The question is about dosage, so the second passage is the one."
@@ -32,13 +33,11 @@ class TestAModelThatThinksAloud:
     @pytest.fixture
     def generator(self) -> FakeGenerator:
         """A model that thinks aloud, in fragments, as a real one streams."""
-        return FakeGenerator(
-            [
-                Fragment(Channel.REASONING, THINKING),
-                Fragment(Channel.ANSWER, "The dosage was "),
-                Fragment(Channel.ANSWER, "40mg [1]."),
-            ]
-        )
+        return FakeGenerator([
+            Fragment(Channel.REASONING, THINKING),
+            Fragment(Channel.ANSWER, "The dosage was "),
+            Fragment(Channel.ANSWER, "40mg [1]."),
+        ])
 
     async def test_thinking_arrives_on_its_own_event(self, owner: ChatUser) -> None:
         events = await events_of(owner, "What was the dosage?")

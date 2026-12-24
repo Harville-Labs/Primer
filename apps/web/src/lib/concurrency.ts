@@ -11,19 +11,19 @@
  * one file being refused must not stop the rest.
  */
 export async function eachLimited<T>(
-	items: readonly T[],
-	limit: number,
-	work: (item: T) => Promise<void>,
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<void>,
 ): Promise<void> {
-	let next = 0;
-	const worker = async () => {
-		while (next < items.length) {
-			const item = items[next];
-			next += 1;
-			await work(item);
-		}
-	};
-	await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const item = items[next];
+      next += 1;
+      await work(item);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
 /**

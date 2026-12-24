@@ -5,8 +5,8 @@
  * and probes - so the two read a pasted list the same way.
  */
 export function promptLines(text: string): string[] {
-	return text
-		.split('\n')
-		.map((line) => line.trim())
-		.filter(Boolean);
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 }

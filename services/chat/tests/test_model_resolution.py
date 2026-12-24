@@ -13,6 +13,7 @@ not to make the deployment work at all.
 from __future__ import annotations
 
 import pytest
+
 from primer_chat.config import Settings
 
 

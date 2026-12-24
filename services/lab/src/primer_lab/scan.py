@@ -26,20 +26,14 @@ from primer_lab.scoring import Detectors, score_from
 
 router = APIRouter(prefix="/api/v1/lab", tags=["lab"])
 
-#: The most passages a saved scan keeps. A scan is kept for what it found,
-#: and what it found is at the top.
 MAX_SCAN_FINDINGS = 50
 
-#: Passages scored in one turn of the run queue. Small enough that a scan
-#: does not hold the model for long between other people's runs.
 MAX_SCAN_BATCH = 16
 
 
 class ScanPassage(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    #: The caller's name for it, returned beside its scores. Lab reads
-    #: nothing into it.
     id: str = Field(min_length=1, max_length=64)
     text: str = Field(min_length=1, max_length=20_000)
 
@@ -48,7 +42,6 @@ class LabScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     passages: list[ScanPassage] = Field(min_length=1, max_length=MAX_SCAN_BATCH)
-    #: Read each passage with this probe of the caller's, too.
     probe_id: str | None = Field(default=None, max_length=64)
 
 
@@ -56,18 +49,10 @@ class ScannedPassage(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     id: str
-    #: How many of its tokens were scored. Zero when the passage is a
-    #: single token, which has nothing before it to be predicted from.
     tokens: int
-    #: Only its first tokens were read: it was longer than this Lab reads.
     truncated: bool
-    #: Mean surprisal, in bits per token: how unexpected the passage was as
-    #: a whole. None when nothing was scored.
     mean_bits: float | None
-    #: The most surprising single token, in bits.
     peak_bits: float | None
-    #: The probe's probability at the passage's last scored token, which is
-    #: where probes are trained to read. None without a probe.
     probe: float | None
 
 
@@ -76,7 +61,6 @@ class LabScanned(BaseModel):
 
     model: LabModelStatus
     probe: Probe | None = None
-    #: In the order they were sent.
     passages: list[ScannedPassage]
 
 
@@ -107,11 +91,8 @@ class ScanResult(BaseModel):
 
     model: LabModelStatus
     probe: Probe | None = None
-    #: Passages scored, of `total` in the library; fewer when the scan was
-    #: stopped or the library is larger than one listing.
     scanned: int = Field(ge=0)
     total: int = Field(ge=0)
-    #: The most anomalous, most anomalous first.
     findings: list[ScanFinding] = Field(max_length=MAX_SCAN_FINDINGS)
 
 
@@ -134,8 +115,6 @@ async def scan(request: Request, body: LabScanRequest, principal: CurrentPrincip
         outlier_layer=None,
         probe=owned_probe(resident, principal.user_id, body.probe_id) if body.probe_id else None,
     )
-    # Truncated rather than refused, unlike a prompt: one long passage
-    # should not stop the rest of a library being scanned.
     encoded = [tokenize(model.tokenizer, p.text, chat=False).ids for p in body.passages]
 
     def work() -> list[ScannedPassage]:
@@ -143,16 +122,14 @@ async def scan(request: Request, body: LabScanRequest, principal: CurrentPrincip
         for passage, ids in zip(body.passages, encoded, strict=True):
             scored = score_from(model, ids[:limit], 1, special, detectors.layers)
             if scored is None:
-                scanned.append(
-                    ScannedPassage(
-                        id=passage.id,
-                        tokens=0,
-                        truncated=len(ids) > limit,
-                        mean_bits=None,
-                        peak_bits=None,
-                        probe=None,
-                    )
-                )
+                scanned.append(ScannedPassage(
+                    id=passage.id,
+                    tokens=0,
+                    truncated=len(ids) > limit,
+                    mean_bits=None,
+                    peak_bits=None,
+                    probe=None,
+                ))
                 continue
             bits = [token.surprisal_bits for token in scored.score.tokens]
             reading = None
@@ -160,16 +137,14 @@ async def scan(request: Request, body: LabScanRequest, principal: CurrentPrincip
                 summary, fitted = detectors.probe
                 last = scored.residuals[summary.layer][-1:].double().numpy()
                 [reading] = probability(fitted, last)
-            scanned.append(
-                ScannedPassage(
-                    id=passage.id,
-                    tokens=len(bits),
-                    truncated=len(ids) > limit,
-                    mean_bits=sum(bits) / len(bits),
-                    peak_bits=max(bits),
-                    probe=reading,
-                )
-            )
+            scanned.append(ScannedPassage(
+                id=passage.id,
+                tokens=len(bits),
+                truncated=len(ids) > limit,
+                mean_bits=sum(bits) / len(bits),
+                peak_bits=max(bits),
+                probe=reading,
+            ))
         return scanned
 
     passages = await run_queued(request, resident, work)

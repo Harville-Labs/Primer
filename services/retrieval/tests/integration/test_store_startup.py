@@ -11,10 +11,11 @@ import socket
 from collections.abc import Callable
 
 import pytest
+from testcontainers.community.qdrant import QdrantContainer
+
 from primer_retrieval.app import READINESS_FILTER
 from primer_retrieval.config import Settings
 from primer_retrieval.stores import build_document_store
-from testcontainers.community.qdrant import QdrantContainer
 
 
 def unused_port() -> int:

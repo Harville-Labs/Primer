@@ -14,9 +14,10 @@ from lab_owned import VECTOR_POSITIVE as POSITIVE
 from lab_owned import make
 from lab_streams import completed, generate
 from lab_support import as_user
+from primer_service.identity import LOCAL_SUBJECT, user_id_for_subject
+
 from primer_lab.owned import MAX_PER_OWNER, Owned
 from primer_lab.steering import difference_of_means, made_vector
-from primer_service.identity import LOCAL_SUBJECT, user_id_for_subject
 
 
 def last_residual(client: TestClient, prompt: str, layer: int) -> torch.Tensor:

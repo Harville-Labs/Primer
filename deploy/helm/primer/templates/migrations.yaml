@@ -40,8 +40,6 @@ metadata:
   annotations:
     "helm.sh/hook": {{ $sqlPhase }}
     "helm.sh/hook-weight": "-5"
-    # Kept after success so the logs of a failed migration survive long
-    # enough to read. A deleted job takes its explanation with it.
     "helm.sh/hook-delete-policy": before-hook-creation
 spec:
   backoffLimit: {{ $.Values.migrations.backoffLimit }}
@@ -57,8 +55,6 @@ spec:
         {{- toYaml $.Values.podSecurityContext | nindent 8 }}
       {{- if $bundled.enabled }}
       initContainers:
-        # Bounded, so a server that never comes up fails the hook with a
-        # reason instead of holding the release open.
         - name: wait-for-postgresql
           image: {{ printf "%s:%s" $bundled.image.repository $bundled.image.tag }}
           imagePullPolicy: {{ $bundled.image.pullPolicy }}

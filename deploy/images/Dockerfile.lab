@@ -1,28 +1,8 @@
-# Lab: loads a small open model and lets a user look inside it.
-#
-# Three targets, built from one set of locked dependencies:
-#
-#   docker build -f deploy/images/Dockerfile.lab --target cpu .
-#   docker build -f deploy/images/Dockerfile.lab --target cuda .
-#   docker build -f deploy/images/Dockerfile.lab --target graphs .
-#
-# `cpu` is the default, because it is the last stage. Weights are not baked
-# in: they are fetched into /models when a model is chosen, and that volume
-# is the only place this container writes besides /tmp.
-
-# Every stage starts here, so each virtualenv is built against exactly the
-# interpreter that runs it.
 FROM python:3.13-slim-bookworm AS python
 
-# The image's pip is never used - uv installs everything - and it carries
-# its own vendored copies of urllib3, msgpack and setuptools, which the
-# image scan reports and nothing here would ever update.
 RUN python -m pip uninstall --yes --root-user-action ignore pip
 
 
-# nnsight publishes no Linux arm64 wheel, so on an arm64 machine - Apple
-# Silicon building for Compose, or a DGX Spark - it compiles a small C
-# extension. The compiler stays in the build stages with uv.
 FROM python AS build
 
 COPY --from=ghcr.io/astral-sh/uv:0.12.7 /uv /usr/local/bin/uv
@@ -46,51 +26,35 @@ COPY services/lab/ services/lab/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --group server --package primer-lab
 
-# The lockfile resolves torch from PyTorch's CPU index on Linux, because the
-# worker parses on CPU and a CUDA build would add gigabytes it never uses.
-# Lab on a GPU needs the CUDA build of the same version, and a second lock
-# for one image would be a second set of versions to keep in step. So this
-# stage replaces only torch, at exactly the version the lock chose, and
-# leaves every other package as locked.
 FROM build AS build-cuda
 RUN --mount=type=cache,target=/root/.cache/uv \
     version="$(/app/.venv/bin/python -c 'import importlib.metadata as m; print(m.version("torch").split("+")[0])')" \
     && uv pip install --python /app/.venv --reinstall-package torch \
-         --index https://download.pytorch.org/whl/cu132 "torch==${version}"
+        --index https://download.pytorch.org/whl/cu132 "torch==${version}"
 
-# Attribution graphs (ADR 0009): the graph builder in an environment of its
-# own, because it needs transformers 4.x and Lab's lock has 5. Lab runs it
-# as a program, so the two never share an interpreter.
 FROM build AS build-graphs
 COPY services/lab-graphs/ services/lab-graphs/
 RUN --mount=type=cache,target=/root/.cache/uv \
     UV_PROJECT_ENVIRONMENT=/opt/graphs \
-      uv sync --locked --no-dev --no-editable --project services/lab-graphs \
+        uv sync --locked --no-dev --no-editable --project services/lab-graphs \
     && version="$(/opt/graphs/bin/python -c 'import importlib.metadata as m; print(m.version("torch").split("+")[0])')" \
     && uv pip install --python /opt/graphs --reinstall-package torch \
-         --index https://download.pytorch.org/whl/cu132 "torch==${version}"
+            --index https://download.pytorch.org/whl/cu132 "torch==${version}"
 
 
-# What every target runs on. The code it copies in stays owned by root:
-# Lab reads it and never writes it, so it cannot change it either.
 FROM python AS runtime
 
 LABEL org.opencontainers.image.title="Primer Lab" \
-      org.opencontainers.image.description="Inspects and edits a small open model as it runs" \
-      org.opencontainers.image.source="https://github.com/Harville-Labs/Primer" \
-      org.opencontainers.image.licenses="Apache-2.0"
+    org.opencontainers.image.description="Inspects and edits a small open model as it runs" \
+    org.opencontainers.image.source="https://github.com/Harville-Labs/Primer" \
+    org.opencontainers.image.licenses="Apache-2.0"
 
-# HF_HOME is pointed at the weights volume so that anything transformers
-# caches beside the model - not only the files Lab fetches itself - lands
-# somewhere writable on a read-only root, and survives a restart.
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/models/huggingface \
     HF_HUB_DISABLE_TELEMETRY=1
 
-# The base image is rebuilt less often than Debian publishes security
-# fixes, so the image takes them itself rather than waiting for it.
 RUN apt-get update \
     && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
@@ -109,11 +73,8 @@ FROM runtime AS cuda
 COPY --from=build-cuda /app /app
 USER 10001:10001
 
-# Only for a GPU: a graph built on a CPU does not finish inside the time
-# Lab gives one.
 FROM cuda AS graphs
 COPY --from=build-graphs /opt/graphs /opt/graphs
-# The image is the switch: Lab offers graphs when it is told where the builder is.
 ENV PRIMER_LAB_GRAPH_PYTHON=/opt/graphs/bin/python
 
 FROM runtime AS cpu

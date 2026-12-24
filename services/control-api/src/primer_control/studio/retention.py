@@ -23,8 +23,6 @@ from primer_control.repositories.studio import StudioRepository
 
 logger = logging.getLogger(__name__)
 
-#: Rows deleted per transaction, so a first run over a large backlog does
-#: not hold one lock across all of it.
 BATCH = 500
 
 
@@ -39,7 +37,6 @@ async def purge(settings: Settings, database: Database, store: StudioStore, now:
             repository = StudioRepository(session)
             expired = await repository.expired(cutoff, limit=BATCH)
             await repository.remove_rows(expired)
-        # Bytes after the commit, as a person's own delete does.
         for image_id in expired:
             await store.remove(image_id)
         deleted += len(expired)

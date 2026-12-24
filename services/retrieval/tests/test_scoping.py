@@ -14,9 +14,10 @@ import pytest
 from fastapi.testclient import TestClient
 from haystack import Document
 from primer_contracts.identity import Principal
+from pydantic import ValidationError
+
 from primer_retrieval.app import create_app
 from primer_retrieval.config import Settings
-from pydantic import ValidationError
 
 SERVICE_TOKEN = "retrieval-test-token"  # noqa: S105 - a fixture value, not a real credential
 CHAT_TOKEN = "chat-token"  # noqa: S105 - a fixture value, not a real credential
@@ -253,6 +254,7 @@ def test_the_search_contract_itself_requires_a_scope() -> None:
 def test_a_stored_document_keeps_its_verbatim_text() -> None:
     """What is embedded and what is quoted are different strings by design."""
     from primer_contracts.chunks import DocumentChunk
+
     from primer_retrieval.pipelines import to_documents
 
     chunk = DocumentChunk(
@@ -311,6 +313,7 @@ def test_a_chunk_with_no_vector_is_never_stored() -> None:
     handful. Observed on a live library at 225 of 249 chunks unembedded.
     """
     import pytest
+
     from primer_retrieval.errors import UnembeddedChunks
     from primer_retrieval.pipelines import to_documents
 
@@ -339,6 +342,7 @@ def test_one_unembedded_chunk_fails_the_batch_it_arrived_in() -> None:
     holes in it that nothing reports.
     """
     import pytest
+
     from primer_retrieval.errors import UnembeddedChunks
     from primer_retrieval.pipelines import to_documents
 

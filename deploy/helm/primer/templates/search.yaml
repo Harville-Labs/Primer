@@ -30,9 +30,6 @@ metadata:
     {{- include "primer.labels" . | nindent 4 }}
     app.kubernetes.io/component: search
 data:
-  # JSON results are what the MCP server reads; SearXNG serves HTML only
-  # unless told otherwise. The limiter is for a public instance and would
-  # rate-limit the one client this has.
   settings.yml: |
     use_default_settings: true
     server:
@@ -90,14 +87,10 @@ spec:
           env:
             - name: SEARXNG_URL
               value: http://127.0.0.1:8080
-            # Streamable HTTP at /mcp. It binds to localhost unless told
-            # otherwise, which in a pod means nothing can reach it.
             - name: MCP_HTTP_PORT
               value: "3000"
             - name: MCP_HTTP_HOST
               value: 0.0.0.0
-            # Stated rather than left to the default: web_url_read must
-            # never fetch a cluster address on the model's say-so.
             - name: MCP_HTTP_ALLOW_PRIVATE_URLS
               value: "false"
           ports:
@@ -127,8 +120,6 @@ spec:
                 secretKeyRef:
                   name: {{ $full }}-internal
                   key: search-secret
-          # Exec, because it listens on localhost and the kubelet probes
-          # from outside the pod.
           readinessProbe:
             exec:
               command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]

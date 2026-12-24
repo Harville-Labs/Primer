@@ -122,8 +122,6 @@ class ProviderDiagnostics:
 
         served = {entry.get("id") for entry in response.json().get("data", [])}
         if served and target.model not in served:
-            # Reported, not fatal: gateways and proxies routinely serve
-            # models they do not list.
             logger.warning(
                 "provider %s does not list model %s for %s", target.base_url, target.model, role
             )

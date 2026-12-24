@@ -80,8 +80,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # Cluster-internal only: Retrieval's API takes a library and a generation
-  # and trusts that Control already authorized them.
   type: ClusterIP
   ports:
     - port: 8000

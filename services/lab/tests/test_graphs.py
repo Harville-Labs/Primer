@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from lab_graphs import CANNED, TRANSCODERS, FakeBuilder, build_transcoders
 from lab_support import MODEL, lab, settle
 from primer_contracts.lab_status import HubModel
+
 from primer_lab.config import Settings
 
 GRAPH = "/api/v1/lab/graph"
@@ -95,8 +96,6 @@ def test_a_target_of_several_tokens_is_refused_before_a_build(graphs, builder):
 
 
 def test_a_prompt_holding_a_special_token_is_refused_before_a_build(graphs, builder):
-    # A second attention sink after the one circuit-tracer zeroes would be
-    # credited with most of the graph.
     answer = graphs.post(GRAPH, json={"prompt": "hello <eos> world"})
     assert answer.status_code == 422
     assert "<eos>" in answer.json()["detail"]
@@ -127,7 +126,6 @@ def test_a_build_that_runs_over_is_killed_and_reported_naming_the_graph_limit(
         answer = client.post(GRAPH, json={"prompt": "hello"})
         assert answer.status_code == 504
         assert "PRIMER_LAB_GRAPH_TIMEOUT_SECONDS" in answer.json()["detail"]
-        # Killed rather than abandoned, so the queue is free at once.
         builder.does("graph")
         assert client.post(GRAPH, json={"prompt": "hello"}).status_code == 200
 

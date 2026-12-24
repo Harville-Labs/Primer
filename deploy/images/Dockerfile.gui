@@ -1,4 +1,3 @@
-# The SvelteKit front end, built once and served by the Node adapter.
 FROM node:24-bookworm-slim AS build
 
 ENV PNPM_HOME=/pnpm
@@ -18,17 +17,11 @@ RUN pnpm --filter @primer/web build
 FROM node:24-bookworm-slim AS runtime
 
 LABEL org.opencontainers.image.title="Primer Web" \
-      org.opencontainers.image.source="https://github.com/Harville-Labs/Primer" \
-      org.opencontainers.image.licenses="Apache-2.0"
+    org.opencontainers.image.source="https://github.com/Harville-Labs/Primer" \
+    org.opencontainers.image.licenses="Apache-2.0"
 
 ENV NODE_ENV=production
 
-# The base image is rebuilt less often than Debian publishes security
-# fixes, so the image takes them itself rather than waiting for it.
-#
-# The server runs on node alone. npm, corepack and yarn come with the base
-# image, are never run here, and bring their own dependencies for the scan
-# to find.
 RUN apt-get update \
     && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/* \
@@ -37,10 +30,6 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# The build is the whole server. The adapter bundles everything the web app
-# lists as a devDependency, and it lists nothing else, so there is no
-# node_modules to install here. The files stay owned by root: the server
-# reads them and never writes them.
 COPY --from=build /app/apps/web/build ./build
 
 USER node

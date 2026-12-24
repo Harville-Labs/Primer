@@ -107,11 +107,9 @@ class ControlClient:
         )
 
     def fail(self, job_id: UUID, failure: StageFailure) -> TransitionResult:
-        return TransitionResult.model_validate(
-            self._post(
-                f"/internal/v1/ingestion/jobs/{job_id}/fail", failure.model_dump(mode="json")
-            )
-        )
+        return TransitionResult.model_validate(self._post(
+            f"/internal/v1/ingestion/jobs/{job_id}/fail", failure.model_dump(mode="json")
+        ))
 
     def purge(self, job_id: UUID) -> list[str]:
         """Drop a deleted document's rows; returns freed content hashes."""

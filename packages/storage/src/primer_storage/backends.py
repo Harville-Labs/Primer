@@ -22,7 +22,6 @@ from uuid import uuid4
 
 import fsspec
 
-#: Scheme to the module that implements it, which fsspec imports lazily.
 SUPPORTED_SCHEMES = {"file": None, "s3": "s3fs"}
 
 PROBE_DIRECTORY = ".primer-probe"
@@ -78,7 +77,5 @@ def probe(fs: Any, root: str) -> bool:
         with fs.open(key, "rb") as handle:
             return handle.read() == payload
     finally:
-        # A write that failed left nothing to delete, and its error is the
-        # one worth reporting.
         with suppress(FileNotFoundError):
             fs.rm_file(key)

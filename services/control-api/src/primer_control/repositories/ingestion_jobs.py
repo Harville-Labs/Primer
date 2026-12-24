@@ -40,9 +40,6 @@ from primer_control.services.ingestion_pipeline import (
     stage_waiting,
 )
 
-#: The error code a job carries while its message could not be sent. Only
-#: this code is ever cleared by a successful send: a worker's own failure
-#: on a job waiting to be retried is not the dispatcher's to erase.
 UNDISPATCHED_CODE = "workers_unreachable"
 
 
@@ -130,7 +127,6 @@ class IngestionJobRepository:
         if state in TERMINAL_STATES:
             return ClaimOutcome.ALREADY_COMPLETED
         if state in stage_for(stage).claimable_from:
-            # Right state, live lease: someone else is working on it.
             return ClaimOutcome.IN_PROGRESS
         return ClaimOutcome.ALREADY_COMPLETED
 
@@ -206,7 +202,7 @@ class IngestionJobRepository:
         retiring them is the deletion lifecycle's job.
         """
         job = await self._job(job_id)
-        if job is None:  # pragma: no cover - the update above proved it exists
+        if job is None:
             return
         version, _document, library = await self._context(job)
         statement = (
@@ -278,8 +274,6 @@ class IngestionJobRepository:
         elif failure.disposition is FailureDisposition.FAILED or exhausted:
             state = IngestionStatus.FAILED
         else:
-            # Back to the stage's entry state, lease released, so the next
-            # delivery can claim it again.
             state = definition.entry
 
         result = await self._session.execute(

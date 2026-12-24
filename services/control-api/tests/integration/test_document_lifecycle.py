@@ -14,9 +14,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import pytest_asyncio
 from control_support import ServiceClient, UserClient
-from primer_control.models import Document, DocumentVersion, IngestionJob, SourceObject
 from primer_service.db import Database
 from sqlalchemy import func, select, update
+
+from primer_control.models import Document, DocumentVersion, IngestionJob, SourceObject
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,6 @@ async def job_row(database: Database, document_id: str) -> IngestionJob:
     return job
 
 
-#: What a job looks like once nothing is going to touch it again.
 TERMINAL_STATE_NAMES = {"ready", "failed", "unsupported", "deleted"}
 
 
@@ -148,8 +148,6 @@ async def test_a_document_whose_worker_died_can_be_reindexed(
     started = await job_row(database, indexed.document_id)
     assert started.state not in TERMINAL_STATE_NAMES
 
-    # Still held: a live worker renews its lease, and must not be displaced
-    # by someone pressing the button while it works.
     await owner.post(path, {})
     held = await job_row(database, indexed.document_id)
     assert held.state == started.state

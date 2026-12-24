@@ -127,15 +127,13 @@ async def stream_images(
                 result = await make(provider, payload, settings, progress)
                 await queue.put(ImageDone(id=next(counter), result=result))
             except ProblemError as error:
-                await queue.put(
-                    ImageFailed(
-                        id=next(counter),
-                        code=error.code.value,
-                        title=error.title,
-                        detail=error.detail,
-                        status=error.status_code,
-                    )
-                )
+                await queue.put(ImageFailed(
+                    id=next(counter),
+                    code=error.code.value,
+                    title=error.title,
+                    detail=error.detail,
+                    status=error.status_code,
+                ))
 
         task = asyncio.create_task(run())
         try:
@@ -145,8 +143,6 @@ async def stream_images(
                 if isinstance(event, ImageDone | ImageFailed):
                     return
         finally:
-            # A caller that hung up has no use for the image; the run is
-            # abandoned here, though ComfyUI may finish it anyway.
             task.cancel()
 
     return StreamingResponse(

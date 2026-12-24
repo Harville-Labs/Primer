@@ -1,21 +1,21 @@
 <script lang="ts">
-	import { Badge } from '@sivir-ui/svelte';
-	import type { IngestionStatus } from '#lib/api/types.ts';
-	import { describeStatus } from '#lib/status.ts';
+import { Badge } from "@sivir-ui/svelte";
+import type { IngestionStatus } from "#lib/api/types.ts";
+import { describeStatus } from "#lib/status.ts";
 
-	interface Props {
-		status: IngestionStatus;
-		detail?: string | null;
-	}
+interface Props {
+  status: IngestionStatus;
+  detail?: string | null;
+}
 
-	let { status, detail = null }: Props = $props();
-	let described = $derived(describeStatus(status, detail));
+let { status, detail = null }: Props = $props();
+let described = $derived(describeStatus(status, detail));
 
-	const variants = {
-		ready: 'success',
-		problem: 'destructive',
-		pending: 'warning'
-	} as const;
+const variants = {
+  ready: "success",
+  problem: "destructive",
+  pending: "warning",
+} as const;
 </script>
 
 <!--
@@ -24,6 +24,6 @@
   next to each other rather than stacked into double-height rows.
 -->
 <span class="flex items-center gap-2">
-	<Badge variant={variants[described.tone]}>{described.label}</Badge>
-	<span class="truncate text-xs text-muted-foreground">{described.detail}</span>
+  <Badge variant={variants[described.tone]}>{described.label}</Badge>
+  <span class="truncate text-xs text-muted-foreground">{described.detail}</span>
 </span>

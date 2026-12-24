@@ -1,4 +1,4 @@
-import type { DeploymentCapabilities } from '#lib/api/types.ts';
+import type { DeploymentCapabilities } from "#lib/api/types.ts";
 
 /**
  * Lab's tools, and which of them this deployment can run.
@@ -8,20 +8,20 @@ import type { DeploymentCapabilities } from '#lib/api/types.ts';
  * forgetting to edit the second.
  */
 
-export type LabTool = 'neurons' | 'anomalies' | 'scan';
+export type LabTool = "neurons" | "anomalies" | "scan";
 
 export interface LabToolEntry {
-	tool: LabTool;
-	label: string;
-	href: string;
-	/** Where its explainer is. */
-	about: string;
+  tool: LabTool;
+  label: string;
+  href: string;
+  /** Where its explainer is. */
+  about: string;
 }
 
 export const LAB_TOOLS: readonly LabToolEntry[] = [
-	{ tool: 'neurons', label: 'Neurons', href: '/lab/neurons', about: '/lab/about/neurons' },
-	{ tool: 'anomalies', label: 'Anomalies', href: '/lab/anomalies', about: '/lab/about/anomalies' },
-	{ tool: 'scan', label: 'Scan', href: '/lab/scan', about: '/lab/about/scan' },
+  { tool: "neurons", label: "Neurons", href: "/lab/neurons", about: "/lab/about/neurons" },
+  { tool: "anomalies", label: "Anomalies", href: "/lab/anomalies", about: "/lab/about/anomalies" },
+  { tool: "scan", label: "Scan", href: "/lab/scan", about: "/lab/about/scan" },
 ];
 
 /**
@@ -31,17 +31,17 @@ export const LAB_TOOLS: readonly LabToolEntry[] = [
  * needs both.
  */
 export function runs(tool: LabTool, capabilities: DeploymentCapabilities): boolean {
-	switch (tool) {
-		case 'neurons':
-			return capabilities.lab_available;
-		case 'anomalies':
-			return true;
-		case 'scan':
-			return capabilities.lab_available && capabilities.chat_available;
-	}
+  switch (tool) {
+    case "neurons":
+      return capabilities.lab_available;
+    case "anomalies":
+      return true;
+    case "scan":
+      return capabilities.lab_available && capabilities.chat_available;
+  }
 }
 
 /** The tools this deployment can run, in the order the sidebar lists them. */
 export function labTools(capabilities: DeploymentCapabilities): LabToolEntry[] {
-	return LAB_TOOLS.filter((entry) => runs(entry.tool, capabilities));
+  return LAB_TOOLS.filter((entry) => runs(entry.tool, capabilities));
 }

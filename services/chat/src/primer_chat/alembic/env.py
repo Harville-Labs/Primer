@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from primer_chat.models import CHAT_SCHEMA, Base
 from primer_service.migrations import run_migrations
+
+from primer_chat.models import CHAT_SCHEMA, Base
 
 run_migrations(CHAT_SCHEMA, Base.metadata)

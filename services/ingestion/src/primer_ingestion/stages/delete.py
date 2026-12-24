@@ -54,25 +54,17 @@ class DeleteStage:
         self._artifacts = artifacts or ArtifactStore(settings.source_store_url)
 
     def __call__(self, claim: JobClaim) -> None:
-        # Every generation, not just the current one: the builds a version
-        # has been through are not recorded, and cleanup must leave nothing.
-        self._index.purge(
-            PurgeRequest(
-                principal=worker_principal(claim.owner_user_id),
-                library_id=claim.library_id,
-                document_version_id=claim.document_version_id,
-                keep_generation_id=None,
-            )
-        )
+        self._index.purge(PurgeRequest(
+            principal=worker_principal(claim.owner_user_id),
+            library_id=claim.library_id,
+            document_version_id=claim.document_version_id,
+            keep_generation_id=None,
+        ))
 
         freed = self._control.purge(claim.job_id)
 
-        # The owner's conversion goes even when the bytes stay: it is a copy
-        # of their text, and another holder of the same bytes cannot read it.
-        # If the owner still has another copy, its next parse converts again.
         self._artifacts.discard_conversions(claim.source_sha256, claim.owner_user_id)
 
-        # Last, and only for hashes the database says nothing references.
         for sha256 in freed:
             self._artifacts.discard_conversions(sha256)
             self._sources.remove(sha256)

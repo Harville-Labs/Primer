@@ -52,28 +52,9 @@ class Delimiters:
     close: str
 
 
-#: The tag pairs Primer separates.
-#:
-#: Taken from what inference servers actually parse rather than from what a
-#: model card describes: llama.cpp carries a handler per model family, and
-#: these are the plain tag pairs among them. A family absent from here is
-#: not unsupported - an endpoint configured to separate thinking itself
-#: sends it in its own field, and never reaches this module.
-#:
-#: The channel protocols are deliberately absent. GPT-OSS opens thinking
-#: with `<|channel|>analysis<|message|>` and ends it with `<|end|>`, which
-#: also ends things that are not thinking; read as a closing tag it would
-#: cut an answer in half. Those need the protocol parsed, not a pair matched.
-#:
-#: No tag here may be a prefix of another. That is what lets the earliest
-#: match win without checking whether a longer tag starts in the same place,
-#: and a test holds it so that adding a pair cannot quietly break it.
 DELIMITERS: tuple[Delimiters, ...] = (
-    #: DeepSeek-R1, Qwen3, QwQ, GLM, and most open reasoning models.
     Delimiters("<think>", "</think>"),
-    #: Mistral: Magistral, and the Ministral 3 reasoning models.
     Delimiters("[THINK]", "[/THINK]"),
-    #: MiniMax.
     Delimiters("<mm:think>", "</mm:think>"),
 )
 
@@ -110,7 +91,6 @@ class ReasoningSplitter:
 
     def __init__(self) -> None:
         self._buffer = ""
-        #: The pair currently open, or None while an answer is running.
         self._open: Delimiters | None = None
 
     def feed(self, text: str) -> Iterator[Fragment]:
@@ -143,8 +123,6 @@ class ReasoningSplitter:
             found = self._find(expected)
 
             if found is None:
-                # Everything but a possible partial tag at the end can be
-                # emitted; the tail waits for the next fragment.
                 keep = 0 if final else self._partial_tail(expected)
                 cut = len(self._buffer) - keep
                 ready, self._buffer = self._buffer[:cut], self._buffer[cut:]
@@ -155,8 +133,6 @@ class ReasoningSplitter:
             index, tag = found
             before = self._buffer[:index]
             self._buffer = self._buffer[index + len(tag) :]
-            # Before the channel changes: what came before the tag belongs
-            # to the side of it the stream was already on.
             if before:
                 yield from self._emit(before)
             self._open = None if self._open else _opened_by(tag)

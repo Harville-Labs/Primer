@@ -33,11 +33,8 @@ TEXTS = tuple(
     for paragraph in files("primer_lab").joinpath("neutral.txt").read_text().split("\n\n")
     if paragraph.strip()
 )
-#: Every fifth paragraph is held out of the fit and sets the threshold.
 HELD_OUT_EVERY = 5
 QUANTILE = 0.99
-#: Layers whose reference is kept at once. Each holds a square precision
-#: matrix the width of the residual stream: 64 MB at 4,096 in float32.
 KEPT = 4
 
 
@@ -46,7 +43,6 @@ class Reference:
     location: torch.Tensor
     precision: torch.Tensor
     threshold: float
-    #: How many reference tokens the statistics were fitted to.
     tokens: int
 
 
@@ -54,7 +50,6 @@ def distances(location: torch.Tensor, precision: torch.Tensor, rows: torch.Tenso
     """The Mahalanobis distance of each row from `location`."""
     centred = rows.float() - location
     squared = ((centred @ precision) * centred).sum(-1)
-    # Rounding can leave a row at the mean a hair below zero.
     return squared.clamp(min=0).sqrt().tolist()
 
 

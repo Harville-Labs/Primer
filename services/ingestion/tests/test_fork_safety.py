@@ -28,31 +28,17 @@ import fsspec
 import pytest
 from celery.signals import worker_process_init
 from primer_contracts.ingestion import StageName
-from primer_ingestion import worker
-from primer_ingestion.tasks import HANDLERS
 from primer_storage import SourceStore
 
-#: Object storage, not a local directory. `file://` yields a synchronous
-#: filesystem that survives a fork happily, so a test written against one
-#: would pass with the bug fully present. No server is contacted: the fork
-#: check fires before any request is made, which is why these tests need
-#: neither credentials nor a bucket.
+from primer_ingestion import worker
+from primer_ingestion.tasks import HANDLERS
+
 OBJECT_STORE_URL = "s3://primer-test-sources"
 
-#: A hash of the right shape that nothing will ever have stored. Reaching a
-#: "not found" from the child is the success condition: it means the call
-#: got past the fork check and out to the store.
 ABSENT_SHA256 = "0" * 64
 
-#: Forking is the whole subject, so the pool method is pinned rather than
-#: left to the platform default - macOS spawns, which would quietly build
-#: fresh objects in the child and prove nothing.
 FORK = multiprocessing.get_context("fork")
 
-#: Forking a multi-threaded process is only dependable on the platform the
-#: workers actually run on. macOS kills the child inside its own runtime
-#: before it reaches anything Primer wrote, which says nothing about the
-#: behaviour under test.
 runs_where_the_workers_do = pytest.mark.skipif(
     not hasattr(os, "fork") or sys.platform == "darwin",
     reason="the prefork pool runs on Linux; on macOS the child dies in the platform runtime",

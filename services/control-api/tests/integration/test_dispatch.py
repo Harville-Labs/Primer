@@ -19,15 +19,16 @@ from control_credentials import FORWARDED, WORKER_TOKEN
 from control_support import ServiceClient, UserClient
 from httpx2 import ASGITransport, AsyncClient
 from primer_contracts.ingestion import StageName
+from primer_service.db import Database
+from primer_storage import SourceStore
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncEngine
+
 from primer_control.app import create_app
 from primer_control.config import Settings
 from primer_control.dispatch import UNREACHABLE_DETAIL, JobDispatcher
 from primer_control.models import IngestionJob
 from primer_control.publisher import BrokerUnreachable
-from primer_service.db import Database
-from primer_storage import SourceStore
-from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 class FlakyPublisher:
@@ -127,8 +128,6 @@ async def test_a_job_whose_publish_failed_is_sent_exactly_once_when_the_broker_r
 
     dispatcher = sweeper(database, publisher)
     assert await dispatcher.resend_undispatched() == 1
-    # A second pass is the guard: a sweep that forgot it had sent the job
-    # would send it again on every interval, forever.
     assert await dispatcher.resend_undispatched() == 0
 
     assert publisher.sent == [(StageName.PARSE, job.id)]
@@ -212,7 +211,6 @@ async def test_replicas_sweeping_at_once_send_a_job_once(
     publisher.reachable = False
     await upload(owner, library_id)
     publisher.reachable = True
-    # Slow enough that the second replica looks while the first holds the row.
     publisher.delay = 0.3
 
     first, second = sweeper(database, publisher), sweeper(database, publisher)

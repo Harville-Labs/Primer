@@ -17,11 +17,11 @@ from fastapi.testclient import TestClient
 from lab_streams import PROMPT, completed, events, generate
 from lab_support import TINY, lab, settle
 from primer_contracts.lab import Intervention
-from primer_lab.interventions import Edit, apply, first_divergence, prompt_means, selected
-from primer_lab.interventions import generate as generate_tokens
 from transformers import Qwen3ForCausalLM
 
-#: A token to watch. One token in the tiny vocabulary.
+from primer_lab.interventions import Edit, apply, first_divergence, prompt_means, selected
+from primer_lab.interventions import generate as generate_tokens
+
 TARGET = "w3"
 
 
@@ -37,7 +37,6 @@ def test_with_no_edits_both_runs_are_the_models_own_greedy_answer(client, weight
     """The baseline is only a baseline if it is what the model does untouched."""
     last = completed(client, max_new_tokens=8)
 
-    # transformers types `generate` against a protocol its own models do not satisfy.
     reference = cast(Any, Qwen3ForCausalLM.from_pretrained(weights_dir / TINY))
     ids = torch.tensor([[token["id"] for token in last["prompt"]]])
     expected = reference.generate(ids, max_new_tokens=8, do_sample=False)[0, ids.shape[1] :]

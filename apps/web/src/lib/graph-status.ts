@@ -1,4 +1,4 @@
-import type { DocumentSummary, GraphStatus } from './api/types';
+import type { DocumentSummary, GraphStatus } from "./api/types";
 
 /**
  * What the library page's graph card reads: the counts, or why there are
@@ -16,11 +16,11 @@ export type GraphReading = { status: GraphStatus } | { error: string };
  * a version and an older version's graph says nothing about this one.
  */
 export function withoutGraph(
-	documents: readonly DocumentSummary[],
-	status: GraphStatus,
+  documents: readonly DocumentSummary[],
+  status: GraphStatus,
 ): DocumentSummary[] {
-	const graphed = new Set(status.graphed_versions);
-	return documents.filter(
-		(document) => document.status === 'ready' && !graphed.has(document.current_version_id),
-	);
+  const graphed = new Set(status.graphed_versions);
+  return documents.filter(
+    (document) => document.status === "ready" && !graphed.has(document.current_version_id),
+  );
 }

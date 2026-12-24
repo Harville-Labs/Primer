@@ -30,9 +30,6 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from primer_lab.config import Settings
 from primer_lab.sources import in_volume
 
-#: Larger than any labels file for a 64K-wide SAE at every layer of a
-#: 36-layer model, and small enough that a wrong path does not read a
-#: model's weights into memory as text.
 MAX_LABELS_BYTES = 256 * 1024 * 1024
 
 ENV = "PRIMER_LAB_FEATURE_LABELS"
@@ -56,8 +53,6 @@ class LabelLine(BaseModel):
 
     layer: int = Field(ge=0)
     index: int = Field(ge=0)
-    #: A name, not an explanation. Bounded because an inspection carries one
-    #: per distinct feature that fired, which on a long prompt is thousands.
     label: str = Field(min_length=1, max_length=MAX_LABEL)
 
 
@@ -66,7 +61,6 @@ class FeatureLabels:
     """One SAE repository's labels, as read from the operator's file."""
 
     repository: str
-    #: The commit they were written for, when the file says.
     commit: str | None
     labels: dict[tuple[int, int], str]
 
@@ -116,8 +110,6 @@ def read_file(settings: Settings, repository: str, relative: Path) -> FeatureLab
 
     header: LabelsHeader | None = None
     labels: dict[tuple[int, int], str] = {}
-    # Read as bytes and decoded per line, so a file that is not text is
-    # refused at the line that shows it rather than wherever iteration was.
     with path.open("rb") as lines:
         for number, raw in enumerate(lines, start=1):
             try:

@@ -15,14 +15,10 @@ import numpy as np
 from primer_anomaly.measures import EmptySequence
 from primer_anomaly.models import Span, SpanKind
 
-#: Scales the median absolute deviation to the standard deviation of a
-#: normal distribution, so a robust z-score reads like an ordinary one.
 MAD_SCALE = 1.4826
 
-#: The same, for the mean absolute deviation, used when the MAD is zero.
 MEAN_AD_SCALE = 1.2533
 
-#: The conventional cut-off for a modified z-score (Iglewicz and Hoaglin).
 SPIKE_THRESHOLD = 3.5
 
 

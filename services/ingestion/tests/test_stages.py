@@ -21,13 +21,14 @@ from primer_contracts.indexing import (
     PurgeRequest,
 )
 from primer_contracts.ingestion import JobClaim, StageName
+from primer_storage import ArtifactStore
+
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import PermanentStageError, StageError
 from primer_ingestion.stages.delete import DeleteStage
 from primer_ingestion.stages.embed import EmbedStage
 from primer_ingestion.stages.index import IndexStage
 from primer_ingestion.stages.parse import CHUNKS_ARTIFACT
-from primer_storage import ArtifactStore
 
 VERSION = uuid.uuid5(uuid.NAMESPACE_URL, "version")
 GENERATION = uuid.uuid5(uuid.NAMESPACE_URL, "generation")
@@ -300,7 +301,6 @@ def test_cleanup_removes_passages_then_rows_then_bytes(
 
     assert control.purge_calls == 1
     assert sources.removed == ["a" * 64]
-    # Every generation, not just the current one.
     assert index.purges[0].keep_generation_id is None
     assert index.purges[0].document_version_id == claim.document_version_id
 
@@ -380,7 +380,6 @@ def test_cleanup_removes_every_stored_conversion_of_freed_bytes(
     )(delete_claim(claim))
 
     assert artifacts.read_conversion("a" * 64, stranger, "md") is None
-    # Bytes another document still holds keep their conversion.
     assert artifacts.read_conversion("d" * 64, stranger, "md") == b"{}"
 
 

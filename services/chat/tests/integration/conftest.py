@@ -15,16 +15,16 @@ import pytest
 import pytest_asyncio
 from chat_support import WEB_TOKEN, FakeControl, FakeGenerator, FakeRetrieval
 from httpx2 import ASGITransport, AsyncClient
-from primer_chat.app import create_app
-from primer_chat.config import Settings
-from primer_chat.migrations import upgrade_to_head
 from primer_service.db import Database
 from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.community.postgres import PostgresContainer
 
+from primer_chat.app import create_app
+from primer_chat.config import Settings
+from primer_chat.migrations import upgrade_to_head
+
 POSTGRES_IMAGE = "postgres:17"
 
-# Before any Settings is built: OIDC mode refuses to start without it.
 os.environ["PRIMER_WEB_TOKEN"] = WEB_TOKEN
 
 
@@ -76,8 +76,9 @@ async def clean_tables(database: Database) -> AsyncIterator[AsyncEngine]:
     unrelated, so the symptom points away from the cause. That is exactly
     what happened when providers arrived.
     """
-    from primer_chat.models import Base
     from sqlalchemy import text
+
+    from primer_chat.models import Base
 
     tables = ", ".join(f"chat.{table.name}" for table in Base.metadata.sorted_tables)
     async with database.engine.begin() as connection:

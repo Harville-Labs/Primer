@@ -20,18 +20,12 @@ import yaml
 COMPOSE_DIR = Path(__file__).resolve().parents[2] / "deploy" / "compose"
 BASE = COMPOSE_DIR / "compose.yaml"
 
-#: Primer's own containers. The dependencies are third-party images whose
-#: hardening is not ours to assert.
 APPLICATION_SERVICES = ("control", "chat", "retrieval", "worker-parse", "worker-index", "web")
 
 WORKERS = ("worker-parse", "worker-index")
 
-#: Every queue Control publishes to. A queue no worker consumes is a stage
-#: whose documents sit `queued` forever without an error anywhere.
 QUEUES = {"ingestion.parse", "ingestion.embed", "ingestion.index", "ingestion.delete"}
 
-#: Placeholders that satisfy `${VAR:?}` so the file can be resolved. None is
-#: a real credential, and none has a default in the file itself.
 RESOLVE_ENV = {
     "POSTGRES_PASSWORD": "resolve-only",
     "RABBITMQ_PASSWORD": "resolve-only",
@@ -40,8 +34,6 @@ RESOLVE_ENV = {
     "PRIMER_GRAPH_PASSWORD": "resolve-only",
 }
 
-#: The bundled model servers. Not hardened by `APPLICATION_SERVICES`'s test
-#: alone, because they are a third-party image run under Primer's rules.
 MODEL_SERVERS = ("embeddings", "reranker")
 DEFAULT_EMBEDDING_MODEL = "Qwen/Qwen3-Embedding-0.6B"
 
@@ -111,9 +103,6 @@ def test_credentials_have_no_defaults(compose_config: dict[str, Any]) -> None:
         "PRIMER_WORKER_TOKEN",
     ):
         assert f"${{{variable}:?" in text, f"{variable} must be required, not defaulted"
-        # The bundled PostgreSQL's own copy may be empty, never a value: it
-        # is interpolated even when the server is off, and refuses to start
-        # without one when it is on.
         rest = text.replace("POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}", "")
         assert f"${{{variable}:-" not in rest, f"{variable} must not have a default"
 
@@ -356,8 +345,6 @@ def test_nothing_is_published_beyond_loopback(compose_config: dict[str, Any]) ->
         for name, service in compose_config["services"].items()
         for port in service.get("ports", [])
     ]
-    # Guard against a vacuous pass: if nothing is published at all, this test
-    # would silently stop checking anything.
     assert published, "expected the stack to publish at least the web and control ports"
 
     for name, port in published:

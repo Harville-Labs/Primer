@@ -22,8 +22,6 @@ from primer_contracts.retrieval import FoundBy, RetrievedChunk, SourceLocator
 from primer_retrieval.config import Settings
 from primer_retrieval.errors import UnembeddedChunks
 
-#: Meta keys Primer filters and cites on. Named once because a typo in one
-#: of them is an isolation failure, not a formatting bug.
 LIBRARY_ID = "library_id"
 GENERATION_ID = "generation_id"
 DOCUMENT_ID = "document_id"

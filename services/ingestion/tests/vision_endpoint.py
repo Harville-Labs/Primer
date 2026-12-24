@@ -39,21 +39,17 @@ def vision_endpoint(**kwargs: Any) -> Generator[VisionEndpoint]:
                 self.send_response(endpoint.status)
                 self.end_headers()
                 return
-            payload = json.dumps(
-                {
-                    "id": "fake",
-                    "object": "chat.completion",
-                    "created": 0,
-                    "model": body.get("model"),
-                    "choices": [
-                        {
-                            "index": 0,
-                            "message": {"role": "assistant", "content": endpoint.reply},
-                            "finish_reason": "stop",
-                        }
-                    ],
-                }
-            ).encode()
+            payload = json.dumps({
+                "id": "fake",
+                "object": "chat.completion",
+                "created": 0,
+                "model": body.get("model"),
+                "choices": [{
+                    "index": 0,
+                    "message": {"role": "assistant", "content": endpoint.reply},
+                    "finish_reason": "stop",
+                }],
+            }).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))

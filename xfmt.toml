@@ -1,0 +1,7 @@
+required-version = "0.5.1"
+exclude = [
+  "/apps/web/src/lib/api/generated/",
+  "/docs/assets/diagrams/",
+  "/schemas/",
+  "/services/*/src/*/alembic/versions/",
+]

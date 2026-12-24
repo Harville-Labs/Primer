@@ -64,9 +64,6 @@ def request_id_of(request: Request) -> str | None:
     return request.headers.get("X-Request-ID")
 
 
-#: Where a rejected field sits in the request, as FastAPI reports it. The
-#: first element says which part - body, query, path - and is not worth
-#: repeating back to someone who can see the form they just submitted.
 def _field_of(location: tuple[object, ...]) -> str:
     parts = [str(part) for part in location[1:]] or [str(part) for part in location]
     return ".".join(parts)

@@ -29,8 +29,6 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 CONTROL_SCHEMA = "control"
 
-#: Explicit names keep Alembic autogenerate deterministic, so a constraint can
-#: be dropped by name in a later migration on any database.
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_name)s",
     "uq": "uq_%(table_name)s_%(column_0_name)s",
@@ -87,8 +85,6 @@ class Library(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
-    #: Soft deletion: a tombstoned library stops being retrievable immediately
-    #: while its documents and vectors are cleaned up asynchronously.
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -113,10 +109,6 @@ class LibraryGrant(Base):
 
     __tablename__ = "library_grants"
     __table_args__ = (
-        # Partial, so uniqueness binds live grants only. A revoked row is
-        # kept as the record of an access that existed, and a plain
-        # constraint over the pair would refuse to give access back to
-        # someone it had been taken away from.
         Index(
             "uq_library_grants_live",
             "library_id",
@@ -141,9 +133,6 @@ class LibraryGrant(Base):
         nullable=False,
         index=True,
     )
-    #: Who gave it. Always the owner today, and recorded rather than inferred
-    #: because "the owner" is a fact about the library now, not about the
-    #: moment the grant was made.
     granted_by_user_id: Mapped[uuid.UUID] = mapped_column(
         PGUUID(as_uuid=True),
         ForeignKey(f"{CONTROL_SCHEMA}.users.id", ondelete="CASCADE"),
@@ -201,7 +190,6 @@ class Document(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
-    #: Tombstone first, clean up vectors and unreferenced sources afterwards.
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -228,8 +216,6 @@ class DocumentVersion(Base):
         index=True,
     )
     version_number: Mapped[int] = mapped_column(Integer, nullable=False)
-    #: RESTRICT, not CASCADE: a source object may back versions in several
-    #: libraries, so it is only removable once nothing references it.
     source_sha256: Mapped[str] = mapped_column(
         String(64),
         ForeignKey(f"{CONTROL_SCHEMA}.source_objects.sha256", ondelete="RESTRICT"),
@@ -244,9 +230,6 @@ class DocumentVersion(Base):
     )
 
 
-#: Persisted job states. These are the wire `IngestionStatus` values, so a
-#: user-visible status never needs translating between two vocabularies that
-#: could fall out of step.
 JOB_STATES = tuple(status.value for status in IngestionStatus)
 
 
@@ -279,19 +262,9 @@ class IngestionJob(Base):
     generation_id: Mapped[uuid.UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
     state: Mapped[str] = mapped_column(String(32), nullable=False)
     attempt: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
-    #: A lease, not a boolean flag: a worker that dies mid-stage stops
-    #: renewing, and the stage becomes claimable again on its own rather than
-    #: staying stuck until an operator intervenes.
     claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    #: When the broker accepted the message for the job's current entry
-    #: state. Null means no worker has been told about it - the publish
-    #: failed, or Control stopped between commit and publish - and is what
-    #: `primer_control.dispatch` looks for to send it again. Reset whenever
-    #: the job is put back into an entry state for new work.
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    #: Sanitized for display. Exception traces belong in logs, correlated by
-    #: request ID, not in a field a user can read.
     error_code: Mapped[str | None] = mapped_column(String(64))
     error_detail: Mapped[str | None] = mapped_column(String(2000))
     created_at: Mapped[datetime] = mapped_column(
@@ -324,9 +297,6 @@ class DocumentIndex(Base):
         nullable=False,
         index=True,
     )
-    #: The generation retrieval should search. Null while the first index is
-    #: still being built, which is how a document with no answers yet is
-    #: distinguished from one whose answers are empty.
     active_generation_id: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
@@ -359,7 +329,6 @@ class StudioGeneration(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    #: The error code when it failed, and null while it runs or once it is done.
     error_code: Mapped[str | None] = mapped_column(String(64))
 
 
@@ -396,8 +365,6 @@ class StudioImage(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    #: Set null rather than cascading: deleting the photo an edit was made
-    #: from should not delete the edit.
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
         ForeignKey(f"{CONTROL_SCHEMA}.studio_images.id", ondelete="SET NULL"),
@@ -406,8 +373,6 @@ class StudioImage(Base):
         PGUUID(as_uuid=True),
         ForeignKey(f"{CONTROL_SCHEMA}.studio_generations.id", ondelete="SET NULL"),
     )
-    # Provenance, null for an upload. No foreign key to the provider: it
-    # lives in Chat's schema, and outlives no image it made.
     provider_id: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True))
     model: Mapped[str | None] = mapped_column(String(200))
     operation: Mapped[str | None] = mapped_column(String(16))

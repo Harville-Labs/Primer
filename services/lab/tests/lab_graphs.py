@@ -61,8 +61,6 @@ class FakeBuilder:
         (package / "__main__.py").write_text(MAIN)
         (directory / "graph.json").write_text(CANNED.model_dump_json())
         self.python = directory / "python"
-        # An interpreter that finds this package first, as the builder's
-        # own environment finds the real one.
         self.python.write_text(
             f'#!/bin/sh\nPYTHONPATH="{directory}" exec "{sys.executable}" "$@"\n'
         )
@@ -94,8 +92,7 @@ def build_transcoders(
     """A transcoder repository laid out as circuit-tracer publishes one."""
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "config.yaml").write_text(
-        config
-        or 'model_kind: "transcoder_set"\nmodel_name: "lab/tiny"\n'
+        config or 'model_kind: "transcoder_set"\nmodel_name: "lab/tiny"\n'
         'feature_input_hook: "mlp.hook_in"\nfeature_output_hook: "mlp.hook_out"\n'
     )
     for layer in range(layers):

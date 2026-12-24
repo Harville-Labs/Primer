@@ -18,21 +18,18 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-#: Attribute names Primer sets on spans. Ids and enumerations only.
-SAFE_ATTRIBUTES = frozenset(
-    {
-        "primer.library_id",
-        "primer.document_id",
-        "primer.version_id",
-        "primer.generation_id",
-        "primer.job_id",
-        "primer.conversation_id",
-        "primer.stage",
-        "primer.outcome",
-        "primer.backend",
-        "primer.chunk_count",
-    }
-)
+SAFE_ATTRIBUTES = frozenset({
+    "primer.library_id",
+    "primer.document_id",
+    "primer.version_id",
+    "primer.generation_id",
+    "primer.job_id",
+    "primer.conversation_id",
+    "primer.stage",
+    "primer.outcome",
+    "primer.backend",
+    "primer.chunk_count",
+})
 
 
 def configure_tracing(service: str, endpoint: str | None = None) -> None:

@@ -8,6 +8,7 @@ and a result whose call is not immediately before it is rejected outright.
 from __future__ import annotations
 
 from haystack.dataclasses import ToolCall
+
 from primer_chat.generation import ToolExchange, _exchanged
 
 

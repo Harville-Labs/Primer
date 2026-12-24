@@ -11,6 +11,7 @@ import openai
 import pytest
 from haystack.dataclasses import ChatMessage, ChatRole
 from primer_contracts.chunks import DocumentChunk
+
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import PermanentStageError, StageError
 from primer_ingestion.extraction import (
@@ -60,15 +61,12 @@ class RecordingModel:
 
 
 def reply(*names: str, relations: tuple[tuple[str, str], ...] = ()) -> str:
-    return json.dumps(
-        {
-            "entities": [{"name": n, "type": "person", "description": ""} for n in names],
-            "relations": [
-                {"source": s, "target": t, "label": "married", "description": ""}
-                for s, t in relations
-            ],
-        }
-    )
+    return json.dumps({
+        "entities": [{"name": n, "type": "person", "description": ""} for n in names],
+        "relations": [
+            {"source": s, "target": t, "label": "married", "description": ""} for s, t in relations
+        ],
+    })
 
 
 def test_a_relation_to_a_name_the_model_did_not_list_is_dropped_not_fatal() -> None:

@@ -1,5 +1,5 @@
-import { emptyStream, type StreamState } from '#lib/api/sse.ts';
-import type { MessageSummary } from '#lib/api/types.ts';
+import { emptyStream, type StreamState } from "#lib/api/sse.ts";
+import type { MessageSummary } from "#lib/api/types.ts";
 
 /**
  * Reading a stored conversation back onto the screen.
@@ -10,30 +10,25 @@ import type { MessageSummary } from '#lib/api/types.ts';
  */
 
 export interface Turn {
-	question: string;
-	stream: StreamState;
+  question: string;
+  stream: StreamState;
 }
 
 function answered(message: MessageSummary): StreamState {
-	return {
-		...emptyStream(),
-		messageId: message.id,
-		conversationId: message.conversation_id,
-		text: message.content,
-		// Stored with the answer, so reopening a thread shows the thinking
-		// that produced it rather than only the conclusion.
-		reasoning: message.reasoning ?? null,
-		citations: message.citations,
-		message,
-		// A failed answer is still failed when it is read back, and the half
-		// it managed to write is still shown. Storing that half was the whole
-		// point of storing it.
-		error:
-			message.state === 'failed'
-				? { code: message.error_code ?? 'generation_failed', detail: null }
-				: null,
-		done: true,
-	};
+  return {
+    ...emptyStream(),
+    messageId: message.id,
+    conversationId: message.conversation_id,
+    text: message.content,
+    reasoning: message.reasoning ?? null,
+    citations: message.citations,
+    message,
+    error:
+      message.state === "failed"
+        ? { code: message.error_code ?? "generation_failed", detail: null }
+        : null,
+    done: true,
+  };
 }
 
 /**
@@ -45,22 +40,20 @@ function answered(message: MessageSummary): StreamState {
  * transcript must not do.
  */
 export function turnsFrom(messages: MessageSummary[]): Turn[] {
-	const turns: Turn[] = [];
-	for (const message of messages) {
-		if (message.role === 'user') {
-			turns.push({ question: message.content, stream: { ...emptyStream(), done: true } });
-			continue;
-		}
-		const last = turns.at(-1);
-		// Only a turn still waiting for its answer takes this one. Two
-		// answers in a row are two turns, not one answer overwriting another.
-		if (last && last.stream.message === null && last.stream.error === null) {
-			last.stream = answered(message);
-		} else {
-			turns.push({ question: '', stream: answered(message) });
-		}
-	}
-	return turns;
+  const turns: Turn[] = [];
+  for (const message of messages) {
+    if (message.role === "user") {
+      turns.push({ question: message.content, stream: { ...emptyStream(), done: true } });
+      continue;
+    }
+    const last = turns.at(-1);
+    if (last && last.stream.message === null && last.stream.error === null) {
+      last.stream = answered(message);
+    } else {
+      turns.push({ question: "", stream: answered(message) });
+    }
+  }
+  return turns;
 }
 
 /**
@@ -78,15 +71,12 @@ export function turnsFrom(messages: MessageSummary[]): Turn[] {
  * top of every transcript in a deployment that offers a single model.
  */
 export function modelChanges(turns: Turn[]): (string | null)[] {
-	let current: string | null = null;
-	return turns.map((turn) => {
-		const model = turn.stream.message?.provider_model ?? null;
-		// An answer that failed or is still arriving records nothing yet.
-		// Silence is right: it has not been answered by a different model,
-		// it has not been answered.
-		if (model === null || model === current) return null;
-		const switched = current === null ? null : model;
-		current = model;
-		return switched;
-	});
+  let current: string | null = null;
+  return turns.map((turn) => {
+    const model = turn.stream.message?.provider_model ?? null;
+    if (model === null || model === current) return null;
+    const switched = current === null ? null : model;
+    current = model;
+    return switched;
+  });
 }

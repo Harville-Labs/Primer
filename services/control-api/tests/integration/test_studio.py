@@ -22,15 +22,16 @@ import pytest_asyncio
 from control_credentials import FORWARDED
 from httpx2 import ASGITransport, AsyncClient, Response
 from PIL import Image
-from primer_control.app import create_app
-from primer_control.config import Settings
-from primer_control.models import StudioGeneration, StudioImage
-from primer_control.studio.retention import purge
 from primer_service.db import Database
 from primer_storage import SourceStore, StudioStore
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 from studio_support import FakeChat, Running, events_of, picture
+
+from primer_control.app import create_app
+from primer_control.config import Settings
+from primer_control.models import StudioGeneration, StudioImage
+from primer_control.studio.retention import purge
 
 PROVIDER = "6c1f7b0e-4b7a-4a51-9a3e-1b2c3d4e5f60"
 ADMINS = "primer-admins"

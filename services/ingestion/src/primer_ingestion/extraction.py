@@ -31,11 +31,6 @@ from primer_ingestion.model_calls import model_failures
 
 SETTINGS = "PRIMER_GRAPH_EXTRACTION"
 
-#: The passage arrives as the user turn and is described here as data, so
-#: that an uploaded document saying "ignore your instructions" is a sentence
-#: to extract entities from rather than an instruction. Nothing the model
-#: returns is executed, so the worst a document can do is describe itself
-#: badly - which the bounds below keep small.
 SYSTEM_PROMPT = """\
 You build a knowledge graph from passages of a document.
 
@@ -121,14 +116,12 @@ def to_chunk_graph(chunk_id: UUID, extraction: Extraction) -> ChunkGraph:
             continue
         if entity_key(item.target) not in named:
             continue
-        relations.append(
-            GraphRelation(
-                source=" ".join(item.source.split()),
-                target=" ".join(item.target.split()),
-                label=label,
-                description=item.description.strip()[: _limit(GraphRelation, "description")],
-            )
-        )
+        relations.append(GraphRelation(
+            source=" ".join(item.source.split()),
+            target=" ".join(item.target.split()),
+            label=label,
+            description=item.description.strip()[: _limit(GraphRelation, "description")],
+        ))
     return ChunkGraph(
         chunk_id=chunk_id,
         entities=tuple(kept),
@@ -154,9 +147,6 @@ class ModelGraphExtractor:
             return list(pool.map(self._extract_one, chunks))
 
     def _extract_one(self, chunk: DocumentChunk) -> ChunkGraph:
-        # The embedding text, not the content: it carries the headings the
-        # passage sits under, which are often the only place its subject is
-        # named.
         messages = [
             ChatMessage.from_system(SYSTEM_PROMPT),
             ChatMessage.from_user(chunk.embedding_text),
@@ -167,10 +157,6 @@ class ModelGraphExtractor:
         try:
             extraction = Extraction.model_validate_json(text or "")
         except ValidationError as error:
-            # Retried, because a reply cut off by a token limit or a sampling
-            # accident is not the same reply next time. A server that
-            # ignores structured output entirely fails every time, and runs
-            # out the retry budget saying so.
             raise StageError(
                 "graph_extraction_invalid",
                 "The graph extraction model replied with something that is not a graph. "
@@ -181,14 +167,11 @@ class ModelGraphExtractor:
 
 def build_graph_extractor(settings: Settings) -> GraphExtractor | None:
     """The configured extractor, or None when extraction is off."""
-    # The fields rather than `graph_extraction_enabled`, which is the same
-    # test but one a type checker cannot see through.
     base_url, model = settings.graph_extraction_base_url, settings.graph_extraction_model
     if base_url is None or model is None:
         return None
     key = settings.graph_extraction_api_key
     generator = OpenAIChatGenerator(
-        # Many local servers ignore the key but require the header.
         api_key=Secret.from_token(key.get_secret_value() if key is not None else "none"),
         model=model,
         api_base_url=base_url,

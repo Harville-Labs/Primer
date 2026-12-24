@@ -57,15 +57,9 @@ class AskRequest(WireModel):
     """
 
     library_id: UUID | None = None
-    #: One of the models this deployment offers, or none for its default.
     model: str | None = Field(default=None, max_length=200)
-    #: Which provider serves that model. Model names are not unique across
-    #: providers, so a model alone can be ambiguous; without this the first
-    #: provider serving the name answers.
     provider_id: UUID | None = None
     message: Message
-    #: Whether to answer from the passages nearest the question or from
-    #: passages across the whole library. Ignored without a library.
     breadth: Breadth = "focused"
 
 
@@ -73,7 +67,6 @@ class FollowUpRequest(WireModel):
     model: str | None = Field(default=None, max_length=200)
     provider_id: UUID | None = None
     message: Message
-    #: Chosen per question, so a follow-up does not inherit the last one's.
     breadth: Breadth = "focused"
 
 
@@ -201,9 +194,6 @@ async def route_for(
 
     model = settings.resolve_model(requested_model)
     if model is not None:
-        # The deployment's own endpoint, as before. None here means nothing
-        # is configured, which the generator refuses rather than defaulting.
-        # No provider either: that endpoint is configuration, not a row.
         return model, None, None
 
     listed = await catalog(await store.chat(), preferred_model=None)
@@ -314,9 +304,6 @@ def stream_response(
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
-            # Nginx and several proxies buffer responses by default, which
-            # would hold every token until the answer finished and defeat
-            # the point of streaming.
             "X-Accel-Buffering": "no",
         },
     )

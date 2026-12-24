@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 from docling_core.types.doc import DoclingDocument
+
 from primer_ingestion.parsing import build_converter
 from primer_ingestion.pictures import MIN_READABLE_PIXELS, read_pictures
 

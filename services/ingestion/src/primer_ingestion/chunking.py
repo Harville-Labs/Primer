@@ -34,25 +34,10 @@ from primer_ingestion.errors import PermanentStageError, UnsupportedDocument
 
 logger = logging.getLogger(__name__)
 
-#: A stable namespace so a chunk's id is a function of its version,
-#: generation, and position. Re-running a stage produces the same ids, which
-#: is what lets an interrupted index build be finished rather than doubled.
 CHUNK_NAMESPACE = uuid.UUID("9c8f1c62-8e0e-5f1c-9d3a-2b4c6e8a0d11")
 
-#: The length below which a passage is a fragment rather than a short
-#: answer. Deliberately far below any prose: the fragments this exists for
-#: measure 8 to 15 characters ("52,000.00", "Homeowners"), while the
-#: shortest legitimate passage in the test corpus is 58 ("Recall at rank
-#: ten was the decisive metric for this corpus."). A threshold up near
-#: ordinary sentence length does real damage - at 200 it merged a
-#: two-section paper into a single chunk and took its section locators
-#: with it.
 DEFAULT_MIN_CHUNK_CHARS = 40
 
-#: Stands in for a token budget when there is no tokenizer to ask, which is
-#: only the structural fallback. Generous on purpose: it bounds how much
-#: joining may do, and every part of a join was already a chunk the chunker
-#: was willing to emit.
 FALLBACK_MERGE_CHARS = 2000
 
 
@@ -73,10 +58,6 @@ class DocumentContext:
     filename: str
 
 
-#: How a vision model's account of a figure opens, wherever it lands in a
-#: passage. In the text rather than in a field on the chunk, because a
-#: passage is often a figure joined to the paragraphs around it, and only
-#: the words themselves can say which part the document wrote.
 DESCRIBED_FIGURE = "[Figure, as described by {model}]"
 
 
@@ -141,11 +122,6 @@ def build_chunker(settings: Settings) -> BaseChunker:
             settings.chunk_tokenizer, max_tokens=settings.max_chunk_tokens
         )
     except Exception as error:
-        # Raised while the worker is starting, before it claims a job, so
-        # this is a crash loop with a legible reason rather than documents
-        # failing one at a time. Falling back here would be worse: it would
-        # answer a misconfiguration by quietly doing the thing the operator
-        # configured this setting to avoid.
         raise RuntimeError(
             f"The chunk tokenizer {settings.chunk_tokenizer!r} could not be loaded. "
             "It must name a Hugging Face repository this worker can reach - normally "
@@ -249,9 +225,6 @@ def _joined(run: list[Passage]) -> Passage:
         return run[0]
     return Passage(
         content="\n".join(passage.content for passage in run),
-        # The headings survive here, which is where they matter: they are
-        # what says the number is a wage rather than a withholding, and
-        # they are in a different passage from the number itself.
         embedding_text="\n".join(passage.embedding_text for passage in run),
         locator=run[0].locator,
     )
@@ -280,20 +253,12 @@ def _merge_fragments(
     already long enough are left exactly as they were.
     """
     runs: list[list[Passage]] = []
-    # Summed rather than measured on the joined text: tokenizing each
-    # passage once is linear, and re-tokenizing a growing string on every
-    # join is not. The sum can only overstate the total - merging text
-    # never costs more tokens than its parts - so the budget holds.
     used = 0
     for passage in passages:
         cost = size(passage.embedding_text)
         previous = runs[-1][-1] if runs else None
         joins = (
             previous is not None
-            # Never across a page. A page is a real boundary in the source,
-            # and a passage carries only one page number, so joining two
-            # would cite a reader to a page that holds half of what they
-            # were shown. Slides are the sharp case: one page each.
             and previous.locator.page == passage.locator.page
             and (len(previous.content) < min_chars or len(passage.content) < min_chars)
         )
@@ -325,10 +290,6 @@ def to_chunks(
     chunked = _merge_fragments(
         _from_chunker(document, chunker), size=size, budget=budget, min_chars=min_chars
     )
-    # The fallback is not joined. It runs only for a document that is
-    # nothing but headings, where there is no heading-from-value split to
-    # repair - every item is a heading - and joining them would turn an
-    # outline into one paragraph.
     passages = chunked or list(_from_text_items(document))
 
     chunks: list[DocumentChunk] = []
@@ -338,26 +299,21 @@ def to_chunks(
                 "too_many_chunks",
                 f"The document produced more than {max_chunks} chunks.",
             )
-        chunks.append(
-            DocumentChunk(
-                chunk_id=chunk_id_for(context, ordinal),
-                ordinal=ordinal,
-                library_id=context.library_id,
-                document_id=context.document_id,
-                document_version_id=context.document_version_id,
-                owner_user_id=context.owner_user_id,
-                generation_id=context.generation_id,
-                content=passage.content,
-                embedding_text=passage.embedding_text,
-                locator=passage.locator,
-                filename=context.filename,
-            )
-        )
+        chunks.append(DocumentChunk(
+            chunk_id=chunk_id_for(context, ordinal),
+            ordinal=ordinal,
+            library_id=context.library_id,
+            document_id=context.document_id,
+            document_version_id=context.document_version_id,
+            owner_user_id=context.owner_user_id,
+            generation_id=context.generation_id,
+            content=passage.content,
+            embedding_text=passage.embedding_text,
+            locator=passage.locator,
+            filename=context.filename,
+        ))
 
     if not chunks:
-        # The two cases need different codes because they need different
-        # answers from the user: enable OCR, or supply a document that has
-        # text in it at all.
         if ocr_attempted:
             raise UnsupportedDocument(
                 "no_text_found",

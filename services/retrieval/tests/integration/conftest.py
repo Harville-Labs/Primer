@@ -17,12 +17,13 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from haystack import Document
+from testcontainers.community.neo4j import Neo4jContainer
+from testcontainers.community.qdrant import QdrantContainer
+
 from primer_retrieval.app import create_app
 from primer_retrieval.config import Settings
 from primer_retrieval.graph import GraphStore, build_graph_store
 from primer_retrieval.stores import RetryingQdrantDocumentStore, build_document_store
-from testcontainers.community.neo4j import Neo4jContainer
-from testcontainers.community.qdrant import QdrantContainer
 
 QDRANT_IMAGE = "qdrant/qdrant:v1.19.0"
 NEO4J_IMAGE = "neo4j:5.26-community"
@@ -142,8 +143,6 @@ def unreadable(
         worker_token=SERVICE_TOKEN,
     )
     store = build_document_store(settings)
-    # Swapped after construction so the store is built exactly the way
-    # Retrieval builds it; only the two reads under suspicion change.
     store.__class__ = UnreadableStore
     app = create_app(
         settings,

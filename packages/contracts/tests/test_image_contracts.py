@@ -6,24 +6,23 @@ import base64
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
+
 from primer_contracts.images import ComfyTemplate, ImageCapabilities, ImageRequest
 from primer_contracts.providers import ProviderCreate
-from pydantic import ValidationError
 
 IMAGE = base64.b64encode(b"png").decode()
 
 
 def request(**fields: object) -> ImageRequest:
-    return ImageRequest.model_validate(
-        {
-            "provider_id": uuid4(),
-            "model": "flux",
-            "operation": "generate",
-            "prompt": "A heron",
-            "size": "1024x1024",
-            **fields,
-        }
-    )
+    return ImageRequest.model_validate({
+        "provider_id": uuid4(),
+        "model": "flux",
+        "operation": "generate",
+        "prompt": "A heron",
+        "size": "1024x1024",
+        **fields,
+    })
 
 
 def test_a_generation_from_a_prompt_alone_is_accepted() -> None:
@@ -108,11 +107,9 @@ class TestComfyTemplates:
 
     def test_templates_are_refused_for_the_openai_api(self) -> None:
         with pytest.raises(ValidationError, match="templates are for ComfyUI"):
-            ImageCapabilities.model_validate(
-                {
-                    "models": ["sdxl"],
-                    "operations": ["generate"],
-                    "sizes": ["1024x1024"],
-                    "templates": [comfy_template()],
-                }
-            )
+            ImageCapabilities.model_validate({
+                "models": ["sdxl"],
+                "operations": ["generate"],
+                "sizes": ["1024x1024"],
+                "templates": [comfy_template()],
+            })

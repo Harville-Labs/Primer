@@ -27,19 +27,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-#: The constant from the paper that introduced reciprocal rank fusion
-#: (Cormack, Clarke and Büttcher, 2009), and the one most systems still use.
-#: It damps the difference between first and second place, so one ranking's
-#: top hit cannot outvote everything the other ranking agrees on.
 RRF_K = 60
 
-#: The longest entity name a question is searched for. Names are matched
-#: as runs of whole words, and past six words a run is a clause, not a name.
 MAX_NAME_WORDS = 6
 
-#: Stripped from either end of a word before matching, so "Curie?" and
-#: "(Curie" find Curie. Not every punctuation mark: "C++" and "C#" are names
-#: whose last character is the point.
 _SENTENCE_PUNCTUATION = ".,;:!?\"'()[]{}\u201c\u201d\u2018\u2019"
 
 

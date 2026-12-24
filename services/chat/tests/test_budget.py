@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from primer_contracts.chat import MessageRole
+
 from primer_chat.budget import (
     estimate_tokens,
     history_that_fits,
@@ -10,7 +12,6 @@ from primer_chat.budget import (
     truncate_to_tokens,
 )
 from primer_chat.rag import GroundedContext, HistoryTurn
-from primer_contracts.chat import MessageRole
 
 
 def user(content: str) -> HistoryTurn:

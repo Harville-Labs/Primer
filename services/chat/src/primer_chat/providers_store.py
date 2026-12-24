@@ -37,18 +37,10 @@ from primer_chat.config import Settings
 from primer_chat.models import Provider
 from primer_chat.secrets import SecretBox, UndecryptableSecret
 
-#: Namespace for the deployment provider's id. Derived rather than random so
-#: it is the same across replicas and restarts: a conversation records which
-#: provider answered it, and an id that changed when a pod restarted would
-#: make yesterday's answers look like they came from something else.
 DEPLOYMENT_NAMESPACE = uuid.UUID("3f1b0c7a-2d54-4f8e-9a61-0c5b7e2d9a44")
 
-#: What the chart's own provider is called when nobody has named it. It is
-#: shown to users beside a model, so it says where the model runs rather than
-#: how it was configured.
 DEPLOYMENT_PROVIDER_NAME = "This deployment"
 
-#: The chart's image endpoint, when it is a server of its own.
 DEPLOYMENT_IMAGES_NAME = "This deployment's images"
 
 
@@ -70,9 +62,6 @@ class ResolvedProvider:
     supports_prompt_logprobs: bool = False
     serves_chat: bool = True
     images: ImageCapabilities | None = None
-    #: Set when a stored key exists but could not be decrypted. The provider
-    #: is still listed - hiding it would look like it had been deleted - but
-    #: it will not authenticate, and this is what says so.
     key_error: str | None = None
 
     @property
@@ -126,8 +115,6 @@ def deployment_image_provider(settings: Settings) -> ResolvedProvider | None:
         return None
     key = settings.images_api_key
     return ResolvedProvider(
-        # Prefixed, so a URL that is later moved from one setting to the
-        # other does not become a different provider with the same id.
         id=uuid.uuid5(DEPLOYMENT_NAMESPACE, f"images:{url}"),
         name=DEPLOYMENT_IMAGES_NAME,
         base_url=url,

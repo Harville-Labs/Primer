@@ -48,9 +48,6 @@ class HaystackToolInvoker:
         self._toolsets = {
             server.name: MCPToolset(
                 server_info=_server_info(server),
-                # The allowlist is passed to the toolset as well as checked
-                # by the policy. Two places, deliberately: this one stops a
-                # tool being connected at all, the other stops it being run.
                 tool_names=list(server.allowed_tools),
             )
             for server in configuration.servers
@@ -66,9 +63,6 @@ class HaystackToolInvoker:
         try:
             toolset.warm_up()
         except MCPError:
-            # Unreachable, or reachable but missing a tool the allowlist
-            # names: either way the operator's configuration is not what is
-            # running, and the turn goes on without it.
             logger.warning("tool server %s is unreachable; its tools are not offered", name)
             return None
         return toolset
@@ -85,9 +79,6 @@ class HaystackToolInvoker:
     def invoke(self, tool_name: str, arguments: dict[str, Any]) -> str:
         server = self._configuration.server_for(tool_name)
         if server is None:
-            # Unreachable through the policy, which refuses unknown tools
-            # first. Raised rather than defaulted so a future caller that
-            # skipped the policy fails loudly instead of executing.
             raise LookupError(f"no configured server exposes {tool_name}")
 
         toolset = self._connected(server.name)

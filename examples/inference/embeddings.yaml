@@ -1,16 +1,4 @@
 ---
-# The embedding server the chart runs as `inference.embeddings.bundled`,
-# standing alone: llama.cpp's llama-server with the official GGUF of
-# Qwen3-Embedding-0.6B. The image is published for amd64 and arm64.
-#
-# The flags mirror deploy/helm/primer/templates/models.yaml, whose comment
-# says what each one prevents. Keep the two together: a server that pools
-# or tokenizes differently from the one a library was indexed with returns
-# vectors that fail nothing and retrieve worse, and Retrieval refuses it
-# once it notices (docs/operations/configuration.md, "Changing the model").
-#
-# A StatefulSet so a rollout stops the old pod before starting the new one:
-# the model cache is ReadWriteOnce.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -37,9 +25,6 @@ spec:
           type: RuntimeDefault
       containers:
         - name: llama-server
-          # `server-cuda-b11804` (CUDA 12) or `server-cuda13-b11804`
-          # (CUDA 13, which a GB10 needs) for an NVIDIA GPU, with a
-          # `nvidia.com/gpu: 1` limit below.
           image: ghcr.io/ggml-org/llama.cpp:server-b11804
           securityContext:
             allowPrivilegeEscalation: false
@@ -53,11 +38,8 @@ spec:
             - "8080"
             - -hf
             - Qwen/Qwen3-Embedding-0.6B-GGUF:Q8_0
-            # The name Primer's `inference.embeddings.model` uses.
             - --alias
             - Qwen/Qwen3-Embedding-0.6B
-            # Each of the four slots holds 2048 tokens, the input limit
-            # `inference.embeddings.capabilities.maxInputTokens` declares.
             - --kv-unified-per-slot
             - "2048"
             - --parallel
@@ -67,8 +49,6 @@ spec:
             - --ubatch-size
             - "2048"
             - --embedding
-            # Qwen3 embeds from the last token. Mean pooling returns
-            # plausible vectors that retrieve badly.
             - --pooling
             - last
           env:
@@ -79,16 +59,15 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          # The first start downloads 640 MB.
           startupProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: {path: /health, port: http}
             periodSeconds: 10
             failureThreshold: 60
           readinessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: {path: /health, port: http}
             periodSeconds: 15
           livenessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: {path: /health, port: http}
             periodSeconds: 30
           resources:
             requests:
@@ -110,7 +89,6 @@ spec:
         name: model-cache
       spec:
         accessModes: ["ReadWriteOnce"]
-        # storageClassName: your-storage-class
         resources:
           requests:
             storage: 4Gi

@@ -42,15 +42,10 @@ from primer_retrieval.errors import (
 )
 from primer_retrieval.pipelines import DocumentEmbedder
 
-#: Ordinary prose, so no model treats it as an edge case. Changing it
-#: invalidates every recorded fingerprint, so it never changes.
 PROBE = "Primer checks that the embedding model still writes the vectors this index was built from."
 
-#: The collection metadata key. Qdrant merges metadata, so this leaves
-#: anything else recorded there alone.
 METADATA_KEY = "primer_embedding_fingerprint"
 
-#: See the module docstring for where this number comes from.
 SAME_EMBEDDER = 0.98
 
 
@@ -76,9 +71,6 @@ class EmbeddingFingerprint:
         self._verified = False
 
     def __call__(self, consequence: str) -> None:
-        # Two requests arriving before the first check finishes both run
-        # it. That is harmless: at worst both record the same vector, and a
-        # lock would hold every request behind one slow embedder call.
         if self._verified:
             return
         with embedding_endpoint(consequence):
@@ -86,17 +78,12 @@ class EmbeddingFingerprint:
         with vector_store(consequence, self._settings.vector_dimensions):
             recorded = self._store.collection_metadata().get(METADATA_KEY)
             if recorded is None:
-                # A collection from before this check, or a new one. Either
-                # way the embedder in use now is the best evidence there is
-                # of what built it.
-                self._store.record_collection_metadata(
-                    {
-                        METADATA_KEY: {
-                            "model": self._settings.embedding_model,
-                            "vector": [round(value, 6) for value in probe],
-                        }
+                self._store.record_collection_metadata({
+                    METADATA_KEY: {
+                        "model": self._settings.embedding_model,
+                        "vector": [round(value, 6) for value in probe],
                     }
-                )
+                })
         if recorded is not None:
             if len(recorded["vector"]) != len(probe):
                 raise wrong_dimensions(str(len(recorded["vector"])), str(len(probe)), consequence)

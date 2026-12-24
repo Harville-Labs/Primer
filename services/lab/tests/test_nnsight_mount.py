@@ -14,9 +14,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-#: Run in a fresh interpreter: the mount is permanent and process-wide, and
-#: this test process has long since imported anyio's backend, which would
-#: hide the failure.
 SCRIPT = """
 import sys
 from pathlib import Path

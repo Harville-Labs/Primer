@@ -17,8 +17,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-#: Tools whose whole purpose is running code somebody wrote. These are the
-#: ones a sandbox declaration is mandatory for.
 EXECUTION_TOOL_PREFIXES = ("shell", "exec", "code", "python", "bash", "sandbox")
 
 
@@ -62,16 +60,9 @@ class ToolServer(BaseModel):
 
     name: str = Field(min_length=1, max_length=64)
     url: str = Field(min_length=1)
-    #: How the server speaks MCP over HTTP. Streamable HTTP is the current
-    #: transport and the default; SSE is the older one, still what some
-    #: servers offer.
     transport: Literal["streamable-http", "sse"] = "streamable-http"
-    #: An allowlist, never a denylist. A server that gains a tool in a later
-    #: release must not gain the right to run it here by default.
     allowed_tools: tuple[str, ...] = ()
-    #: Empty means every authenticated user. A named group restricts it.
     required_groups: tuple[str, ...] = ()
-    #: Required for execution tools, ignored otherwise.
     sandbox: SandboxDeclaration | None = None
 
     @model_validator(mode="after")
@@ -102,11 +93,8 @@ class ToolConfiguration(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    #: Deny by default. Tool use is off for the deployment until switched on.
     enabled: bool = False
     servers: tuple[ToolServer, ...] = ()
-    #: How long an approval is good for. Short, because an approval is
-    #: consent to one action at one moment, not a standing permission.
     approval_ttl_seconds: int = Field(default=300, gt=0)
 
     def server_for(self, tool_name: str) -> ToolServer | None:

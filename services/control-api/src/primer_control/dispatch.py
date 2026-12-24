@@ -41,15 +41,11 @@ from primer_control.repositories.ingestion_jobs import IngestionJobRepository
 
 logger = logging.getLogger(__name__)
 
-#: What the document's owner reads while the job waits. It says the problem
-#: is not their file and that they need not do anything.
 UNREACHABLE_DETAIL = (
     "Waiting: the ingestion workers can't be reached. "
     "Primer will send this again automatically once they can."
 )
 
-#: Jobs re-sent per transaction, so a backlog from a long outage does not
-#: hold every row's lock while each one is published.
 BATCH = 100
 
 
@@ -94,9 +90,6 @@ class JobDispatcher:
                     unchanged_for=self._resend_after, limit=BATCH
                 )
                 for job_id, stage in waiting:
-                    # Published while the row is locked, so another replica
-                    # cannot pick the same job until this one has recorded
-                    # whether it went.
                     if not await self._send(stage, job_id):
                         await repository.mark_undispatched(job_id, UNREACHABLE_DETAIL)
                         return resent
@@ -113,9 +106,6 @@ class JobDispatcher:
                 if resent:
                     logger.info("re-sent %d ingestion jobs that had not reached a worker", resent)
             except Exception:
-                # A sweep that dies on one bad pass - the database restarting,
-                # say - would silently stop recovering anything until Control
-                # restarted. Log it and try again next interval.
                 logger.exception("re-sending undispatched ingestion jobs failed")
             await asyncio.sleep(interval.total_seconds())
 

@@ -8,9 +8,10 @@ other removes one optional feature.
 from __future__ import annotations
 
 import pytest
+from provider_stub import StubProvider
+
 from primer_chat.provider_diagnostics import ProviderDiagnostics
 from primer_chat.providers import ProviderProfile, ProviderTarget
-from provider_stub import StubProvider
 
 
 def target(

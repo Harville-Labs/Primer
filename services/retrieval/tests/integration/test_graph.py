@@ -21,8 +21,9 @@ import pytest
 from fastapi.testclient import TestClient
 from primer_contracts.graph import ChunkGraph, GraphEntity, GraphRelation
 from primer_contracts.identity import Principal
-from primer_retrieval.graph import GraphStore
 from testcontainers.community.neo4j import Neo4jContainer
+
+from primer_retrieval.graph import GraphStore
 
 TOKEN_HEADER = {"X-Primer-Service-Token": "retrieval-service-token"}
 
@@ -206,7 +207,6 @@ def test_coverage_counts_one_library_within_the_named_generations(graph: GraphSt
         active,
         [chunk_graph(("A", "B"), relate("A", "B")), chunk_graph(("B", "C"), relate("B", "C"))],
     )
-    # A chunk that named nothing still marks its version as extracted.
     graph.write(library, empty, active, [chunk_graph(())])
     graph.write(library, other, pending, [chunk_graph(("D",)), chunk_graph(("A", "E"))])
     graph.write(uuid.uuid4(), other, active, [chunk_graph(("F", "G"), relate("F", "G"))])

@@ -47,9 +47,6 @@ class ToolDecision:
 
     allowed: bool
     reason: DenialReason | None = None
-    #: True when the user must approve before this runs. Every tool that
-    #: passes the gates still needs approval: passing means "may be asked
-    #: for", not "may run".
     requires_approval: bool = True
     server: str | None = None
 
@@ -68,9 +65,6 @@ class ToolPolicy:
 
         server = self._configuration.server_for(tool_name)
         if server is None:
-            # Not on any allowlist. An unknown tool is refused rather than
-            # investigated: a server that gains a tool in a later release
-            # must not gain the right to run it here.
             return ToolDecision(allowed=False, reason=DenialReason.TOOL_NOT_ALLOWED)
 
         if server.required_groups and not set(server.required_groups) & set(principal.groups):
@@ -79,8 +73,6 @@ class ToolPolicy:
             )
 
         if not self._model_supports_tools:
-            # The model cannot emit a tool call, so offering it would produce
-            # a feature that silently never fires.
             return ToolDecision(
                 allowed=False, reason=DenialReason.MODEL_INCOMPATIBLE, server=server.name
             )
@@ -88,9 +80,6 @@ class ToolPolicy:
         if is_execution_tool(tool_name) and (
             server.sandbox is None or not server.sandbox.is_complete
         ):
-            # Belt and braces: configuration loading refuses this too. The
-            # check is repeated because it is the one whose absence would be
-            # a stranger running code on somebody's infrastructure.
             return ToolDecision(
                 allowed=False, reason=DenialReason.SANDBOX_UNDECLARED, server=server.name
             )

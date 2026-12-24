@@ -27,10 +27,6 @@ from primer_retrieval.graph import build_graph_store
 
 logger = logging.getLogger(__name__)
 
-#: How long to wait for Neo4j to answer. A Neo4j installed in the same
-#: release starts alongside this step, not before it - Helm cannot order a
-#: hook after a StatefulSet becoming ready - and on slow storage it takes
-#: minutes rather than seconds to open its store.
 READY_DEADLINE_SECONDS = 300.0
 RETRY_INTERVAL_SECONDS = 2.0
 
@@ -40,8 +36,6 @@ def apply(settings: Settings, deadline_seconds: float = READY_DEADLINE_SECONDS) 
     try:
         until_reachable(store.apply_schema, deadline_seconds, time.sleep, time.monotonic)
     except AuthError as error:
-        # Neo4j keeps the password it first started with, so a Secret changed
-        # afterwards lands here rather than at Neo4j.
         raise SystemExit(
             f"Neo4j at {settings.graph_url} refused PRIMER_GRAPH_USERNAME and "
             "PRIMER_GRAPH_PASSWORD. If the password was changed after Neo4j first "

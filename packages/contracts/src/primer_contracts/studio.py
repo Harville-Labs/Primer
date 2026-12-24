@@ -23,17 +23,10 @@ from primer_contracts.images import (
     ImageStreamEvent,
 )
 
-#: An image a person uploaded to edit, or one a provider made.
 StudioOrigin = Literal["upload", "generated"]
 
-#: Everything Control stores is re-encoded to this, whatever came in.
 STUDIO_MEDIA_TYPE = "image/png"
 
-#: The PNG text keywords a Studio image added to a library carries its
-#: recipe under. Control writes them and ingestion reads them, so the image
-#: is its own record of how it was made: the document needs nothing beside
-#: its bytes to be indexed, and a download keeps the recipe. Both are
-#: keywords the PNG specification registers, so other tools show them too.
 PNG_PROMPT_KEYWORD = "Description"
 PNG_MODEL_KEYWORD = "Source"
 
@@ -63,10 +56,7 @@ class StudioImage(WireModel):
     height: int = Field(ge=1)
     byte_size: int = Field(ge=0)
     created_at: datetime
-    #: The image an edit was made from. Null for an upload, a generation from
-    #: a prompt, or an edit whose source has since been deleted.
     parent_id: UUID | None = None
-    #: Null for an upload, which has no recipe.
     provenance: StudioProvenance | None = None
 
 
@@ -79,8 +69,6 @@ class StudioGeneration(ImageParameters):
     """
 
     source_id: UUID | None = None
-    #: White where the image may change. Sent rather than stored: a mask is
-    #: a working tool for one request, not an image anyone wants in a gallery.
     mask: Base64Bytes | None = None
 
     @model_validator(mode="after")

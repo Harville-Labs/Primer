@@ -28,10 +28,6 @@ def test_the_largest_communities_are_the_ones_kept() -> None:
 
 def test_a_community_offers_the_passages_that_name_most_of_it() -> None:
     """The passage naming three of a topic's entities is more about it than one naming one."""
-    # Named so that id order is the reverse of centrality, which is the
-    # order a tie-break mistaken for the ranking would produce. The second
-    # topic is there because modularity needs something to separate from:
-    # one dense cluster on its own scores no better split apart than whole.
     chemistry = ["polonium", "radium", "uranium", "thorium"]
     mentions = [("c-broad", entity) for entity in chemistry]
     mentions += [("b-middle", entity) for entity in chemistry[:3]]

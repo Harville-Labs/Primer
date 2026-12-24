@@ -12,8 +12,6 @@ import logging
 import os
 import sys
 
-# Before anything imports transformers or the hub client: the builder reads
-# only files Lab already fetched and checked, and must never fetch its own.
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
@@ -31,8 +29,6 @@ def main() -> int:
 
     from primer_graphs.build import build
 
-    # Everything circuit-tracer raises ends here, so it is reported as the
-    # build failing rather than as a traceback Lab would have to parse.
     try:
         graph = build(request)
     except Exception as error:  # noqa: BLE001

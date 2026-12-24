@@ -6,13 +6,14 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
+
 from primer_contracts.chat import ChatRequest, Citation
 from primer_contracts.documents import DocumentSummary, IngestionStatus
 from primer_contracts.errors import ErrorCode, ProblemDetail
 from primer_contracts.identity import Principal
 from primer_contracts.libraries import LibrarySummary
 from primer_contracts.retrieval import RetrievalRequest, RetrievedChunk, SourceLocator
-from pydantic import ValidationError
 
 
 def make_principal() -> Principal:
@@ -53,8 +54,6 @@ def test_retrieval_query_must_not_be_blank() -> None:
 
 
 def test_models_reject_unknown_fields() -> None:
-    # ty flags both of the next two calls, which is the contract working: these
-    # tests assert the same strictness holds at runtime, not only statically.
     with pytest.raises(ValidationError):
         Principal(subject="oidc-user", user_id=uuid4(), groups=(), is_admin=True)  # ty: ignore[unknown-argument]
 

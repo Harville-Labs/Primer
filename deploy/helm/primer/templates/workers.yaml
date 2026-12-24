@@ -31,29 +31,9 @@ metadata:
     app.kubernetes.io/component: worker-{{ $name }}
 spec:
   {{- if not $worker.queueScaling.enabled }}
-  # Left out under KEDA, which owns the count: stating it here would reset
-  # the worker to this number on every upgrade.
   replicas: {{ $worker.replicas }}
   {{- end }}
   {{- if and (eq $name "parse") $worker.modelCache.enabled (eq (include "primer.modelCacheAccessMode" $) "ReadWriteOnce") }}
-  # A ReadWriteOnce model cache cannot be attached twice, so a RollingUpdate
-  # surge pod cannot mount it while the pod it is replacing still holds it -
-  # the storage provisioner refuses the second attachment and the rollout
-  # hangs until the old pod is gone, which a RollingUpdate will not do
-  # first. Recreate accepts the gap in availability that a cache which can
-  # only be held by one pod already implies.
-  #
-  # ReadWriteMany does not have the problem and is not given this: a shared
-  # cache is what makes a rolling update, and more than one replica, work
-  # at all.
-  #
-  # rollingUpdate explicitly nulled, not omitted: the API server had already
-  # defaulted it onto the live object from every prior release's implicit
-  # RollingUpdate, and helm-controller applies through server-side apply -
-  # a manifest that is merely silent about the field leaves that stale value
-  # in place, and Recreate with a non-empty rollingUpdate is rejected
-  # outright ("may not be specified when strategy type is 'Recreate'"). Null
-  # is what tells SSA to clear a field an earlier apply owned.
   strategy:
     type: Recreate
     rollingUpdate: null
@@ -85,17 +65,8 @@ spec:
             - worker
             - --loglevel
             - info
-            # Stated, never inferred. Celery sizes its prefork pool from the
-            # node's CPU count when this is absent, so a worker landing on a
-            # large node forks a dozen children against a limit set for a
-            # couple - and is killed on startup, before doing any work, for
-            # a reason that has nothing to do with the work.
             - --concurrency
             - {{ required (printf "workers.%s.concurrency is required" $name) $worker.concurrency | quote }}
-            # Threads for work that waits on the network, processes for work
-            # that holds the CPU. A prefork child per in-flight embedding
-            # call is a whole Python interpreter, with its own copy of every
-            # client, spent on waiting for a socket.
             - --pool
             - {{ required (printf "workers.%s.pool is required" $name) $worker.pool | quote }}
             - -Q
@@ -147,13 +118,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # Docling downloads its layout models on first use. Without this, every
-  # pod restart re-downloads half a gigabyte from a third-party host.
-  #
-  # Every parse replica mounts this one claim, so the access mode is what
-  # decides whether the component can be scaled at all: ReadWriteOnce binds
-  # the volume to a single node, and a second replica scheduled anywhere
-  # else stays Pending with no attachment it is allowed to make.
   accessModes: [{{ include "primer.modelCacheAccessMode" . | quote }}]
   resources:
     requests:

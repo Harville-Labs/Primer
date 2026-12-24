@@ -8,9 +8,10 @@ then fails the moment a user tries it.
 from __future__ import annotations
 
 import pytest
+from pydantic import SecretStr, ValidationError
+
 from primer_chat.provider_diagnostics import DeploymentCapabilities, ProviderDiagnostics
 from primer_chat.providers import ProviderProfile, ProviderTarget
-from pydantic import SecretStr, ValidationError
 
 
 def target(

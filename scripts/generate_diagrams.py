@@ -53,36 +53,26 @@ def system_architecture() -> Canvas:
     canvas.arrow(browser.port("bottom"), proxy.port("top"))
     canvas.arrow(proxy.port("bottom"), web.port("top"), label="signed in")
 
-    # The web app is the only caller of Control, Chat, and Lab, and forwards
-    # the proxy's identity headers to each. One trunk up the gap between the
-    # two groups, rather than three lines crossing the cluster's edge.
     trunk = 335
-    canvas.route(
-        [
-            (web.x + web.w, web.cy),
-            (trunk, web.cy),
-            (trunk, control.y + 20),
-            (control.x, control.y + 20),
-        ]
-    )
+    canvas.route([
+        (web.x + web.w, web.cy),
+        (trunk, web.cy),
+        (trunk, control.y + 20),
+        (control.x, control.y + 20),
+    ])
     canvas.route([(trunk, control.y + 20), (trunk, lab.cy), (lab.x, lab.cy)])
-    # Labelled along the top, where the chip has room; on the trunk itself
-    # it would sit across both groups' edges.
     canvas.route(
         [(trunk, lab.cy), (trunk, 66), (chat.cx, 66), (chat.cx, chat.y)],
         label="identity headers",
         label_at=2,
     )
 
-    # Chat asks Control who may read a library before it searches one.
-    canvas.route(
-        [
-            (chat.x, chat.y + 70),
-            (725, chat.y + 70),
-            (725, control.y + 16),
-            (control.x + control.w, control.y + 16),
-        ]
-    )
+    canvas.route([
+        (chat.x, chat.y + 70),
+        (725, chat.y + 70),
+        (725, control.y + 16),
+        (control.x + control.w, control.y + 16),
+    ])
     canvas.arrow(chat.port("right"), models.port("left"))
     canvas.route(
         [
@@ -104,19 +94,13 @@ def system_architecture() -> Canvas:
     canvas.arrow(workers.port("bottom"), extraction.port("top"), dashed=True)
     canvas.arrow(retrieval.port("bottom"), vectors.port("top"), label="scoped filter")
     canvas.arrow(retrieval.port("right"), embeddings.port("left"), dashed=True)
-    # Below the embeddings arrow and right of the vector store, so neither
-    # line crosses a box.
-    canvas.route(
-        [
-            (retrieval.x + retrieval.w, retrieval.y + 76),
-            (1065, retrieval.y + 76),
-            (1065, graph.cy),
-            (graph.x, graph.cy),
-        ]
-    )
+    canvas.route([
+        (retrieval.x + retrieval.w, retrieval.y + 76),
+        (1065, retrieval.y + 76),
+        (1065, graph.cy),
+        (graph.x, graph.cy),
+    ])
 
-    # Control writes uploads; workers read them back. Routed around the
-    # Control box rather than through it.
     canvas.route(
         [
             (control.x + 200, control.y + control.h),
@@ -139,9 +123,6 @@ def system_architecture() -> Canvas:
         label_at=2,
     )
 
-    # Job transitions return to Control down a gutter inside the cluster's
-    # edge, rather than crossing back through the column they came from. It
-    # meets Control below the web app's trunk so the two never cross.
     canvas.route(
         [
             (workers.x, workers.cy + 16),
@@ -177,18 +158,16 @@ def ingestion_pipeline() -> Canvas:
         ("ready", "searchable"),
     ]
     boxes = [
-        canvas.box(
-            Box(
-                46 + index * (width + gap),
-                row,
-                width,
-                height,
-                name,
-                note,
-                "terminal" if name == "ready" else "state",
-                mono=True,
-            )
-        )
+        canvas.box(Box(
+            46 + index * (width + gap),
+            row,
+            width,
+            height,
+            name,
+            note,
+            "terminal" if name == "ready" else "state",
+            mono=True,
+        ))
         for index, (name, note) in enumerate(names)
     ]
 
@@ -228,14 +207,12 @@ def ingestion_pipeline() -> Canvas:
         label="budget spent",
         label_at=2,
     )
-    canvas.route(
-        [
-            (boxes[1].cx + 34, boxes[1].y + height),
-            (boxes[1].cx + 34, 386),
-            (unsupported.cx, 390),
-            (unsupported.cx, unsupported.y),
-        ]
-    )
+    canvas.route([
+        (boxes[1].cx + 34, boxes[1].y + height),
+        (boxes[1].cx + 34, 386),
+        (unsupported.cx, 390),
+        (unsupported.cx, unsupported.y),
+    ])
     canvas.route(
         [
             (boxes[3].cx, boxes[3].y + height),
@@ -246,8 +223,6 @@ def ingestion_pipeline() -> Canvas:
         dashed=True,
     )
 
-    # A retryable failure releases the lease and returns the job to its
-    # stage's entry state. Routed below the row, clear of the stage brackets.
     canvas.route(
         [
             (boxes[1].x + 24, boxes[1].y + height),

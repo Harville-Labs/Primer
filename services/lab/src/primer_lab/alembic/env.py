@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from primer_lab.tables import LAB_SCHEMA, Base
 from primer_service.migrations import run_migrations
+
+from primer_lab.tables import LAB_SCHEMA, Base
 
 run_migrations(LAB_SCHEMA, Base.metadata)

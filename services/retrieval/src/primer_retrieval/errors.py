@@ -20,9 +20,6 @@ from primer_service.errors import ProblemError
 
 logger = logging.getLogger(__name__)
 
-#: What the Neo4j driver raises when the graph is down, busy or gone, as
-#: opposed to when Primer sent it something wrong. Shared by the write path,
-#: which fails over it, and search, which carries on without the graph.
 GRAPH_OUTAGES = (ServiceUnavailable, SessionExpired, TransientError)
 
 
@@ -72,10 +69,6 @@ def embedding_endpoint(consequence: str) -> Generator[None]:
     try:
         yield
     except UnembeddedChunks as error:
-        # Reached, and answered, and still did not embed everything - so
-        # saying it could not be reached would send whoever reads this to
-        # check a service that is up. 503 all the same: it is transient and
-        # the caller should retry rather than record a partial index.
         logger.warning(
             "the embedding endpoint returned %d of %d chunks without a vector",
             error.missing,
@@ -93,11 +86,6 @@ def embedding_endpoint(consequence: str) -> Generator[None]:
         ) from error
 
 
-#: What Qdrant says when a vector's width does not match its collection's,
-#: in the two places it says it. The integration refuses to open a
-#: collection created at another width, naming only the stored one; Qdrant
-#: itself refuses a point of the wrong width, naming both. The stored width
-#: is the one an operator cannot otherwise see.
 COLLECTION_WIDTH = re.compile(r"configured with a vector size '(\d+)'")
 POINT_WIDTH = re.compile(r"expected dim: (\d+), got (\d+)")
 

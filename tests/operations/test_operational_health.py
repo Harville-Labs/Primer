@@ -26,7 +26,6 @@ from primer_retrieval.config import Settings as RetrievalSettings
 from primer_service.db import Database
 
 SECRET_URL = "postgresql://primer:hunter2@db.internal:5432/primer"  # noqa: S105 - a sentinel
-#: Any non-empty value; the credential check itself is tested elsewhere.
 TEST_TOKEN = "health-test"  # noqa: S105 - a fixture value
 
 
@@ -76,20 +75,18 @@ def control(database: Database, sources: Path | None = None) -> TestClient:
 
 
 def retrieval(store: Any) -> TestClient:
-    return TestClient(
-        retrieval_app(
-            RetrievalSettings(
-                qdrant_url=SECRET_URL,
-                internal_api_token=TEST_TOKEN,
-                graph_url="bolt://127.0.0.1:1",
-                graph_password=TEST_TOKEN,
-            ),
-            store=store,
-            document_embedder=Unused(),  # ty: ignore[invalid-argument-type]
-            text_embedder=Unused(),  # ty: ignore[invalid-argument-type]
-            retriever=Unused(),
-        )
-    )
+    return TestClient(retrieval_app(
+        RetrievalSettings(
+            qdrant_url=SECRET_URL,
+            internal_api_token=TEST_TOKEN,
+            graph_url="bolt://127.0.0.1:1",
+            graph_password=TEST_TOKEN,
+        ),
+        store=store,
+        document_embedder=Unused(),  # ty: ignore[invalid-argument-type]
+        text_embedder=Unused(),  # ty: ignore[invalid-argument-type]
+        retriever=Unused(),
+    ))
 
 
 def test_liveness_stays_healthy_while_a_dependency_is_down() -> None:
@@ -106,7 +103,6 @@ def test_readiness_reports_a_database_it_cannot_reach() -> None:
     response = client.get("/health/ready")
 
     assert response.status_code == 503
-    # Named per dependency, so an operator knows which one to look at.
     assert response.json()["checks"]["database"] is False
 
 

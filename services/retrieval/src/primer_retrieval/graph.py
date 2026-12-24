@@ -38,26 +38,12 @@ from primer_contracts.graph import ChunkGraph, entity_key
 from primer_contracts.retrieval import MAX_GRAPH_ENTITIES
 
 if TYPE_CHECKING:
-    # Only for annotations: config bounds its hop setting by MAX_HOPS, so
-    # importing it here at runtime would be a cycle.
     from primer_retrieval.config import Settings
 
-#: The furthest a neighbourhood reaches from the entities a question names.
-#: Written into `_NEIGHBOURHOOD` as a literal, because Cypher cannot take a
-#: variable-length bound as a parameter; `hops` narrows it per call. Past
-#: two, a well-connected entity reaches most of a library and the
-#: neighbourhood stops meaning anything about the question.
 MAX_HOPS = 2
 
-# The graph enriches search but is optional. A short retry window gives a
-# transient failure a chance to clear without making vector fallback wait
-# for the driver's 30-second default.
 MAX_TRANSACTION_RETRY_SECONDS = 2.0
 
-#: Applied by the migration entrypoint, never at service startup: creating
-#: a constraint takes schema privileges a serving process should not hold.
-#: The entity constraint is also what makes concurrent writers converge on
-#: one node per name instead of racing to create two.
 SCHEMA = (
     "CREATE CONSTRAINT primer_entity_key IF NOT EXISTS "
     "FOR (entity:Entity) REQUIRE (entity.library_id, entity.key) IS UNIQUE",
@@ -71,19 +57,12 @@ SCHEMA = (
     "FOR ()-[relation:RELATES]-() ON (relation.library_id, relation.document_version_id)",
 )
 
-#: Rewriting a chunk replaces what it said rather than adding to it, so a
-#: stage that ran twice leaves one copy - the same promise chunk ids make
-#: to the vector store.
 _CLEAR_RELATIONS = """
 MATCH ()-[relation:RELATES {library_id: $library_id}]->()
 WHERE relation.chunk_id IN $chunk_ids
 DELETE relation
 """
 
-#: Both chunk deletions return the keys of the entities the deleted chunks
-#: mentioned, which are the only entities the deletion can have orphaned.
-#: Relations need not be followed as well: a relation joins two entities
-#: its own chunk names, so its ends are among these keys already.
 _CLEAR_CHUNKS = """
 UNWIND $chunk_ids AS chunk_id
 MATCH (chunk:Chunk {chunk_id: chunk_id, library_id: $library_id})
@@ -93,13 +72,6 @@ DETACH DELETE chunk
 RETURN keys
 """
 
-#: A chunk node is written even when it mentions nothing, so that counting
-#: a generation's chunks counts what was extracted rather than what was
-#: extracted and turned out to be interesting.
-#:
-#: An entity's name, type and description are whatever first described it.
-#: Later mentions add evidence, not a rewrite: letting the latest chunk win
-#: would make an entity's label depend on indexing order.
 _WRITE_MENTIONS = """
 UNWIND $chunks AS row
 CREATE (chunk:Chunk {
@@ -131,10 +103,6 @@ CREATE (source)-[:RELATES {
 }]->(target)
 """
 
-#: Every relation on the path must belong to the library and to a named
-#: generation, not only the chunk at the end of it. Checking the chunk alone
-#: would let a pending build's relations steer which active passages come
-#: back, which is a pending build answering questions by another route.
 _NEIGHBOURHOOD = """
 MATCH (seed:Entity {library_id: $library_id})
 WHERE seed.key IN $keys
@@ -155,9 +123,6 @@ ORDER BY distance ASC, support DESC, chunk_id ASC
 LIMIT $limit
 """
 
-#: Every mention in the named generations, which is the whole of what
-#: clustering a library needs. Entities are reached only through a mention,
-#: so one whose mentions are all pending is not read.
 _MENTIONS = """
 MATCH (chunk:Chunk {library_id: $library_id})-[:MENTIONS]->(entity:Entity)
 WHERE chunk.generation_id IN $generation_ids
@@ -165,11 +130,6 @@ RETURN chunk.chunk_id AS chunk_id, entity.key AS key
 LIMIT $limit
 """
 
-#: Relations are matched on their own generation, not reached through the
-#: chunks: a relation joins two entities, not a chunk, and following
-#: MENTIONS out and back would count each one once per entity its chunk
-#: names. That is a scan of the library's relations, which a status read
-#: can afford and a search could not.
 _COVERAGE = """
 MATCH (chunk:Chunk {library_id: $library_id})
 WHERE chunk.generation_id IN $generation_ids
@@ -181,10 +141,6 @@ WHERE relation.generation_id IN $generation_ids
 RETURN versions, entities, count(relation) AS relations
 """
 
-#: `only` and `keep` mirror the vector store's delete and purge: one
-#: generation of a version, or all of a version but the generation in use.
-#: The library and version are matched in the pattern and are never
-#: optional, so the widest this can reach is one version.
 _COUNT_CHUNKS = """
 MATCH (chunk:Chunk {library_id: $library_id, generation_id: $generation_id})
 RETURN count(chunk) AS n
@@ -210,12 +166,6 @@ DETACH DELETE chunk
 RETURN keys
 """
 
-#: An entity is a name someone's document contained, so one nothing
-#: mentions any more is deleted by whatever stopped mentioning it. Only the
-#: entities a deletion touched are checked, each through the uniqueness
-#: constraint's index. Sweeping the whole library instead used to cost every
-#: delete a scan of every entity in it, and still missed what a rewrite had
-#: orphaned until something else in the library happened to be erased.
 _COLLECT_ORPHANS = """
 UNWIND $keys AS key
 MATCH (entity:Entity {library_id: $library_id, key: key})
@@ -230,8 +180,6 @@ class GraphCoverage:
 
     entities: int
     relations: int
-    #: Document versions with at least one chunk in the graph, whether or
-    #: not it named anything. A version with none was never extracted.
     versions: frozenset[UUID]
 
 
@@ -240,14 +188,8 @@ class GraphHit:
     """A chunk reached from the entities a question names."""
 
     chunk_id: UUID
-    #: Hops from the nearest seed. Zero means the chunk names a seed itself.
     distance: int
-    #: How many of the entities reached this chunk mentions. A passage that
-    #: names three of them is more likely about the question than one that
-    #: names one.
     support: int
-    #: Names of the reached entities this chunk mentions, nearest first: why
-    #: the graph found it, in words a reader recognises.
     entities: tuple[str, ...] = ()
 
 
@@ -316,8 +258,6 @@ class GraphStore:
             touched = _delete_chunks(tx, _CLEAR_CHUNKS, {**scope, "chunk_ids": chunk_ids})
             tx.run(_WRITE_MENTIONS, {**scope, "chunks": chunks})
             tx.run(_WRITE_RELATIONS, {**scope, "relations": relations})
-            # After the new mentions, so an entity the chunk still names is
-            # mentioned again by the time it is checked.
             _collect_orphans(tx, str(library_id), touched)
 
         self._in_write(work)

@@ -159,7 +159,6 @@ async def download_image(
         media_type=image.media_type,
         headers={
             "Content-Disposition": f'attachment; filename="primer-{image.id}.png"',
-            # Private to one person, so no shared cache may keep a copy.
             "Cache-Control": "private, max-age=3600",
         },
     )

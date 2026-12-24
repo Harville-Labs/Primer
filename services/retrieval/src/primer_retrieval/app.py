@@ -71,9 +71,6 @@ from primer_retrieval.stores import RetryingQdrantDocumentStore, build_document_
 
 logger = logging.getLogger(__name__)
 
-#: Chat reads; the ingestion workers write. Each holds only its own
-#: credential, so a worker cannot read a library's passages and Chat cannot
-#: rewrite one.
 reader = APIRouter(
     prefix="/internal/v1",
     dependencies=[Depends(require_credential("internal_api_token"))],
@@ -86,7 +83,6 @@ writer = APIRouter(
 )
 
 
-#: Matches nothing: no library is named this, since library ids are UUIDs.
 READINESS_FILTER = {"field": f"meta.{LIBRARY_ID}", "operator": "==", "value": "readiness-probe"}
 
 
@@ -108,8 +104,6 @@ class RetrievalState:
         self.document_embedder = document_embedder
         self.text_embedder = text_embedder
         self.retriever = retriever if retriever is not None else build_retriever(store)
-        # None unless an endpoint is configured, and None is what makes a
-        # deployment without one behave exactly as it did before.
         self.reranker = reranker if reranker is not None else build_reranker(settings)
         self.verify_embedder = verify_embedder or EmbeddingFingerprint(
             store, document_embedder, settings
@@ -138,11 +132,6 @@ def get_state(request: Request) -> RetrievalState:
 State = Annotated[RetrievalState, Depends(get_state)]
 
 
-#: Health is deliberately on its own router. A router-level dependency
-#: applies to every route on it, and `dependencies=[]` on a single route adds
-#: nothing rather than clearing the router's - so a liveness probe declared
-#: on the router above would demand a service credential no orchestrator
-#: sends, and the container would never be reported healthy.
 health = APIRouter(tags=["health"])
 
 
@@ -170,11 +159,6 @@ def ready(state: State) -> JSONResponse:
     try:
         state.store.count_documents_by_filter(READINESS_FILTER)
     except Exception:
-        # Logged, because the response deliberately says nothing: a readiness
-        # probe is reachable to anyone who can reach the port, and the reason
-        # a store is unreachable names hosts and schemas. An operator with a
-        # container stuck unhealthy needs that reason somewhere, and the log
-        # is where they are allowed to have it.
         logger.exception("Readiness check failed: the document store is unreachable")
         return JSONResponse(status_code=503, content={"status": "unready"})
     return JSONResponse(status_code=200, content={"status": "ok"})
@@ -207,9 +191,6 @@ def verify_generation(payload: GenerationQuery, state: State) -> GenerationCount
     the missing passages from every future answer, with nothing to show that
     anything was lost.
     """
-    # Counted inside Qdrant. Reading the generation back to take its length
-    # would move every passage's text and vector across the network, which
-    # for one large document is hundreds of megabytes to produce a number.
     count = state.store.count_documents_by_filter(
         scope_filter(payload.library_id, (payload.generation_id,))
     )
@@ -254,10 +235,6 @@ def search(payload: SearchRequest, state: State) -> SearchResult:
     with embedding_endpoint("this library cannot be searched"):
         embedded = state.text_embedder.run(payload.query)
 
-    # Passages the graph found are read back through the retriever rather
-    # than fetched by id, so each carries the store's own similarity to the
-    # question. That keeps every score on one scale and the floor meaningful
-    # for them too, where a lookup by id would return them unscored.
     def fetch(chunk_ids: list[str]) -> list[Any]:
         return state.retriever.run(
             query_embedding=embedded["embedding"],
@@ -270,16 +247,10 @@ def search(payload: SearchRequest, state: State) -> SearchResult:
             state.communities, payload.library_id, payload.generation_ids, payload.limit, fetch
         )
         if covering is not None:
-            # Chosen to cover the library's communities, so the graph found
-            # every one; no single entity is the reason for any of them.
             return SearchResult(
                 chunks=tuple(to_retrieved(hit, found_by="graph") for hit in covering)
             )
 
-    # Fetch wider than the answer needs when a reranker will read them: the
-    # passage that answers the question is often inside the first twenty and
-    # outside the first six. Without one, the vector ordering is the answer,
-    # so asking for more would be work nothing looks at.
     candidates = (
         max(payload.limit, state.settings.rerank_candidates)
         if state.reranker is not None
@@ -309,12 +280,10 @@ def search(payload: SearchRequest, state: State) -> SearchResult:
     )
     vector_ids = frozenset(hit.id for hit in vector_hits)
     graph_hits = {str(hit.chunk_id): hit for hit in related}
-    return SearchResult(
-        chunks=tuple(
-            to_retrieved(hit, *provenance(hit.id, vector_ids, graph_hits))
-            for hit in above_floor(kept, state.settings)
-        )
-    )
+    return SearchResult(chunks=tuple(
+        to_retrieved(hit, *provenance(hit.id, vector_ids, graph_hits))
+        for hit in above_floor(kept, state.settings)
+    ))
 
 
 def above_floor(hits: list[Any], settings: Settings) -> list[Any]:
@@ -379,9 +348,6 @@ def graph_status(payload: GraphStatusRequest, state: State) -> GraphStatus:
                 state.communities.get(payload.library_id, payload.generation_ids)
             )
         except ProblemError as refused:
-            # Too large to cluster. Not an error for a status read: the
-            # page says library-wide questions are unavailable, which is
-            # the true and useful part of the refusal.
             if refused.code != ErrorCode.QUOTA_EXCEEDED:
                 raise
             communities = None
@@ -422,11 +388,9 @@ def purge_version(payload: PurgeRequest, state: State) -> DeleteResult:
     with a `must_not` it applies exactly. Reading every passage back to pick
     the ids out here instead moved each one's vector across the network.
     """
-    deleted = state.store.delete_by_filter(
-        superseded_filter(
-            payload.library_id, payload.document_version_id, payload.keep_generation_id
-        )
-    )
+    deleted = state.store.delete_by_filter(superseded_filter(
+        payload.library_id, payload.document_version_id, payload.keep_generation_id
+    ))
     with graph_store("this document's graph cannot be erased"):
         state.graph.erase(
             payload.library_id, payload.document_version_id, keep=payload.keep_generation_id

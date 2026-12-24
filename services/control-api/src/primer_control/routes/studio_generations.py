@@ -90,8 +90,6 @@ async def generate(
     hour_ago = datetime.now(UTC) - timedelta(hours=1)
     if await repository.generations_since(owner, hour_ago) >= settings.studio_generations_per_hour:
         raise too_many(settings)
-    # A single byte, since the results' size is unknown until they arrive:
-    # this refuses a full Studio, and `store_results` checks the real size.
     refusal = over_quota(await repository.bytes_used(owner), 1, settings)
     if refusal is not None:
         raise refusal
@@ -117,9 +115,6 @@ async def generate(
     runs: set[asyncio.Task[None]] = request.app.state.studio_runs
 
     async def events() -> AsyncIterator[str]:
-        # Started here rather than in the handler: this runs once the
-        # response has begun, which is after `DurableRoute` committed the
-        # generation row the run will later mark finished.
         queue = start(runs, run)
         while True:
             event = await queue.get()

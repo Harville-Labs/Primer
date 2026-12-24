@@ -23,16 +23,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from primer_control.models import IngestionJob, Library
-from primer_control.repositories.documents import DocumentRepository
-from primer_control.repositories.libraries import LibraryRepository
 from primer_storage import StoredSource
 from sqlalchemy import ColumnElement
 from sqlalchemy.ext.asyncio import AsyncSession
 
-#: Matches the column, and Control rejects anything longer. A copy of a
-#: library whose name is already at the limit has to lose something, and
-#: losing the end of the name beats failing the request.
+from primer_control.models import IngestionJob, Library
+from primer_control.repositories.documents import DocumentRepository
+from primer_control.repositories.libraries import LibraryRepository
+
 MAX_NAME = 120
 
 
@@ -76,15 +74,10 @@ class LibraryDuplicator:
             document = await self._documents.create_document(library_id=library.id)
             version = await self._documents.add_version(
                 document,
-                # The stored object is shared, not re-uploaded: it is
-                # addressed by its content, and two libraries referencing one
-                # blob is what that addressing is for.
                 StoredSource(
                     sha256=record.version.source_sha256,
                     media_type=record.version.media_type,
                     byte_size=record.version.byte_size,
-                    # True, and not a convenience: these bytes are already
-                    # stored, which is exactly what deduplication means here.
                     deduplicated=True,
                 ),
                 filename=record.version.filename,

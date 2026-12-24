@@ -15,8 +15,6 @@ from dataclasses import dataclass, field
 
 from prometheus_client import CollectorRegistry, Counter, Histogram
 
-#: Buckets chosen for what these operations actually take: a search in
-#: milliseconds, an ingestion stage in minutes.
 LATENCY_BUCKETS = (0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 300, 900)
 
 
@@ -30,8 +28,6 @@ class Metrics:
         self.requests = Counter(
             "primer_requests_total",
             "HTTP requests handled.",
-            # The route template, never the resolved path: a path carries
-            # library and document ids, and those identify people's things.
             ["service", "method", "route", "status"],
             registry=self.registry,
         )
@@ -78,8 +74,6 @@ class Metrics:
         self.tool_decisions = Counter(
             "primer_tool_decisions_total",
             "Tool calls by decision.",
-            # The tool's configured name is an operator's string, not a
-            # user's, so it is safe to label with.
             ["tool", "decision"],
             registry=self.registry,
         )

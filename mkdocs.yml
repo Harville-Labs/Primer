@@ -28,8 +28,6 @@ theme:
         icon: material/weather-sunny
         name: Switch to light mode
 
-# Agent planning notes live under docs/ but are not published: they are
-# untracked working material, not documentation for anyone reading this site.
 exclude_docs: |
   superpowers/
 

@@ -34,8 +34,6 @@ metadata:
     app.kubernetes.io/component: neo4j
 spec:
   type: ClusterIP
-  # Bolt only. The HTTP interface is off in the pod, so there is nothing to
-  # publish for the browser even by port-forward.
   ports:
     - name: bolt
       port: 7687
@@ -90,8 +88,6 @@ spec:
               valueFrom:
                 secretKeyRef:
                   {{- include "primer.graphPasswordRef" . | nindent 18 }}
-            # Read on first start only. Changing the Secret afterwards does
-            # not change the password; docs/operations/kubernetes.md says how.
             - name: NEO4J_AUTH
               value: neo4j/$(PRIMER_GRAPH_PASSWORD)
             - name: NEO4J_server_http_enabled
@@ -105,8 +101,6 @@ spec:
           ports:
             - name: bolt
               containerPort: 7687
-          # TCP rather than a query: a probe that logs in would need the
-          # password in its command line.
           startupProbe:
             tcpSocket: { port: bolt }
             periodSeconds: 5

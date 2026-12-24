@@ -7,6 +7,7 @@ import shutil
 import pytest
 from fastapi.testclient import TestClient
 from lab_support import TINY, lab, settle
+
 from primer_lab.app import create_app
 from primer_lab.config import Settings
 from primer_lab.loader import DeviceUnavailable

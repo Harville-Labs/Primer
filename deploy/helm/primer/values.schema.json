@@ -4,7 +4,9 @@
     "queueScaling": {
       "description": "Scale this worker on the length of its queues through KEDA, which must already be installed. replicas is then ignored.",
       "type": "object",
-      "required": ["enabled"],
+      "required": [
+        "enabled"
+      ],
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -20,7 +22,10 @@
         },
         "messagesPerReplica": {
           "description": "Waiting documents per pod. Empty uses the worker's concurrency.",
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 1
         },
         "cooldownSeconds": {
@@ -29,10 +34,18 @@
         }
       },
       "if": {
-        "properties": { "enabled": { "const": true } }
+        "properties": {
+          "enabled": {
+            "const": true
+          }
+        }
       },
       "then": {
-        "required": ["minReplicas", "maxReplicas", "cooldownSeconds"]
+        "required": [
+          "minReplicas",
+          "maxReplicas",
+          "cooldownSeconds"
+        ]
       }
     }
   },
@@ -102,6 +115,9 @@
               "minimum": 1
             }
           }
+        },
+        "adminGroup": {
+          "description": "The identity provider group whose members may open the settings page. Empty means nobody."
         }
       }
     },
@@ -183,11 +199,16 @@
                   "type": "string"
                 },
                 "existingClaim": {
+                  "description": "A claim you made. Empty makes one. Block storage only, never an NFS or SMB share.",
                   "type": "string"
                 },
                 "accessMode": {
                   "type": "string",
-                  "enum": ["ReadWriteOnce", "ReadWriteOncePod", "ReadWriteMany"]
+                  "enum": [
+                    "ReadWriteOnce",
+                    "ReadWriteOncePod",
+                    "ReadWriteMany"
+                  ]
                 }
               }
             },
@@ -224,11 +245,27 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "enabled": { "type": "boolean" },
-            "existingClaim": { "type": "string" },
-            "accessMode": { "type": "string", "enum": ["ReadWriteOnce", "ReadWriteOncePod", "ReadWriteMany"] },
-            "storageClass": { "type": "string" },
-            "size": { "type": "string" }
+            "enabled": {
+              "type": "boolean"
+            },
+            "existingClaim": {
+              "type": "string"
+            },
+            "accessMode": {
+              "description": "ReadWriteMany, because Control and the workers run on different nodes. ReadWriteOnce works only when one node runs every pod that mounts it.",
+              "type": "string",
+              "enum": [
+                "ReadWriteOnce",
+                "ReadWriteOncePod",
+                "ReadWriteMany"
+              ]
+            },
+            "storageClass": {
+              "type": "string"
+            },
+            "size": {
+              "type": "string"
+            }
           }
         }
       }
@@ -348,7 +385,10 @@
               "type": "object",
               "description": "What the embedding server accepts. Primer stays inside it.",
               "additionalProperties": false,
-              "required": ["batchSize", "maxInputTokens"],
+              "required": [
+                "batchSize",
+                "maxInputTokens"
+              ],
               "properties": {
                 "batchSize": {
                   "description": "Passages per embedding call while indexing.",
@@ -400,7 +440,11 @@
                 "pooling": {
                   "description": "llama-server's --pooling: how token states become one vector.",
                   "type": "string",
-                  "enum": ["last", "mean", "cls"]
+                  "enum": [
+                    "last",
+                    "mean",
+                    "cls"
+                  ]
                 }
               }
             }
@@ -424,6 +468,7 @@
                   "minLength": 1
                 },
                 "tag": {
+                  "description": "server-<build> for CPU, server-cuda-<build> for CUDA 12, server-cuda13-<build> for CUDA 13, which a GB10 needs. Another build can pool or tokenize differently, which makes stored vectors retrieve worse.",
                   "type": "string",
                   "minLength": 1
                 },
@@ -532,7 +577,10 @@
         "layout": {
           "description": "memory keeps full-precision vectors in RAM; disk keeps them on disk and searches an int8 copy, for libraries too large for memory.",
           "type": "string",
-          "enum": ["memory", "disk"]
+          "enum": [
+            "memory",
+            "disk"
+          ]
         },
         "qdrant": {
           "type": "object",
@@ -579,11 +627,16 @@
                   "type": "string"
                 },
                 "existingClaim": {
+                  "description": "A claim you made. Empty makes one. Block storage only, never an NFS or SMB share.",
                   "type": "string"
                 },
                 "accessMode": {
                   "type": "string",
-                  "enum": ["ReadWriteOnce", "ReadWriteOncePod", "ReadWriteMany"]
+                  "enum": [
+                    "ReadWriteOnce",
+                    "ReadWriteOncePod",
+                    "ReadWriteMany"
+                  ]
                 }
               }
             },
@@ -658,11 +711,16 @@
                   "type": "string"
                 },
                 "existingClaim": {
+                  "description": "A claim you made. Empty makes one. Block storage only, never an NFS or SMB share.",
                   "type": "string"
                 },
                 "accessMode": {
                   "type": "string",
-                  "enum": ["ReadWriteOnce", "ReadWriteOncePod", "ReadWriteMany"]
+                  "enum": [
+                    "ReadWriteOnce",
+                    "ReadWriteOncePod",
+                    "ReadWriteMany"
+                  ]
                 }
               }
             },
@@ -740,48 +798,87 @@
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["source", "repository"],
+              "required": [
+                "source",
+                "repository"
+              ],
               "properties": {
-                "source": { "const": "hub" },
-                "repository": { "type": "string", "minLength": 1 },
-                "revision": { "type": "string" }
+                "source": {
+                  "const": "hub"
+                },
+                "repository": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "revision": {
+                  "type": "string"
+                }
               }
             },
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["source", "path"],
+              "required": [
+                "source",
+                "path"
+              ],
               "properties": {
-                "source": { "const": "local" },
-                "path": { "type": "string", "minLength": 1 }
+                "source": {
+                  "const": "local"
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
               }
             }
           ]
         },
         "modelChoice": {
+          "description": "Who may switch the model every run uses. admins are the members of auth.adminGroup, and operator leaves it to these values.",
           "type": "string",
-          "enum": ["users", "admins", "operator"]
+          "enum": [
+            "users",
+            "admins",
+            "operator"
+          ]
         },
         "repositoryPatterns": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "maxModelBytes": {
+          "description": "The largest set of weights Lab downloads. Keep it below the size of persistence.",
           "type": "integer",
           "minimum": 1
         },
         "saes": {
-          "type": ["object", "null"],
-          "propertyNames": { "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$" },
+          "description": "The SAE repository for each model. The Qwen-Scope sets are 13 to 15 GB each and licensed for scientific research only. null turns the feature view off.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
+          },
           "additionalProperties": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
           }
         },
         "featureLabels": {
-          "type": ["object", "null"],
-          "propertyNames": { "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$" },
+          "description": "A JSON Lines file of labels for each SAE repository, as a path inside the weights volume. A malformed file stops Lab from starting.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
+          },
           "additionalProperties": {
             "type": "string",
             "pattern": "^[^/]"
@@ -792,16 +889,27 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "enabled": { "type": "boolean" },
+            "enabled": {
+              "description": "Needs lab.gpu, GPU memory for two copies of the model, and about 60 GB of disk for the transcoders of Qwen3-4B.",
+              "type": "boolean"
+            },
             "transcoders": {
-              "type": ["object", "null"],
-              "propertyNames": { "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$" },
+              "type": [
+                "object",
+                "null"
+              ],
+              "propertyNames": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
+              },
               "additionalProperties": {
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
               }
             },
-            "maxTranscoderBytes": { "type": "integer", "minimum": 1 }
+            "maxTranscoderBytes": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         },
         "hubEndpoint": {
@@ -810,11 +918,20 @@
         },
         "device": {
           "type": "string",
-          "enum": ["auto", "cpu", "cuda"]
+          "enum": [
+            "auto",
+            "cpu",
+            "cuda"
+          ]
         },
         "dtype": {
           "type": "string",
-          "enum": ["auto", "float32", "bfloat16", "float16"]
+          "enum": [
+            "auto",
+            "float32",
+            "bfloat16",
+            "float16"
+          ]
         },
         "experimentRetentionDays": {
           "description": "Days a saved experiment is kept, from when it was saved.",
@@ -831,10 +948,24 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "size": { "type": "string" },
-            "storageClass": { "type": "string" },
-            "existingClaim": { "type": "string" },
-            "accessMode": { "type": "string", "enum": ["ReadWriteOnce", "ReadWriteOncePod", "ReadWriteMany"] }
+            "size": {
+              "type": "string"
+            },
+            "storageClass": {
+              "type": "string"
+            },
+            "existingClaim": {
+              "description": "A claim you made. Empty makes one. Block storage only, never an NFS or SMB share.",
+              "type": "string"
+            },
+            "accessMode": {
+              "type": "string",
+              "enum": [
+                "ReadWriteOnce",
+                "ReadWriteOncePod",
+                "ReadWriteMany"
+              ]
+            }
           }
         },
         "resources": {
@@ -842,7 +973,9 @@
         },
         "nodeSelector": {
           "type": "object",
-          "additionalProperties": { "type": "string" }
+          "additionalProperties": {
+            "type": "string"
+          }
         },
         "tolerations": {
           "type": "array"
@@ -853,10 +986,14 @@
       "type": "object",
       "properties": {
         "enabled": {
+          "description": "Startup fails if an execution server in servers declares no sandbox.",
           "type": "boolean"
         },
         "servers": {
           "type": "array"
+        },
+        "search": {
+          "description": "A web search server run by this release. It lets the model send queries to public search engines."
         }
       }
     },
@@ -888,6 +1025,9 @@
           "description": "How many embedded images the parse worker runs OCR over before leaving the rest unread. 0 disables picture reading.",
           "type": "integer",
           "minimum": 0
+        },
+        "minChunkChars": {
+          "description": "Shorter passages are joined to their neighbors on the same page. 0 switches this off."
         }
       }
     },
@@ -904,7 +1044,10 @@
             "pool": {
               "description": "prefork for CPU-bound work, threads for work that waits on the network.",
               "type": "string",
-              "enum": ["prefork", "threads"]
+              "enum": [
+                "prefork",
+                "threads"
+              ]
             },
             "replicas": {
               "type": "integer",
@@ -922,11 +1065,20 @@
             "accelerator": {
               "description": "Where Docling runs its layout and table models, and with how many CPU threads.",
               "type": "object",
-              "required": ["device", "threads"],
+              "required": [
+                "device",
+                "threads"
+              ],
               "properties": {
                 "device": {
                   "type": "string",
-                  "enum": ["auto", "cpu", "cuda", "mps", "xpu"]
+                  "enum": [
+                    "auto",
+                    "cpu",
+                    "cuda",
+                    "mps",
+                    "xpu"
+                  ]
                 },
                 "threads": {
                   "type": "integer",
@@ -969,7 +1121,10 @@
             "pool": {
               "description": "prefork for CPU-bound work, threads for work that waits on the network.",
               "type": "string",
-              "enum": ["prefork", "threads"]
+              "enum": [
+                "prefork",
+                "threads"
+              ]
             },
             "replicas": {
               "type": "integer",
@@ -1190,6 +1345,26 @@
               "maximum": 100
             }
           }
+        }
+      }
+    },
+    "studio": {
+      "properties": {
+        "generationsPerHour": {
+          "description": "Per person. Failed generations count, because the provider still did the work."
+        },
+        "timeoutSeconds": {
+          "description": "How long Control waits for one generation. Keep it above inference.images.timeoutSeconds."
+        },
+        "retentionDays": {
+          "description": "Days an image is kept. Empty keeps images until their owner deletes them."
+        }
+      }
+    },
+    "web": {
+      "properties": {
+        "bodySizeLimit": {
+          "description": "Keep it above Control's upload limit, 100 MB by default, or uploads near that size fail without a clear error."
         }
       }
     }

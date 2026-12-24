@@ -20,45 +20,34 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any
 
-#: Fields that carry a user's own text, or a credential. Dropped from every
-#: log record regardless of who set them. Names rather than heuristics:
-#: guessing at content is how a redactor misses the one line that mattered.
-CONTENT_FIELDS = frozenset(
-    {
-        "content",
-        "excerpt",
-        "passage",
-        "passages",
-        "chunk",
-        "chunks",
-        "document_text",
-        "query",
-        "question",
-        "message",
-        "answer",
-        "prompt",
-        "system_prompt",
-        "user_prompt",
-        "arguments",
-        "output",
-        "tool_output",
-        "api_key",
-        "token",
-        "secret",
-        "password",
-        "authorization",
-        # Primer's own field names for a user's filename. Not bare
-        # `filename`: that is a standard LogRecord attribute holding the
-        # source file, so redacting it would blank the one field telling an
-        # operator where a line came from - and Python refuses to let it be
-        # set through `extra` anyway.
-        "document_filename",
-        "source_filename",
-        "upload_filename",
-    }
-)
+CONTENT_FIELDS = frozenset({
+    "content",
+    "excerpt",
+    "passage",
+    "passages",
+    "chunk",
+    "chunks",
+    "document_text",
+    "query",
+    "question",
+    "message",
+    "answer",
+    "prompt",
+    "system_prompt",
+    "user_prompt",
+    "arguments",
+    "output",
+    "tool_output",
+    "api_key",
+    "token",
+    "secret",
+    "password",
+    "authorization",
+    "document_filename",
+    "source_filename",
+    "upload_filename",
+})
 
-#: Standard LogRecord attributes, so `extra` fields can be told apart.
 _RESERVED = frozenset(logging.LogRecord("", 0, "", 0, "", None, None).__dict__) | {
     "message",
     "asctime",
@@ -126,10 +115,6 @@ class JsonFormatter(logging.Formatter):
                 payload[key] = value
 
         if record.exc_info:
-            # The trace is for the operator, and it is the one place a
-            # library might print something it read. It is included because
-            # a failure nobody can diagnose is its own harm, and excluded
-            # from anything user-facing.
             payload["exception"] = self.formatException(record.exc_info)
 
         return json.dumps(payload, default=str)
@@ -146,7 +131,5 @@ def configure_logging(service: str, *, level: int = logging.INFO) -> None:
     root.addHandler(handler)
     root.setLevel(level)
 
-    # These log full request lines including query strings, which is where a
-    # search term would end up. Primer logs its own request records instead.
     for noisy in ("uvicorn.access", "httpx", "httpcore"):
         logging.getLogger(noisy).setLevel(logging.WARNING)

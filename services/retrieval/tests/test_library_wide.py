@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from haystack import Document
 from neo4j.exceptions import ServiceUnavailable
 from primer_contracts.identity import Principal
+
 from primer_retrieval.app import create_app
 from primer_retrieval.breadth import Communities
 from primer_retrieval.config import Settings
@@ -38,13 +39,9 @@ def passage(content: str, score: float) -> Document:
     )
 
 
-#: Three chemistry passages that resemble the question and one astronomy
-#: passage that does not. A focused search never reaches the astronomy.
 CHEMISTRY = [passage(f"Polonium, part {i}.", 0.9 - i / 100) for i in range(3)]
 ASTRONOMY = passage("Comets have elliptical orbits.", 0.1)
-#: The one document version the fake graph has extracted.
 GRAPHED = uuid.uuid4()
-#: Named by the graph, absent from the scoped store: another library's.
 FOREIGN = str(uuid.uuid4())
 
 

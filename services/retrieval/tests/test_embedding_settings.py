@@ -9,9 +9,10 @@ at startup rather than discovered by the first document indexed.
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
+
 from primer_retrieval.config import Settings
 from primer_retrieval.pipelines import build_document_embedder, build_text_embedder
-from pydantic import ValidationError
 
 
 def test_a_known_model_brings_its_width_and_prompts() -> None:

@@ -1,6 +1,6 @@
-import type { components as ChatComponents } from './generated/chat';
-import type { components as ControlComponents } from './generated/control';
-import type { components as LabComponents } from './generated/lab';
+import type { components as ChatComponents } from "./generated/chat";
+import type { components as ControlComponents } from "./generated/control";
+import type { components as LabComponents } from "./generated/lab";
 
 /**
  * The shapes Primer's HTTP API returns.
@@ -18,95 +18,95 @@ import type { components as LabComponents } from './generated/lab';
  * the one file that has to say so.
  */
 
-type ControlSchemas = ControlComponents['schemas'];
-type ChatSchemas = ChatComponents['schemas'];
-type LabSchemas = LabComponents['schemas'];
+type ControlSchemas = ControlComponents["schemas"];
+type ChatSchemas = ChatComponents["schemas"];
+type LabSchemas = LabComponents["schemas"];
 
-export type IngestionStatus = ControlSchemas['IngestionStatus'];
-export type LibrarySummary = ControlSchemas['LibrarySummary'];
-export type LibraryShare = ControlSchemas['LibraryShare'];
-export type DocumentSummary = ControlSchemas['DocumentSummary'];
-export type ReindexSummary = ControlSchemas['ReindexSummary'];
-export type DeploymentCapabilities = ControlSchemas['DeploymentCapabilities'];
-export type Principal = ControlSchemas['Principal'];
-export type DeploymentStatus = ControlSchemas['DeploymentStatus'];
-export type StudioImage = ControlSchemas['StudioImage'];
-export type StudioProvenance = ControlSchemas['StudioProvenance'];
-export type StudioGeneration = ControlSchemas['StudioGeneration'];
-export type StudioToLibrary = ControlSchemas['StudioToLibrary'];
+export type IngestionStatus = ControlSchemas["IngestionStatus"];
+export type LibrarySummary = ControlSchemas["LibrarySummary"];
+export type LibraryShare = ControlSchemas["LibraryShare"];
+export type DocumentSummary = ControlSchemas["DocumentSummary"];
+export type ReindexSummary = ControlSchemas["ReindexSummary"];
+export type DeploymentCapabilities = ControlSchemas["DeploymentCapabilities"];
+export type Principal = ControlSchemas["Principal"];
+export type DeploymentStatus = ControlSchemas["DeploymentStatus"];
+export type StudioImage = ControlSchemas["StudioImage"];
+export type StudioProvenance = ControlSchemas["StudioProvenance"];
+export type StudioGeneration = ControlSchemas["StudioGeneration"];
+export type StudioToLibrary = ControlSchemas["StudioToLibrary"];
 
-export type Citation = ChatSchemas['Citation'];
-export type MessageSummary = ChatSchemas['MessageSummary'];
-export type ConversationSummary = ChatSchemas['ConversationSummary'];
-export type ChatModel = ChatSchemas['ChatModel'];
-export type ChatModelList = ChatSchemas['ChatModelList'];
-export type ProviderSummary = ChatSchemas['ProviderSummary'];
-export type ProviderCreate = ChatSchemas['ProviderCreate'];
-export type ProviderUpdate = ChatSchemas['ProviderUpdate'];
-export type ProviderCheck = ChatSchemas['ProviderCheck'];
-export type ImageCapabilities = ChatSchemas['ImageCapabilities'];
-export type ImageOperation = ImageCapabilities['operations'][number];
-export type ImageProvider = ChatSchemas['ImageProvider'];
-export type ScoreRequest = ChatSchemas['ScoreRequest'];
-export type ScoredText = ChatSchemas['ScoredText'];
-export type SequenceScore = ChatSchemas['SequenceScore'];
-export type TokenScore = ChatSchemas['TokenScore'];
-export type Span = ChatSchemas['Span'];
-export type Passage = ChatSchemas['Passage'];
-export type PassagesResult = ChatSchemas['PassagesResult'];
-export type GraphStatus = ChatSchemas['GraphStatus'];
-export type ToolCallSummary = ChatSchemas['ToolCallSummary'];
-export type ToolPhase = ChatSchemas['ToolPhase'];
+export type Citation = ChatSchemas["Citation"];
+export type MessageSummary = ChatSchemas["MessageSummary"];
+export type ConversationSummary = ChatSchemas["ConversationSummary"];
+export type ChatModel = ChatSchemas["ChatModel"];
+export type ChatModelList = ChatSchemas["ChatModelList"];
+export type ProviderSummary = ChatSchemas["ProviderSummary"];
+export type ProviderCreate = ChatSchemas["ProviderCreate"];
+export type ProviderUpdate = ChatSchemas["ProviderUpdate"];
+export type ProviderCheck = ChatSchemas["ProviderCheck"];
+export type ImageCapabilities = ChatSchemas["ImageCapabilities"];
+export type ImageOperation = ImageCapabilities["operations"][number];
+export type ImageProvider = ChatSchemas["ImageProvider"];
+export type ScoreRequest = ChatSchemas["ScoreRequest"];
+export type ScoredText = ChatSchemas["ScoredText"];
+export type SequenceScore = ChatSchemas["SequenceScore"];
+export type TokenScore = ChatSchemas["TokenScore"];
+export type Span = ChatSchemas["Span"];
+export type Passage = ChatSchemas["Passage"];
+export type PassagesResult = ChatSchemas["PassagesResult"];
+export type GraphStatus = ChatSchemas["GraphStatus"];
+export type ToolCallSummary = ChatSchemas["ToolCallSummary"];
+export type ToolPhase = ChatSchemas["ToolPhase"];
 
-export type LabStatus = LabSchemas['LabStatus'];
-export type LabModelStatus = LabSchemas['LabModelStatus'];
-export type InspectRequest = LabSchemas['InspectRequest'];
-export type InspectResponse = LabSchemas['InspectResponse'];
-export type InspectedToken = LabSchemas['InspectedToken'];
-export type ActivationRequest = LabSchemas['ActivationRequest'];
-export type ActivationVector = LabSchemas['ActivationVector'];
-export type Intervention = LabSchemas['Intervention'];
-export type InterventionOp = Intervention['op'];
-export type InterventionSite = Intervention['site'];
-export type GenerateRequest = LabSchemas['GenerateRequest'];
-export type ChatTurn = LabSchemas['ChatTurn'];
-export type SteeredChatRequest = LabSchemas['SteeredChatRequest'];
-export type GenerationCompleted = LabSchemas['GenerationCompleted'];
-export type SteeringVector = LabSchemas['SteeringVector'];
-export type SteeringVectorRequest = LabSchemas['SteeringVectorRequest'];
-export type LabScoreRequest = LabSchemas['LabScoreRequest'];
-export type LabScored = LabSchemas['LabScored'];
-export type Outliers = LabSchemas['Outliers'];
-export type Probe = LabSchemas['Probe'];
-export type ProbeRequest = LabSchemas['ProbeRequest'];
-export type ProbeReading = LabSchemas['ProbeReading'];
-export type ActivationSite = ActivationRequest['site'];
-export type ExperimentSummary = LabSchemas['ExperimentSummary'];
-export type Experiment = LabSchemas['Experiment'];
-export type ExperimentCreate = LabSchemas['ExperimentCreate'];
-export type ExperimentRename = LabSchemas['ExperimentRename'];
-export type ExperimentKind = ExperimentSummary['kind'];
-export type NeuronsRun = LabSchemas['NeuronsRun'];
-export type AnomaliesRun = LabSchemas['AnomaliesRun'];
-export type ScanRun = LabSchemas['ScanRun'];
-export type ScanFinding = LabSchemas['ScanFinding'];
-export type LabScanRequest = LabSchemas['LabScanRequest'];
-export type LabScanned = LabSchemas['LabScanned'];
-export type ScannedPassage = LabSchemas['ScannedPassage'];
-export type TranscoderStatus = LabSchemas['TranscoderStatus'];
-export type GraphRequest = LabSchemas['GraphRequest'];
-export type AttributionGraph = LabSchemas['AttributionGraph'];
-export type BuiltGraph = LabSchemas['BuiltGraph'];
-export type GraphNode = LabSchemas['GraphNode'];
-export type GraphEdge = LabSchemas['GraphEdge'];
+export type LabStatus = LabSchemas["LabStatus"];
+export type LabModelStatus = LabSchemas["LabModelStatus"];
+export type InspectRequest = LabSchemas["InspectRequest"];
+export type InspectResponse = LabSchemas["InspectResponse"];
+export type InspectedToken = LabSchemas["InspectedToken"];
+export type ActivationRequest = LabSchemas["ActivationRequest"];
+export type ActivationVector = LabSchemas["ActivationVector"];
+export type Intervention = LabSchemas["Intervention"];
+export type InterventionOp = Intervention["op"];
+export type InterventionSite = Intervention["site"];
+export type GenerateRequest = LabSchemas["GenerateRequest"];
+export type ChatTurn = LabSchemas["ChatTurn"];
+export type SteeredChatRequest = LabSchemas["SteeredChatRequest"];
+export type GenerationCompleted = LabSchemas["GenerationCompleted"];
+export type SteeringVector = LabSchemas["SteeringVector"];
+export type SteeringVectorRequest = LabSchemas["SteeringVectorRequest"];
+export type LabScoreRequest = LabSchemas["LabScoreRequest"];
+export type LabScored = LabSchemas["LabScored"];
+export type Outliers = LabSchemas["Outliers"];
+export type Probe = LabSchemas["Probe"];
+export type ProbeRequest = LabSchemas["ProbeRequest"];
+export type ProbeReading = LabSchemas["ProbeReading"];
+export type ActivationSite = ActivationRequest["site"];
+export type ExperimentSummary = LabSchemas["ExperimentSummary"];
+export type Experiment = LabSchemas["Experiment"];
+export type ExperimentCreate = LabSchemas["ExperimentCreate"];
+export type ExperimentRename = LabSchemas["ExperimentRename"];
+export type ExperimentKind = ExperimentSummary["kind"];
+export type NeuronsRun = LabSchemas["NeuronsRun"];
+export type AnomaliesRun = LabSchemas["AnomaliesRun"];
+export type ScanRun = LabSchemas["ScanRun"];
+export type ScanFinding = LabSchemas["ScanFinding"];
+export type LabScanRequest = LabSchemas["LabScanRequest"];
+export type LabScanned = LabSchemas["LabScanned"];
+export type ScannedPassage = LabSchemas["ScannedPassage"];
+export type TranscoderStatus = LabSchemas["TranscoderStatus"];
+export type GraphRequest = LabSchemas["GraphRequest"];
+export type AttributionGraph = LabSchemas["AttributionGraph"];
+export type BuiltGraph = LabSchemas["BuiltGraph"];
+export type GraphNode = LabSchemas["GraphNode"];
+export type GraphEdge = LabSchemas["GraphEdge"];
 
 /** States where nothing further will happen without the user acting. */
 export const TERMINAL_STATUSES: readonly IngestionStatus[] = [
-	'ready',
-	'failed',
-	'unsupported',
-	'cancelled',
-	'deleted',
+  "ready",
+  "failed",
+  "unsupported",
+  "cancelled",
+  "deleted",
 ];
 
 /**
@@ -118,9 +118,9 @@ export const TERMINAL_STATUSES: readonly IngestionStatus[] = [
  * thing by the services' own tests.
  */
 export interface ProblemDetail {
-	code: string;
-	title: string;
-	status: number;
-	detail: string | null;
-	request_id: string | null;
+  code: string;
+  title: string;
+  status: number;
+  detail: string | null;
+  request_id: string | null;
 }

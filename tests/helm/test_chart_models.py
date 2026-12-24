@@ -205,4 +205,4 @@ def test_no_model_server_is_rendered_when_both_are_your_own() -> None:
 
     names = {doc["metadata"]["name"] for doc in rendered}
     assert not [name for name in names if name.endswith(("-embeddings", "-reranker"))]
-    assert of_kind(rendered, "StatefulSet")  # Qdrant still is, so this saw a render
+    assert of_kind(rendered, "StatefulSet")

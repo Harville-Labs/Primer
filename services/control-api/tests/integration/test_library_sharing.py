@@ -148,7 +148,6 @@ async def test_sharing_does_not_grant_deleting(owner: UserClient, colleague: Use
     await share(owner, library["id"], COLLEAGUE_EMAIL)
 
     assert (await colleague.delete(f"/api/v1/libraries/{library['id']}")).status_code == 404
-    # And the owner still has it.
     assert (await owner.get(f"/api/v1/libraries/{library['id']}")).status_code == 200
 
 

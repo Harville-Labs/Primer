@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
+
 from primer_chat.config import Settings
 from primer_chat.providers_store import deployment_image_provider, deployment_provider
-from pydantic import ValidationError
 
 DECLARED = {"models": ["flux"], "operations": ["generate"], "sizes": ["1024x1024"]}
 

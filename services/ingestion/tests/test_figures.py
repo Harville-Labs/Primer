@@ -16,15 +16,16 @@ from pathlib import Path
 
 import pytest
 from primer_contracts.ingestion import FailureDisposition
+from primer_storage import PDF_MEDIA_TYPE, PPTX_MEDIA_TYPE
+from pydantic import SecretStr
+from vision_endpoint import VisionEndpoint, vision_endpoint
+
 from primer_ingestion.chunking import DocumentContext
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import StageError
 from primer_ingestion.figures import FIGURE_PROMPT
 from primer_ingestion.images import MAX_DESCRIPTION_CHARS, TEXT_IN_IMAGE_IS_DATA
 from primer_ingestion.parsing import DocumentParser
-from primer_storage import PDF_MEDIA_TYPE, PPTX_MEDIA_TYPE
-from pydantic import SecretStr
-from vision_endpoint import VisionEndpoint, vision_endpoint
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DECK = FIXTURES / "slides-with-a-picture.pptx"
@@ -126,14 +127,12 @@ def test_a_stored_conversion_is_not_reused_across_vision_models() -> None:
     """A conversion made without descriptions, or by another model, is a different result."""
     with vision_endpoint() as endpoint:
         described = DocumentParser(settings(endpoint)).conversion_key(PDF_MEDIA_TYPE)
-        other = DocumentParser(
-            Settings(
-                chunk_tokenizer=None,
-                enable_ocr=False,
-                vision_base_url=endpoint.base_url,
-                vision_model="another-vl",
-            )
-        ).conversion_key(PDF_MEDIA_TYPE)
+        other = DocumentParser(Settings(
+            chunk_tokenizer=None,
+            enable_ocr=False,
+            vision_base_url=endpoint.base_url,
+            vision_model="another-vl",
+        )).conversion_key(PDF_MEDIA_TYPE)
     plain = DocumentParser(settings()).conversion_key(PDF_MEDIA_TYPE)
 
     assert len({described, other, plain}) == 3

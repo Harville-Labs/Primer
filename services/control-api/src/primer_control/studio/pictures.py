@@ -24,8 +24,6 @@ from primer_contracts.errors import ErrorCode
 from primer_contracts.studio import PNG_MODEL_KEYWORD, PNG_PROMPT_KEYWORD
 from primer_service.errors import ProblemError
 
-#: What a person may upload. A provider's output is held to the same list:
-#: every API Primer speaks returns one of these.
 ACCEPTED_FORMATS = frozenset({"PNG", "JPEG", "WEBP"})
 
 
@@ -65,8 +63,6 @@ def normalized(data: bytes, *, max_side: int) -> Picture:
                     f"{max_side} pixels on a side."
                 )
             image.load()
-            # Only the first frame of an animated WEBP. Studio edits stills,
-            # and a gallery of them should not be quietly moving.
             converted = image.convert("RGBA" if _has_alpha(image) else "RGB")
     except ProblemError:
         raise
@@ -74,8 +70,6 @@ def normalized(data: bytes, *, max_side: int) -> Picture:
         raise unsupported("The file is not an image Studio can read.") from error
 
     out = io.BytesIO()
-    # A fresh image from `convert` carries no `info`, and nothing is passed
-    # to `save` but the format: no EXIF, no ICC profile, no text chunks.
     converted.save(out, format="PNG", optimize=False)
     return Picture(data=out.getvalue(), width=converted.width, height=converted.height)
 

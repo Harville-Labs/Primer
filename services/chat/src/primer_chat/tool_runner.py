@@ -26,13 +26,8 @@ from primer_chat.tool_policy import ApprovalState, ToolPolicy, ToolRequest
 
 logger = logging.getLogger(__name__)
 
-#: Tool output is untrusted text from a process Primer does not control.
-#: Truncating it bounds both the audit row and what a model is handed back.
 MAX_OUTPUT_CHARS = 8000
 
-#: Argument values are shown to a user for approval and stored in the audit
-#: row, so they are bounded too - a tool asked to write a megabyte of input
-#: should not put a megabyte in the approval dialog.
 MAX_ARGUMENT_CHARS = 2000
 
 
@@ -99,17 +94,12 @@ class ToolRunner:
         if not request.may_run():
             return ToolOutcome(phase=ToolPhase.DENIED, error_code="not_approved")
         if self._invoker is None:
-            # Configured tools with no MCP connection is a deployment fault,
-            # not a user error, and it must not be reported as a refusal.
             return ToolOutcome(phase=ToolPhase.FAILED, error_code="tools_unavailable")
 
         started = time.monotonic()
         try:
             output = self._invoker.invoke(request.tool_name, request.arguments)
         except Exception:
-            # The trace goes to the worker log. A tool's failure message can
-            # contain anything the tool chose to print, so only a stable code
-            # reaches the user.
             logger.exception("tool call %s failed", request.id)
             return ToolOutcome(
                 phase=ToolPhase.FAILED,

@@ -18,20 +18,14 @@ from dataclasses import dataclass
 from primer_contracts.documents import IngestionStatus
 from primer_contracts.ingestion import StageName
 
-#: States no transition may leave. A job reaching one of these is finished,
-#: whether it succeeded or not.
-TERMINAL_STATES = frozenset(
-    {
-        IngestionStatus.READY,
-        IngestionStatus.FAILED,
-        IngestionStatus.UNSUPPORTED,
-        IngestionStatus.CANCELLED,
-        IngestionStatus.DELETED,
-    }
-)
+TERMINAL_STATES = frozenset({
+    IngestionStatus.READY,
+    IngestionStatus.FAILED,
+    IngestionStatus.UNSUPPORTED,
+    IngestionStatus.CANCELLED,
+    IngestionStatus.DELETED,
+})
 
-#: States meaning the job's work was abandoned rather than finished. A worker
-#: holding a message for one of these stops without reporting failure.
 ABANDONED_STATES = frozenset({IngestionStatus.CANCELLED, IngestionStatus.DELETED})
 
 
@@ -56,9 +50,6 @@ class Stage:
         return frozenset({self.entry, self.active})
 
 
-#: Parse covers chunking too: Docling converts and chunks in one pass, so
-#: splitting them would buy a queue hop and no isolation. `chunking` is the
-#: state a parsed job rests in while it waits for an embedding worker.
 STAGES: dict[StageName, Stage] = {
     StageName.PARSE: Stage(
         StageName.PARSE,
@@ -72,9 +63,6 @@ STAGES: dict[StageName, Stage] = {
         active=IngestionStatus.EMBEDDING,
         done=IngestionStatus.INDEXING,
     ),
-    #: Indexing has no separate pending marker: writing an embedded batch
-    #: into the store is the same step as waiting to. The lease still
-    #: distinguishes a live holder from a redelivery.
     StageName.INDEX: Stage(
         StageName.INDEX,
         entry=IngestionStatus.INDEXING,
@@ -94,9 +82,6 @@ def stage_for(name: StageName) -> Stage:
     return STAGES[name]
 
 
-#: The stage a job waits for, by the state it rests in between stages. Every
-#: message a worker receives is sent by Control for one of these, whether a
-#: request or a completed stage put the job there.
 WAITING_FOR: dict[IngestionStatus, StageName] = {
     stage.entry: stage.name for stage in STAGES.values()
 }

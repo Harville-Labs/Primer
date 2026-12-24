@@ -43,9 +43,6 @@ from primer_ingestion.pictures import PictureReader, build_picture_reader, read_
 
 logger = logging.getLogger(__name__)
 
-#: Only the formats Primer claims to support. Docling reads many more, and
-#: allowing them here would accept uploads the rest of the system - quotas,
-#: citations, the UI - has never been designed for.
 FORMATS_BY_MEDIA_TYPE: dict[str, InputFormat] = {
     PDF_MEDIA_TYPE: InputFormat.PDF,
     DOCX_MEDIA_TYPE: InputFormat.DOCX,
@@ -54,9 +51,6 @@ FORMATS_BY_MEDIA_TYPE: dict[str, InputFormat] = {
     "text/plain": InputFormat.MD,
 }
 
-#: Extensions Docling infers format from. The source object is stored under
-#: its hash, so the working copy has to be renamed to something Docling can
-#: recognize before conversion.
 EXTENSIONS: dict[InputFormat, str] = {
     InputFormat.PDF: ".pdf",
     InputFormat.DOCX: ".docx",
@@ -123,8 +117,6 @@ def working_copy(source: Path, suffix: str) -> Generator[Path]:
         try:
             yield target
         finally:
-            # TemporaryDirectory cannot remove a read-only file on every
-            # platform, so the mode is restored before it tries.
             target.chmod(stat.S_IRUSR | stat.S_IWUSR)
 
 
@@ -217,8 +209,6 @@ class DocumentParser:
         """
         if media_type == PNG_MEDIA_TYPE:
             self._require_captioner()
-            # Not Docling at all: the description is the vision model's, so
-            # a different model is a different conversion.
             return image_conversion_key(self._settings.vision_model or "")
         ocr = "ocr" if self._settings.enable_ocr else "no-ocr"
         key = f"{self.format_for(media_type).value}-docling-{DOCLING_VERSION}-{ocr}"

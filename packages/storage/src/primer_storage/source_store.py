@@ -24,7 +24,6 @@ from anyio import to_thread
 
 from primer_storage.backends import open_filesystem, probe
 
-#: Enough to cover every signature below without buffering a whole file.
 PREFIX_BYTES = 8192
 
 PDF_MEDIA_TYPE = "application/pdf"
@@ -32,14 +31,6 @@ DOCX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingm
 PPTX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 PNG_MEDIA_TYPE = "image/png"
 
-#: Text PDF, DOCX, PPTX, Markdown, and plain text. A document whose text can
-#: only be recovered by OCR is accepted here and resolved later by the
-#: parser, which is the first stage able to see whether anything readable
-#: came out.
-#:
-#: Only the OOXML formats. The legacy binary .doc and .ppt need a converter
-#: process Primer does not run, and accepting them would mean failing them
-#: after the upload rather than before it.
 SUPPORTED_EXTENSIONS = {
     ".pdf": PDF_MEDIA_TYPE,
     ".docx": DOCX_MEDIA_TYPE,
@@ -49,20 +40,11 @@ SUPPORTED_EXTENSIONS = {
     ".txt": "text/plain",
 }
 
-#: What a library takes from Studio, and only from Studio. A picture is
-#: indexed by what a vision model says it shows, which is worth doing for an
-#: image whose recipe Primer recorded and is not a promise to make about any
-#: photograph someone uploads - so ordinary uploads still refuse it, and
-#: the one caller that may store one names this table instead.
 IMAGE_EXTENSIONS = {".png": PNG_MEDIA_TYPE}
 
-#: OOXML formats are ZIP containers and share a signature, so the extension
-#: is what distinguishes them. That is safe here only because the signature
-#: still has to agree: a text file named .pptx is rejected either way.
 OOXML_MEDIA_TYPES = frozenset({DOCX_MEDIA_TYPE, PPTX_MEDIA_TYPE})
 
 PDF_SIGNATURE = b"%PDF-"
-#: DOCX is a ZIP container; this is the local file header every one starts with.
 ZIP_SIGNATURE = b"PK\x03\x04"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
@@ -93,8 +75,6 @@ class StoredSource:
     sha256: str
     byte_size: int
     media_type: str
-    #: True when identical bytes were already stored. Callers still create a
-    #: new version; only the underlying object is shared.
     deduplicated: bool
 
 
@@ -117,10 +97,6 @@ def _looks_like_text(prefix: bytes) -> bool:
     return False
 
 
-#: How each accepted extension is named to a person. Deduplicated on the way
-#: out, because `.md` and `.markdown` are one format to everyone but the
-#: filesystem. A test holds this in step with `SUPPORTED_EXTENSIONS`, which
-#: is the drift that put PPTX in the table and left it out of the sentence.
 FORMAT_NAMES = {
     ".pdf": "PDF",
     ".docx": "DOCX",

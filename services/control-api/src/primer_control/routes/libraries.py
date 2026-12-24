@@ -51,9 +51,6 @@ class LibraryCreate(BaseModel):
 
 
 class LibraryUpdate(LibraryCreate):
-    #: Optimistic concurrency: when supplied, a rename only applies if the
-    #: caller saw the current state, so two editors cannot silently overwrite
-    #: each other.
     expected_updated_at: datetime | None = None
 
 
@@ -92,8 +89,6 @@ async def summarize_one(repository: LibraryRepository, library: Library) -> Libr
 async def list_libraries(principal: CurrentPrincipal, session: Session) -> list[LibrarySummary]:
     repository = LibraryRepository(session)
     libraries = await repository.find_all(where=access.readable(principal.user_id))
-    # One grouped query for the whole list rather than one per library: this
-    # is the layout's load on every page, not a detail view.
     counts = await repository.document_counts([library.id for library in libraries])
     return [summarize(library, counts[library.id]) for library in libraries]
 
@@ -112,7 +107,6 @@ async def create_library(
 class LibraryDuplicate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    #: Optional. Left out, the copy is named after the original.
     name: str | None = Field(default=None, min_length=1, max_length=120)
 
 
@@ -209,8 +203,6 @@ class LibraryShareCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    #: An email address rather than a user id. Sharing is a decision about a
-    #: person, and an id is not something the person deciding can check.
     email: str = Field(min_length=3, max_length=320)
 
 
@@ -286,9 +278,6 @@ async def share_library(
             ),
         )
     if len(candidates) > 1:
-        # The identity provider is asserting one address for several
-        # accounts. Picking one would share a private library with whichever
-        # happened to sort first, and nobody would notice until it mattered.
         raise ProblemError(
             code=ErrorCode.CONFLICT,
             title="That address matches more than one account",

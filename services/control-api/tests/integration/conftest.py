@@ -15,13 +15,14 @@ import pytest_asyncio
 from control_credentials import FORWARDED, SERVICE_TOKEN, WORKER_TOKEN
 from control_support import ServiceClient, UserClient
 from httpx2 import ASGITransport, AsyncClient
-from primer_control.app import create_app
-from primer_control.config import Settings
-from primer_control.migrations import upgrade_to_head
 from primer_service.db import Database, as_sync_url
 from primer_storage import SourceStore
 from sqlalchemy.ext.asyncio import AsyncEngine
 from testcontainers.community.postgres import PostgresContainer
+
+from primer_control.app import create_app
+from primer_control.config import Settings
+from primer_control.migrations import upgrade_to_head
 
 POSTGRES_IMAGE = "postgres:17"
 
@@ -74,22 +75,15 @@ async def clean_tables(database: Database) -> AsyncIterator[AsyncEngine]:
     from sqlalchemy import text
 
     async with database.engine.begin() as connection:
-        await connection.execute(
-            text(
-                "TRUNCATE control.libraries, control.users, control.source_objects "
-                "RESTART IDENTITY CASCADE"
-            )
-        )
+        await connection.execute(text(
+            "TRUNCATE control.libraries, control.users, control.source_objects "
+            "RESTART IDENTITY CASCADE"
+        ))
     yield database.engine
 
 
-#: Small enough that a test can exceed it with a readable literal.
 MAX_UPLOAD_BYTES = 4096
 
-#: What Chat presents to the authorization API, and what the workers present
-#: to the job API. Different, so a test can prove each reaches only its own.
-
-#: Two, so the retry budget can be exhausted in a readable number of steps.
 MAX_JOB_ATTEMPTS = 2
 
 
@@ -129,9 +123,6 @@ async def client(
 
 @pytest.fixture
 def owner(client: AsyncClient) -> UserClient:
-    # With an address, because the proxy sends one and sharing needs it to
-    # name people by. A fixture without one would make every sharing test
-    # set up its own identity.
     return UserClient(client, "oidc-owner", email="owner@example.edu")
 
 

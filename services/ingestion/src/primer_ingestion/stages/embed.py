@@ -61,11 +61,6 @@ class EmbedStage:
         principal = worker_principal(claim.owner_user_id)
         batches = batched(chunks, self._settings.index_batch_size, strict=False)
         with ThreadPoolExecutor(max_workers=self._settings.index_concurrency) as pool:
-            # Consumed, not just submitted, so the first refused batch raises
-            # here - and `map` cancels every batch it has not started when
-            # that happens, so a Retrieval that has just refused part of a
-            # document is not sent the rest. A retry rewrites every batch;
-            # the ones that landed are overwritten in place.
             for _ in pool.map(lambda batch: self._index_batch(claim, principal, batch), batches):
                 pass
         logger.info("job %s: indexed %d chunks", claim.job_id, len(chunks))
@@ -73,25 +68,21 @@ class EmbedStage:
     def _index_batch(
         self, claim: JobClaim, principal: Principal, batch: Sequence[DocumentChunk]
     ) -> None:
-        self._index.index(
-            IndexRequest(
+        self._index.index(IndexRequest(
+            principal=principal,
+            library_id=claim.library_id,
+            document_version_id=claim.document_version_id,
+            generation_id=claim.generation_id,
+            chunks=tuple(batch),
+        ))
+        if self._extractor is not None:
+            self._index.index_graph(GraphIndexRequest(
                 principal=principal,
                 library_id=claim.library_id,
                 document_version_id=claim.document_version_id,
                 generation_id=claim.generation_id,
-                chunks=tuple(batch),
-            )
-        )
-        if self._extractor is not None:
-            self._index.index_graph(
-                GraphIndexRequest(
-                    principal=principal,
-                    library_id=claim.library_id,
-                    document_version_id=claim.document_version_id,
-                    generation_id=claim.generation_id,
-                    graphs=tuple(self._extractor.extract(batch)),
-                )
-            )
+                graphs=tuple(self._extractor.extract(batch)),
+            ))
 
     def _load(self, claim: JobClaim) -> list[DocumentChunk]:
         try:
@@ -99,9 +90,6 @@ class EmbedStage:
                 claim.document_version_id, claim.generation_id, CHUNKS_ARTIFACT
             )
         except FileNotFoundError as error:
-            # The parse stage completed, so this artifact should exist. If it
-            # does not, this generation cannot be rebuilt from here and
-            # retrying the embed stage forever would not help.
             raise PermanentStageError(
                 "chunks_missing",
                 "The parsed chunks for this generation are no longer available.",

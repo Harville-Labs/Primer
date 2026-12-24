@@ -19,9 +19,10 @@ import pytest
 from fastapi.testclient import TestClient
 from haystack import Document
 from primer_contracts.identity import Principal
+from pydantic import ValidationError
+
 from primer_retrieval.app import create_app
 from primer_retrieval.config import Settings
-from pydantic import ValidationError
 
 SERVICE_TOKEN = "test-service-token"  # noqa: S105 - a fixture value, not a real credential
 
@@ -90,7 +91,6 @@ def delete_body() -> dict[str, Any]:
 
 @pytest.mark.parametrize("route", ["/internal/v1/delete", "/internal/v1/purge"])
 def test_an_unreachable_graph_fails_erasure_by_name(route: str) -> None:
-    # Port 1 refuses at once, so this is an outage without a wait.
     client = build_client(graph_url="bolt://127.0.0.1:1", graph_timeout_seconds=2)
     body = delete_body()
     if route.endswith("purge"):

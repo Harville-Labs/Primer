@@ -29,12 +29,8 @@ class ProviderTarget(BaseModel):
     model: str = Field(min_length=1)
     api_key: SecretStr | None = None
     timeout_seconds: float = Field(default=60.0, gt=0)
-    #: Required, not optional. A context window Primer does not know is a
-    #: context window Primer will overrun, and the failure arrives as a
-    #: truncated answer rather than an error.
     max_context_tokens: int = Field(gt=0)
 
-    #: Declared by the operator. Never inferred from the model's name.
     supports_tools: bool = False
     supports_json: bool = False
 

@@ -9,11 +9,12 @@ then connect as the role they made.
 from __future__ import annotations
 
 import pytest
-from primer_control.migrations import upgrade_to_head
 from primer_service.db import as_sync_url
 from primer_service.migrations import RUNTIME_PASSWORD_ENV, RUNTIME_ROLE_ENV
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import ProgrammingError
+
+from primer_control.migrations import upgrade_to_head
 
 ROLE = "primer_control_test"
 PASSWORD = 'it\'s a "password"; DROP ROLE x'  # noqa: S105 - a test value, quoting included
@@ -31,7 +32,6 @@ def _as_role(url: str, password: str = PASSWORD):
 def migrated_with_role(scratch_db_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     owner = create_engine(as_sync_url(scratch_db_url))
     with owner.begin() as connection:
-        # Another service's schema, made the way its own migrations would.
         connection.execute(text("CREATE SCHEMA chat"))
         connection.execute(text("CREATE TABLE chat.messages (body text)"))
         connection.execute(text("INSERT INTO chat.messages VALUES ('private')"))

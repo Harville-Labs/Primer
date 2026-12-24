@@ -60,9 +60,6 @@ class GenerationCount(WireModel):
 
     generation_id: UUID
     count: int = Field(ge=0)
-    #: Chunks the knowledge graph holds for the generation, counted the same
-    #: way and for the same reason. Zero for a generation indexed with no
-    #: extraction model, which has vectors and an empty graph.
     graph_count: int = Field(ge=0)
 
 
@@ -104,10 +101,6 @@ class LibraryScope(WireModel):
     generation_ids: tuple[UUID, ...] = ()
 
 
-#: How much of a library a question is about. A focused question reads the
-#: passages closest to it; a library-wide one reads passages chosen to cover
-#: the library's communities, most of which do not resemble the question.
-#: See ADR 0006.
 Breadth = Literal["focused", "library"]
 
 
@@ -132,9 +125,6 @@ class SearchResult(WireModel):
     chunks: tuple[RetrievedChunk, ...] = ()
 
 
-#: The most passages one listing returns. A scan reads each of them through
-#: a model, so a library larger than this is scanned in part, and the
-#: listing says how much was left out rather than reading all of it.
 MAX_PASSAGES = 2000
 
 
@@ -158,16 +148,13 @@ class Passage(WireModel):
     chunk_id: UUID
     document_id: UUID
     filename: str
-    #: Its position in the document, from zero.
     ordinal: int
     content: str
     locator: SourceLocator | None = None
 
 
 class PassagesResult(WireModel):
-    #: In reading order: by file, then by position within it.
     passages: tuple[Passage, ...] = ()
-    #: How many the library holds, of which `passages` is the first part.
     total: int = 0
 
 
@@ -231,7 +218,6 @@ class PurgeRequest(WireModel):
     principal: Principal
     library_id: UUID
     document_version_id: UUID
-    #: The generation to keep. None erases the version entirely.
     keep_generation_id: UUID | None = None
 
 
