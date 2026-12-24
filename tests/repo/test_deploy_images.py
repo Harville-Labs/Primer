@@ -76,3 +76,9 @@ def test_the_web_server_needs_no_installed_packages() -> None:
     assert not package.get("dependencies"), (
         "list it under devDependencies: the web image has no node_modules"
     )
+
+
+def test_images_with_transformers_load_no_kernels_from_the_hub() -> None:
+    """transformers otherwise downloads and runs compiled code when it loads a model on CUDA."""
+    for name in ("Dockerfile.worker", "Dockerfile.lab"):
+        assert "USE_HUB_KERNELS=NO" in (IMAGES / name).read_text(), name

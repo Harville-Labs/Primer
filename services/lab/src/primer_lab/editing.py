@@ -168,7 +168,7 @@ def _comparison_stream(
                 detail="Lab could not finish this run. The service log has the cause.",
             )
             put(GenerationFailed, problem=problem_of(request, failure))
-            return
+            raise
         baseline, edited = comparison.baseline.tokens, comparison.edited.tokens
         put(
             GenerationCompleted,

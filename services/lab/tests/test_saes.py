@@ -197,3 +197,18 @@ def test_an_operator_maps_saes_as_json_and_can_map_none(monkeypatch):
     assert Settings().lab_saes == {"me/model": "me/model-saes"}
     monkeypatch.setenv("PRIMER_LAB_SAES", "{}")
     assert Settings().lab_saes == {}
+
+
+def test_a_crash_while_attaching_is_reported_and_the_model_stays_usable(
+    weights_dir, hub, factory, published, monkeypatch
+):
+    def crash(*_: Any, **__: Any) -> None:
+        raise TypeError("a bug")
+
+    monkeypatch.setattr("primer_lab.host.fetch_saes", crash)
+    with lab_with_saes(weights_dir, hub, factory) as client:
+        status = settle(client)
+
+    assert status["ready"] is True
+    assert status["model"]["saes"]["state"] == "failed"
+    assert "could not be opened" in status["model"]["saes"]["error"]

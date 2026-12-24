@@ -21,10 +21,13 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 import fsspec
+from botocore.exceptions import BotoCoreError
 
 SUPPORTED_SCHEMES = {"file": None, "s3": "s3fs"}
 
 PROBE_DIRECTORY = ".primer-probe"
+
+STORAGE_ERRORS = (OSError, BotoCoreError)
 
 
 class UnsupportedStorage(ValueError):
@@ -64,8 +67,8 @@ def probe(fs: Any, root: str) -> bool:
 
     Proves the store is reachable and writable with the credentials this
     process has, which is what an upload needs; listing or checking that the
-    root exists would pass on a read-only mount. Raises on failure, as the
-    readiness registry expects of a probe that has something to say.
+    root exists would pass on a read-only mount. Raises one of
+    `STORAGE_ERRORS` when the store cannot do it.
     """
     directory = f"{root.rstrip('/')}/{PROBE_DIRECTORY}"
     key = f"{directory}/{uuid4().hex}"

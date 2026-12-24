@@ -32,22 +32,29 @@ import logging
 from dataclasses import dataclass
 
 import httpx2
+from pydantic import AliasChoices, BaseModel, Field, TypeAdapter
 
 logger = logging.getLogger(__name__)
 
 
-def _score_of(entry: dict) -> float:
-    """The relevance this server put on a passage, under either name.
+class _Entry(BaseModel):
+    """One passage's result, with its relevance under either server's name.
 
     `relevance_score` is Cohere's and llama-server's, and `score` is TEI's. Reading only one
     with a default is worse than failing: every passage comes back scored
     zero, the ordering still looks reranked because the indices are
     honoured, and a relevance floor then discards the entire result.
     """
-    for key in ("relevance_score", "score"):
-        if key in entry:
-            return float(entry[key])
-    raise KeyError(f"a rerank result carried no score: {sorted(entry)}")
+
+    index: int
+    score: float = Field(validation_alias=AliasChoices("relevance_score", "score"))
+
+
+class _Results(BaseModel):
+    results: list[_Entry]
+
+
+_ANSWER = TypeAdapter(_Results | list[_Entry])
 
 
 @dataclass(frozen=True)
@@ -91,10 +98,9 @@ class Reranker:
             },
         )
         response.raise_for_status()
-        body = response.json()
-        entries = body.get("results", body) if isinstance(body, dict) else body
-        ranked = [Reranked(index=int(entry["index"]), score=_score_of(entry)) for entry in entries]
-        return ranked[:keep]
+        answer = _ANSWER.validate_python(response.json())
+        entries = answer.results if isinstance(answer, _Results) else answer
+        return [Reranked(index=entry.index, score=entry.score) for entry in entries[:keep]]
 
 
 def reorder(
@@ -115,7 +121,7 @@ def reorder(
         return hits[:keep]
     try:
         ranked = reranker.rank(query, [text_of(hit) for hit in hits], keep)
-    except Exception:
+    except (httpx2.HTTPError, httpx2.InvalidURL, ValueError):
         logger.warning("reranking failed; falling back to the vector ordering", exc_info=True)
         return hits[:keep]
     if not ranked:

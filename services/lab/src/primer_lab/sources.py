@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+import httpx2
 from huggingface_hub import HfApi, snapshot_download
 from huggingface_hub.errors import (
     GatedRepoError,
@@ -187,7 +188,7 @@ def hub_errors(repository: str, revision: str | None) -> Generator[None]:
         raise ModelUnavailable(f"There is no public repository called {repository}.") from None
     except RevisionNotFoundError:
         raise ModelUnavailable(f"{repository} has no revision {revision!r}.") from None
-    except (HfHubHTTPError, OSError) as error:
+    except (HfHubHTTPError, httpx2.TransportError, OSError) as error:
         logger.warning("fetching %s failed: %s", repository, error)
         raise ModelUnavailable(
             f"Lab could not fetch {repository} from the model hub. Try again shortly.",

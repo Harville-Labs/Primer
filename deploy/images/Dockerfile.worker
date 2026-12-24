@@ -34,7 +34,8 @@ ENV HAYSTACK_TELEMETRY_ENABLED=False \
     PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    HF_HOME=/var/cache/primer/huggingface
+    HF_HOME=/var/cache/primer/huggingface \
+    USE_HUB_KERNELS=NO
 
 RUN apt-get update \
     && apt-get upgrade -y \

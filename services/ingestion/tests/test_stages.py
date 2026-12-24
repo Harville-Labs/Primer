@@ -358,7 +358,7 @@ def test_a_failed_retirement_does_not_fail_a_finished_job(
 
     class Broken(IndexStage):
         def retire_superseded(self, claim: JobClaim) -> None:
-            raise RuntimeError("retrieval unreachable")
+            raise StageError("retrieval_unavailable", "Retrieval could not be reached.")
 
     _after_activation(Broken(settings, artifacts=artifacts, index=RecordingIndex()), claim)
 

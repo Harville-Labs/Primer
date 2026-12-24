@@ -4,9 +4,8 @@ import { LabApi } from "./lab-client";
 
 describe("Lab not answering", () => {
   it("reaches the page as Lab being unreachable, not as a generic failure", async () => {
-    const lab = new LabApi({
-      fetch: () => Promise.reject(new TypeError("fetch failed")),
-    });
+    const refused = new TypeError("fetch failed");
+    const lab = new LabApi({ fetch: () => Promise.reject(refused) });
 
     const failure = await lab.status().catch((error: unknown) => error);
 
@@ -16,6 +15,7 @@ describe("Lab not answering", () => {
     expect(problem.status).toBe(503);
     expect(problem.title).toBe("Lab is unreachable");
     expect(problem.message).toMatch(/try again in a minute/);
+    expect(problem.cause).toBe(refused);
   });
 
   it("passes Lab’s own refusal through rather than renaming it", async () => {

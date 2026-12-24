@@ -105,7 +105,7 @@ class ProviderDiagnostics:
                     f"{target.base_url}/models",
                     headers={"Authorization": f"Bearer {target.secret}"},
                 )
-        except Exception as error:
+        except (httpx2.RequestError, httpx2.InvalidURL) as error:
             logger.warning("provider %s unreachable for %s: %s", target.base_url, role, error)
             return CheckResult(
                 ok=False,

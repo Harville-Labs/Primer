@@ -13,11 +13,13 @@ the transcript said the model stopped.
 
 from __future__ import annotations
 
+import json
+
 import httpx2
 import openai
 import pytest
 
-from primer_chat.failures import GENERIC, describe
+from primer_chat.failures import GENERIC, describe, is_endpoint_failure
 from primer_chat.generation import NoEndpoint
 
 
@@ -113,3 +115,21 @@ def test_the_underlying_error_text_is_never_forwarded() -> None:
     )
 
     assert secret not in detail
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        NoEndpoint("nothing is configured"),
+        status_error(openai.AuthenticationError, 401),
+        json.JSONDecodeError("not JSON", "<html>", 0),
+    ],
+)
+def test_the_endpoints_failures_are_told_from_primers(error: Exception) -> None:
+    """The stream raises a bug again after reporting it, and an outage it does not."""
+    group = ExceptionGroup("unhandled errors in a TaskGroup", [error])
+
+    assert is_endpoint_failure(error)
+    assert is_endpoint_failure(group)
+    assert not is_endpoint_failure(ExceptionGroup("two", [group, TypeError("a bug")]))
+    assert not is_endpoint_failure(TypeError("a bug"))

@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from botocore.exceptions import EndpointConnectionError
 
 from primer_storage import SourceStore, UnsupportedStorage, check_url
 from primer_storage.backends import PROBE_DIRECTORY, open_filesystem
@@ -90,5 +91,31 @@ async def test_the_readiness_probe_fails_on_a_store_that_cannot_be_written(
 ) -> None:
     """A read-only mount passes an existence check and fails every upload,
     which is the case the probe is for."""
-    with pytest.raises(PermissionError):
-        await store(read_only_root).check()
+    assert await store(read_only_root).check() is False
+
+
+async def test_an_object_store_that_does_not_answer_is_not_ready(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """botocore's connection errors are not `OSError`s, and s3fs passes them on."""
+
+    def refused(*_: object) -> bool:
+        raise EndpointConnectionError(endpoint_url="http://object-store")
+
+    monkeypatch.setattr("primer_storage.source_store.probe", refused)
+
+    assert not await SourceStore("s3://primer-sources", max_bytes=1).check()
+
+
+def test_a_source_that_cannot_be_deleted_is_logged(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """What stays behind is a document's bytes, so the log has to say so."""
+    store = SourceStore(f"file://{tmp_path}", max_bytes=1)
+    (tmp_path / "sources" / "stuck").mkdir(parents=True)
+
+    store.remove("gone")
+    assert caplog.records == []
+
+    store.remove("stuck")
+    assert "could not delete the stored source stuck" in caplog.text

@@ -131,5 +131,5 @@ def configure_logging(service: str, *, level: int = logging.INFO) -> None:
     root.addHandler(handler)
     root.setLevel(level)
 
-    for noisy in ("uvicorn.access", "httpx", "httpcore"):
+    for noisy in ("uvicorn.access", "httpx", "httpx2", "httpcore", "httpcore2"):
         logging.getLogger(noisy).setLevel(logging.WARNING)

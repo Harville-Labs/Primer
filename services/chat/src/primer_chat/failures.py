@@ -21,6 +21,8 @@ business forwarding it verbatim into a transcript.
 
 from __future__ import annotations
 
+import json
+
 import openai
 
 from primer_chat.generation import NoEndpoint
@@ -69,6 +71,8 @@ FAILURES: tuple[tuple[type[BaseException], str, str], ...] = (
     ),
 )
 
+ENDPOINT_FAILURES = (NoEndpoint, openai.OpenAIError, json.JSONDecodeError)
+
 GENERIC = ("generation_failed", "The model stopped before finishing this answer.")
 
 
@@ -87,6 +91,13 @@ def cause_within(error: BaseException, kind: type[BaseException]) -> BaseExcepti
             if found is not None:
                 return found
     return None
+
+
+def is_endpoint_failure(error: Exception) -> bool:
+    """Whether the endpoint explains all of `error`, leaving no bug of Primer's in it."""
+    if isinstance(error, ExceptionGroup):
+        return error.split(ENDPOINT_FAILURES)[1] is None
+    return isinstance(error, ENDPOINT_FAILURES)
 
 
 def describe(error: BaseException) -> tuple[str, str]:

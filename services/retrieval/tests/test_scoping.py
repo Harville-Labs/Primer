@@ -8,13 +8,14 @@ so these tests cannot pass by accident.
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
 from haystack import Document
 from primer_contracts.identity import Principal
 from pydantic import ValidationError
+from qdrant_client.http.exceptions import ResponseHandlingException
 
 from primer_retrieval.app import create_app
 from primer_retrieval.config import Settings
@@ -46,6 +47,13 @@ class CountingStore:
 
     def count_documents_by_filter(self, filters: dict[str, Any]) -> int:
         return 0
+
+
+class UnreachableStore:
+    """A store whose collection cannot be opened, as Qdrant's client says it."""
+
+    def count_documents_by_filter(self, filters: dict[str, Any]) -> int:
+        raise ResponseHandlingException(ConnectionError("Connection refused"))
 
 
 class RecordingEmbedder:
@@ -402,7 +410,7 @@ def test_readiness_reports_a_store_it_cannot_reach() -> None:
         Settings(
             internal_api_token=SERVICE_TOKEN, worker_token=SERVICE_TOKEN, embedding_dimensions=8
         ),
-        store=tripwire(),
+        store=cast(Any, UnreachableStore()),
         verify_embedder=lambda _consequence: None,
         document_embedder=tripwire(),
         text_embedder=tripwire(),

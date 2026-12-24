@@ -11,6 +11,7 @@ import logging
 from typing import Any
 
 from haystack.tools import Tool
+from haystack.tools.errors import ToolInvocationError
 from haystack_integrations.tools.mcp import (
     MCPError,
     MCPServerInfo,
@@ -79,12 +80,12 @@ class HaystackToolInvoker:
     def invoke(self, tool_name: str, arguments: dict[str, Any]) -> str:
         server = self._configuration.server_for(tool_name)
         if server is None:
-            raise LookupError(f"no configured server exposes {tool_name}")
+            raise ToolInvocationError(f"no configured server exposes {tool_name}", tool_name)
 
         toolset = self._connected(server.name)
         if toolset is None:
-            raise ConnectionError(f"{server.name} is unreachable")
+            raise ToolInvocationError(f"{server.name} is unreachable", tool_name)
         tool = next((candidate for candidate in toolset.tools if candidate.name == tool_name), None)
         if tool is None:
-            raise LookupError(f"{server.name} does not expose {tool_name}")
+            raise ToolInvocationError(f"{server.name} does not expose {tool_name}", tool_name)
         return str(tool.invoke(**arguments))

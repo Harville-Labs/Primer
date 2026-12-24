@@ -14,6 +14,8 @@ from collections.abc import AsyncIterator, Sequence
 from typing import Any
 from uuid import UUID
 
+import httpx2
+import openai
 from haystack.dataclasses import ToolCall
 from haystack.tools import Tool
 from httpx2 import AsyncClient, Response
@@ -194,8 +196,14 @@ class FakeGenerator:
             return
         for index, fragment in enumerate(self.fragments):
             if self.fail and index == 1:
-                raise RuntimeError("the endpoint went away")
+                raise endpoint_went_away()
             yield fragment
+
+
+def endpoint_went_away() -> openai.APIError:
+    """What the OpenAI client raises for an error sent partway through a stream."""
+    request = httpx2.Request("POST", "http://endpoint/v1/chat/completions")
+    return openai.APIError("the endpoint went away", request, body=None)
 
 
 def parse_events(body: str) -> list[dict[str, Any]]:

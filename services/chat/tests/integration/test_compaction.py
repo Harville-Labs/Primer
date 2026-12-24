@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from chat_support import ChatUser, FakeGenerator, deployment
+from chat_support import ChatUser, FakeGenerator, deployment, endpoint_went_away
 from haystack.dataclasses import ToolCall
 from haystack.tools import Tool
 from httpx2 import AsyncClient
@@ -72,7 +72,7 @@ class Summarizer(FakeGenerator):
         if system_prompt == SUMMARY_SYSTEM_PROMPT:
             self.summaries.append(user_prompt)
             if self.fail_summary:
-                raise RuntimeError("the summarizer went away")
+                raise endpoint_went_away()
             yield Fragment(Channel.ANSWER, self.summary)
             return
         async for fragment in super().stream(

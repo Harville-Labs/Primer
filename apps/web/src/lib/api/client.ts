@@ -26,8 +26,8 @@ export class ApiError extends Error {
   readonly title: string;
   readonly requestId: string | null;
 
-  constructor(problem: ProblemDetail) {
-    super(problem.detail ?? problem.title);
+  constructor(problem: ProblemDetail, options?: ErrorOptions) {
+    super(problem.detail ?? problem.title, options);
     this.name = "ApiError";
     this.status = problem.status;
     this.code = problem.code;

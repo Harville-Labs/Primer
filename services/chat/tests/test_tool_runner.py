@@ -9,6 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from haystack.tools.errors import ToolInvocationError
 from primer_contracts.chat import ToolPhase
 
 from primer_chat.tool_config import ToolConfiguration
@@ -31,7 +32,7 @@ class RecordingInvoker:
     def invoke(self, tool_name: str, arguments: dict[str, object]) -> str:
         self.calls.append((tool_name, arguments))
         if self.fail:
-            raise RuntimeError("connection string postgres://user:hunter2@db")
+            raise ToolInvocationError("connection string postgres://user:hunter2@db", tool_name)
         return self.output
 
 

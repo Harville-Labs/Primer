@@ -22,6 +22,7 @@ from __future__ import annotations
 import dataclasses
 import uuid
 
+import pytest
 from provider_stub import StubProvider
 
 from primer_chat.model_catalog import catalog
@@ -158,3 +159,13 @@ async def test_a_provider_whose_key_cannot_be_read_is_not_called() -> None:
 
     assert stub.requests == 0, "the endpoint was called despite an unusable key"
     assert listed.unreachable == ("Rotated",)
+
+
+@pytest.mark.parametrize("body", ["<html>", "[]", '{"data": null}', '{"data": [{"id": {}}]}'])
+async def test_an_answer_that_is_no_model_list_is_reported_not_raised(body: str) -> None:
+    async with StubProvider(body=body) as stub:
+        listed = await catalog([provider_at(stub.port, "Odd")], preferred_model=None)
+
+    assert listed.unreachable == ("Odd",)
+    assert listed.detail is not None
+    assert "did not answer usefully" in listed.detail

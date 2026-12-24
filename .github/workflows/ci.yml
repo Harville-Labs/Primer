@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: Harville-Labs/xfmt@v0.5.1
+      - uses: Harville-Labs/xfmt@v0.6.0
         with:
           args: --skip types --skip graph-types --skip web-types --skip chart
 

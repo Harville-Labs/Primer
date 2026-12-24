@@ -57,12 +57,9 @@ def test_readiness_reports_an_unreachable_database(disabled_client: TestClient) 
     assert response.json()["checks"]["database"] is False
 
 
-def test_a_probe_that_raises_counts_as_unready(tmp_path: Path) -> None:
-    def explode() -> bool:
-        raise RuntimeError("probe blew up")
-
+def test_one_failing_check_makes_the_service_unready(tmp_path: Path) -> None:
     registry = DependencyRegistry()
-    registry.register("storage", explode)
+    registry.register("storage", lambda: False)
     settings = reachable(tmp_path)
     app = create_app(
         settings, dependencies=registry, database=ReachableDatabase(settings.database_url)

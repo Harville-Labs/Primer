@@ -22,6 +22,7 @@ from primer_contracts.chat import (
     ReasoningDelta,
     StreamError,
 )
+from primer_service.db import DATABASE_ERRORS
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from primer_chat.models import Message
@@ -73,7 +74,7 @@ async def abandon(session: AsyncSession, relayed: Relayed) -> None:
 
     Reloaded first: the turn may have finished in the moment before the
     reader left, and a completed answer must not be marked failed. Run while
-    a cancellation is unwinding, so a failure here is logged rather than
+    a cancellation is unwinding, so a database failure is logged rather than
     raised - raising would replace the cancellation with an unrelated error.
     """
     if relayed.message_id is None:
@@ -92,5 +93,5 @@ async def abandon(session: AsyncSession, relayed: Relayed) -> None:
             error_code=INTERRUPTED,
         )
         await session.commit()
-    except Exception:
+    except DATABASE_ERRORS:
         logger.exception("message %s: could not store the interrupted answer", relayed.message_id)

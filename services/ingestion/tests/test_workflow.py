@@ -11,6 +11,8 @@ import uuid
 from uuid import UUID
 
 import pytest
+from celery.canvas import Signature
+from celery.exceptions import Retry
 from primer_contracts.documents import IngestionStatus
 from primer_contracts.ingestion import (
     ClaimOutcome,
@@ -24,10 +26,14 @@ from primer_contracts.ingestion import (
 
 from primer_ingestion.celery_app import QUEUE_NAMES, TASK_NAMES
 from primer_ingestion.config import Settings
+from primer_ingestion.control_client import ControlClient
 from primer_ingestion.errors import PermanentStageError, StageError, UnsupportedDocument
 from primer_ingestion.tasks import (
+    HANDLERS,
     backoff_seconds,
     execute_stage,
+    parse_job,
+    run_task,
     stage_unavailable,
 )
 
@@ -193,15 +199,33 @@ def test_an_exhausted_retry_budget_fails_terminally() -> None:
 def test_an_unexpected_exception_reports_a_sanitized_code() -> None:
     """A stack trace belongs in the log, not in a field a user can read."""
     control = FakeControl()
-    handler = RecordingStage(RuntimeError("connection string postgres://user:hunter2@db"))
+    bug = RuntimeError("connection string postgres://user:hunter2@db")
 
-    result = run(StageName.PARSE, control, handler)
+    with pytest.raises(StageError) as raised:
+        run(StageName.PARSE, control, RecordingStage(bug))
 
+    assert raised.value.__cause__ is bug
     failure = control.failures[0]
     assert failure.code == "stage_error"
     assert failure.detail is not None
     assert "hunter2" not in failure.detail
-    assert result.retry is True
+    assert failure.disposition is FailureDisposition.RETRY
+
+
+@pytest.mark.parametrize(("retries", "raises"), [(0, Retry), (Settings().max_retries, StageError)])
+def test_a_crashed_stage_is_retried_until_its_budget_is_spent(
+    monkeypatch: pytest.MonkeyPatch, retries: int, raises: type[Exception]
+) -> None:
+    """The bug fails the Celery task only once nothing will try the job again."""
+    monkeypatch.setattr(ControlClient, "__enter__", lambda _: FakeControl())
+    monkeypatch.setitem(HANDLERS, StageName.PARSE, RecordingStage(RuntimeError("a bug")))
+    monkeypatch.setattr(Signature, "apply_async", lambda *_, **__: None)
+    parse_job.push_request(id="1", retries=retries, args=[str(JOB_ID)], called_directly=False)
+    try:
+        with pytest.raises(raises):
+            run_task(parse_job, StageName.PARSE, str(JOB_ID))
+    finally:
+        parse_job.pop_request()
 
 
 def test_a_stage_with_no_handler_fails_permanently() -> None:

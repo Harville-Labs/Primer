@@ -64,8 +64,8 @@ export class LabApi {
     let response: Response;
     try {
       response = await this.fetch(`${this.baseUrl}${path}`, init);
-    } catch {
-      throw new ApiError(LAB_UNREACHABLE);
+    } catch (error) {
+      throw new ApiError(LAB_UNREACHABLE, { cause: error });
     }
     if (!response.ok) {
       let problem: ProblemDetail;
