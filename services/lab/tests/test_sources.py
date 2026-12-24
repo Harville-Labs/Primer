@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from primer_contracts.lab_status import HubModel, LocalModel
 
@@ -175,7 +175,7 @@ def test_a_multimodal_architecture_with_no_text_only_class_is_fetched(
 
 def test_a_hub_that_does_not_answer_is_said_to_be_the_hub(weights_dir, hub, monkeypatch):
     def refused(*_: Any) -> None:
-        raise httpx.ConnectError("Connection refused")
+        raise httpx2.ConnectError("Connection refused")
 
     monkeypatch.setattr(hub, "describe", refused)
     with pytest.raises(ModelUnavailable, match="could not fetch someone/tiny-qwen") as raised:
