@@ -38,7 +38,6 @@ router = APIRouter(
     tags=["internal"],
     dependencies=[Depends(require_credential("worker_token"))],
     include_in_schema=False,
-    # Commit before the response is sent; see primer_*.durable.
     route_class=DurableRoute,
 )
 

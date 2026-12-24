@@ -16,6 +16,7 @@ from __future__ import annotations
 import httpx2
 import openai
 import pytest
+
 from primer_chat.failures import GENERIC, describe
 from primer_chat.generation import NoEndpoint
 
@@ -102,7 +103,7 @@ def test_the_underlying_error_text_is_never_forwarded() -> None:
     Primer has no business copying that into a transcript, which is why
     these details are written here rather than taken from the response.
     """
-    secret = "sk-abcdef123456"  # noqa: S105 - the point is that it must not be echoed
+    secret = "sk-abcdef123456"
     request = httpx2.Request("POST", "http://endpoint/v1/chat/completions")
     response = httpx2.Response(
         401, request=request, json={"error": {"message": f"Invalid API Key: {secret}"}}

@@ -2,6 +2,7 @@ import math
 
 import numpy as np
 import pytest
+
 from primer_anomaly import (
     EmptySequence,
     entropy_bits,

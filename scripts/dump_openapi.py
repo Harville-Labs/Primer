@@ -34,10 +34,8 @@ def schemas() -> dict[str, dict[str, Any]]:
     return {
         "control": create_control(ControlSettings(auth_mode="disabled")).openapi(),
         "chat": create_chat(ChatSettings(auth_mode="disabled")).openapi(),
-        # The graph is required, but the driver connects on first use and
-        # nothing here is served, so a URL nobody answers on is enough.
         "retrieval": create_retrieval(
-            RetrievalSettings(graph_url="bolt://localhost:7687", graph_password="unused")  # noqa: S106
+            RetrievalSettings(graph_url="bolt://localhost:7687", graph_password="unused")
         ).openapi(),
         "lab": create_lab(LabSettings()).openapi(),
     }
@@ -48,9 +46,6 @@ def write() -> list[Path]:
     written = []
     for name, schema in schemas().items():
         path = SCHEMAS / f"{name}.json"
-        # Sorted keys and a trailing newline: the output has to be
-        # byte-identical between runs, or the check that it has not drifted
-        # would fail on the order a dict happened to come out in.
         path.write_text(json.dumps(schema, indent=2, sort_keys=True) + "\n")
         written.append(path)
     return written

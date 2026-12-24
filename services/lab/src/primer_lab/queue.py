@@ -30,7 +30,6 @@ class RunTimedOut(RuntimeError):
         self.seconds = seconds
 
 
-#: Told how many runs are ahead each time that changes; 0 means running now.
 PositionCallback = Callable[[int], Awaitable[None]]
 
 
@@ -42,7 +41,6 @@ class _Ticket:
 class RunQueue:
     def __init__(self, *, max_waiting: int) -> None:
         self._max_waiting = max_waiting
-        #: The head is the run in progress; everything after it is waiting.
         self._tickets: list[_Ticket] = []
 
     @property
@@ -90,8 +88,6 @@ class RunQueue:
             if ahead != reported:
                 reported = ahead
                 if on_position is not None:
-                    # The queue can move while this awaits; the loop reads
-                    # the position again rather than trusting this one.
                     await on_position(ahead)
                     continue
             if ahead == 0:
@@ -100,8 +96,6 @@ class RunQueue:
             ticket.moved.clear()
 
     def _finished(self, ticket: _Ticket, done: asyncio.Future[Any]) -> None:
-        # An abandoned run's failure has nobody left to receive it. Reading
-        # it here marks it seen, so asyncio does not log it as lost.
         if not done.cancelled():
             done.exception()
         self._leave(ticket)

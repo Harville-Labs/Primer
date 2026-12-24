@@ -13,13 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from control_support import UserClient
-
-
-async def create_library(user: UserClient, name: str = "Counted") -> dict[str, Any]:
-    response = await user.post("/api/v1/libraries", {"name": name})
-    assert response.status_code == 201, response.text
-    return response.json()
+from control_support import UserClient, create_library
 
 
 async def listed(user: UserClient, library_id: str) -> list[dict[str, Any]]:

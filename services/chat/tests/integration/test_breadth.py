@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from chat_support import LIBRARY_ID, ChatUser, FakeRetrieval
+
 from primer_chat.clients import SearchRefused
 
 QUESTION = "What are the main themes here?"

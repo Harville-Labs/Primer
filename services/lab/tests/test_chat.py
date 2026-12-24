@@ -23,8 +23,6 @@ CONVERSATION = [
     {"role": "assistant", "content": "w7 w7"},
     {"role": "user", "content": "w12 world"},
 ]
-#: Pushes one MLP neuron at the last layer far from anything it does on its
-#: own, which is the edit a person steering a model by a neuron makes.
 SHIFT = {"site": "mlp_neuron", "layer": 1, "index": 2, "op": "add", "value": 200.0}
 
 
@@ -70,7 +68,6 @@ def test_with_the_edits_cleared_the_reply_is_the_models_own(chatty, weights_dir)
     """Clearing the steering has to give back the model untouched, not a weaker edit."""
     last = replied(chatty, interventions=[])
 
-    # transformers types `generate` against a protocol its own models do not satisfy.
     reference = cast(Any, Qwen3ForCausalLM.from_pretrained(weights_dir / "chatty"))
     prompt = torch.tensor([ids(last["prompt"])])
     expected = reference.generate(prompt, max_new_tokens=6, do_sample=False)[0, prompt.shape[1] :]
@@ -85,7 +82,6 @@ def test_shifting_a_neuron_changes_the_reply_and_leaves_the_unsteered_one_alone(
 
     assert steered["edited"] != steered["baseline"]
     assert steered["diverged_at"] is not None
-    # The comparison is only fair if steering one reply did not touch the other.
     assert steered["baseline"] == plain["baseline"]
 
 

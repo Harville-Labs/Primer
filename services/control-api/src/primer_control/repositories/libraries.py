@@ -65,9 +65,6 @@ class LibraryRepository:
             .group_by(Document.library_id)
         )
         counted: dict[UUID, int] = {row.library_id: row.documents for row in result.all()}
-        # Every library asked about gets an answer: a library with no
-        # documents is absent from the grouped result, and leaving it out
-        # would make the caller guess between "none" and "not counted".
         return {library_id: counted.get(library_id, 0) for library_id in library_ids}
 
     async def rename(self, library: Library, name: str) -> Library:

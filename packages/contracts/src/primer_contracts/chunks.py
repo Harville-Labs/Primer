@@ -26,24 +26,15 @@ class DocumentChunk(WireModel):
     """
 
     chunk_id: UUID
-    #: Position within the version, so a citation can be resolved back to a
-    #: place in the document even if chunking parameters later change.
     ordinal: int = Field(ge=0)
 
     library_id: UUID
     document_id: UUID
     document_version_id: UUID
     owner_user_id: UUID
-    #: Which index build this chunk belongs to. Retrieval filters on the
-    #: active generation, so a half-written rebuild is never searchable.
     generation_id: UUID
 
-    #: Exactly what the document says, and what a citation quotes. Never
-    #: augmented: an excerpt a reader cannot find in the source is a
-    #: fabrication, however useful it was for matching.
     content: str = Field(min_length=1)
-    #: What gets embedded. Headings are prepended here because a passage read
-    #: without its section title often loses the subject it is about.
     embedding_text: str = Field(min_length=1)
 
     locator: SourceLocator = SourceLocator()

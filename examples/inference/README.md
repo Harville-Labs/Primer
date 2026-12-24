@@ -5,8 +5,12 @@ manifests are the same servers standing alone, for running them outside a
 Primer release: shared between several, or in a namespace of their own.
 
 Both are llama.cpp's `llama-server`, the image Primer bundles, published
-for amd64 and arm64. They run on CPU as written; each manifest says which
-image tag and limit to change for an NVIDIA GPU.
+for amd64 and arm64. They run on CPU as written. For an NVIDIA GPU, change
+the image tag to `server-cuda-b11804` (CUDA 12) or `server-cuda13-b11804`
+(CUDA 13, which a GB10 needs), and add an `nvidia.com/gpu: 1` limit.
+
+The model caches use the cluster's default storage class. Set
+`storageClassName` in `volumeClaimTemplates` to choose another.
 
 | File | Serves | Model |
 | --- | --- | --- |

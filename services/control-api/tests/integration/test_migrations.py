@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import sqlalchemy as sa
-from primer_control.migrations import check_for_drift, downgrade_to_base, upgrade_to_head
 from primer_service.db import as_sync_url
 from sqlalchemy import create_engine
+
+from primer_control.migrations import check_for_drift, downgrade_to_base, upgrade_to_head
 
 
 def test_upgrade_creates_the_control_schema(migrated_url: str) -> None:

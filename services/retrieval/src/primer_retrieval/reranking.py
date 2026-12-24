@@ -82,17 +82,6 @@ class Reranker:
             f"{self._base_url}/rerank",
             timeout=self._timeout,
             headers={"Authorization": f"Bearer {self._api_key or 'none'}"},
-            # The passages are sent under both names because the servers
-            # that speak this endpoint do not agree on one.
-            # text-embeddings-inference reads `texts` and rejects a request
-            # without it; llama-server, Cohere, vLLM and Jina read `documents`. Sending
-            # both satisfies either, and the one that is not read is
-            # ignored rather than refused - checked against TEI, which
-            # accepts the pair and answers normally.
-            #
-            # Probing instead would mean a wasted round trip on every
-            # deployment whose server was not guessed first, and hardcoding
-            # one would make Primer's choice of endpoint a fork.
             json={
                 "model": self._model,
                 "query": query,
@@ -103,8 +92,6 @@ class Reranker:
         )
         response.raise_for_status()
         body = response.json()
-        # Servers differ on the envelope - some return a bare list, some wrap
-        # it in `results` - and agree on the entries.
         entries = body.get("results", body) if isinstance(body, dict) else body
         ranked = [Reranked(index=int(entry["index"]), score=_score_of(entry)) for entry in entries]
         return ranked[:keep]
@@ -133,20 +120,11 @@ def reorder(
         return hits[:keep]
     if not ranked:
         return hits[:keep]
-    # An index the server invented would be a passage nobody retrieved, so
-    # anything out of range is dropped rather than trusted.
     kept = []
     for entry in ranked:
         if not 0 <= entry.index < len(hits):
             continue
         hit = hits[entry.index]
-        # The reranker's score replaces the vector one, because from here on
-        # it is the score that means something: it decided this ordering, and
-        # leaving the cosine value in place would report a number that no
-        # longer explains the position it sits at. A relevance floor reading
-        # these would also be comparing against the wrong scale entirely -
-        # cosine from this embedding model runs about 0.19 to 0.69, while a
-        # cross-encoder's output is far wider and differently shaped.
         hit.score = entry.score
         kept.append(hit)
     return kept

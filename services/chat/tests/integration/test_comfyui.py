@@ -11,7 +11,6 @@ import asyncio
 import base64
 import copy
 import json
-import socket
 import threading
 import time
 from collections.abc import Iterator
@@ -23,9 +22,10 @@ from chat_support import ChatUser
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 from httpx2 import AsyncClient
+from primer_contracts.images import ImageCapabilities
+
 from primer_chat.config import Settings
 from primer_chat.providers_store import deployment_image_provider
-from primer_contracts.images import ImageCapabilities
 
 PNG = b"\x89PNG\r\n\x1a\n made by the fake"
 ENCODED = base64.b64encode(PNG).decode()
@@ -70,7 +70,6 @@ class FakeComfy:
         self.keep_history = True
         self.history: dict[str, Any] = {}
         self.sockets: dict[str, WebSocket] = {}
-        # Held so a run is not collected while it is still sending.
         self.runs: set[asyncio.Task[None]] = set()
         app = FastAPI()
 
@@ -104,7 +103,7 @@ class FakeComfy:
             try:
                 while True:
                     await websocket.receive_text()
-            except Exception:  # noqa: BLE001 - the client hung up, which ends the fake's socket
+            except Exception:
                 return
 
         @app.get("/history/{prompt_id}")
@@ -145,24 +144,19 @@ class FakeComfy:
         )
 
 
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
 @pytest.fixture
-def comfy() -> Iterator[tuple[FakeComfy, str]]:
+def comfy(unused_port: int) -> Iterator[tuple[FakeComfy, str]]:
     fake = FakeComfy()
-    port = free_port()
-    server = uvicorn.Server(uvicorn.Config(fake.app, port=port, log_level="error", lifespan="off"))
+    server = uvicorn.Server(
+        uvicorn.Config(fake.app, port=unused_port, log_level="error", lifespan="off")
+    )
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 10
     while not server.started:
         assert time.monotonic() < deadline, "the fake ComfyUI did not start"
         time.sleep(0.01)
-    yield fake, f"http://127.0.0.1:{port}"
+    yield fake, f"http://127.0.0.1:{unused_port}"
     server.should_exit = True
     thread.join(timeout=5)
 

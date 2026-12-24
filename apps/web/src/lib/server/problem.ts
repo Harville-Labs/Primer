@@ -1,6 +1,6 @@
-import { json } from '@sveltejs/kit';
-import { ApiError } from '#lib/api/client.ts';
-import type { ProblemDetail } from '#lib/api/types.ts';
+import { json } from "@sveltejs/kit";
+import { ApiError } from "#lib/api/client.ts";
+import type { ProblemDetail } from "#lib/api/types.ts";
 
 /**
  * Answer the browser with what a service answered, its refusals included.
@@ -12,25 +12,25 @@ import type { ProblemDetail } from '#lib/api/types.ts';
  * here, and is left to fail as one.
  */
 export async function answeredWithProblems(respond: () => Promise<Response>): Promise<Response> {
-	try {
-		return await respond();
-	} catch (failure) {
-		if (!(failure instanceof ApiError)) throw failure;
-		const problem: ProblemDetail = {
-			code: failure.code,
-			title: failure.title,
-			status: failure.status,
-			detail: failure.message,
-			request_id: failure.requestId,
-		};
-		return json(problem, { status: failure.status });
-	}
+  try {
+    return await respond();
+  } catch (failure) {
+    if (!(failure instanceof ApiError)) throw failure;
+    const problem: ProblemDetail = {
+      code: failure.code,
+      title: failure.title,
+      status: failure.status,
+      detail: failure.message,
+      request_id: failure.requestId,
+    };
+    return json(problem, { status: failure.status });
+  }
 }
 
 /** What a service said when it would not answer, for a page to show beside what did. */
 export interface Problem {
-	title: string;
-	detail: string;
+  title: string;
+  detail: string;
 }
 
 /**
@@ -40,12 +40,12 @@ export interface Problem {
  * a problem to show beside the rest rather than a page that will not load.
  */
 export async function attempt<T>(
-	call: () => Promise<T>,
+  call: () => Promise<T>,
 ): Promise<{ value: T } | { problem: Problem }> {
-	try {
-		return { value: await call() };
-	} catch (failure) {
-		if (!(failure instanceof ApiError)) throw failure;
-		return { problem: { title: failure.title, detail: failure.message } };
-	}
+  try {
+    return { value: await call() };
+  } catch (failure) {
+    if (!(failure instanceof ApiError)) throw failure;
+    return { problem: { title: failure.title, detail: failure.message } };
+  }
 }

@@ -8,10 +8,11 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from lab_support import as_user
-from primer_lab.saved import purge_expired
 from primer_service.db import Database, as_sync_url
 from primer_service.identity import user_id_for_subject
 from sqlalchemy import create_engine, text
+
+from primer_lab.saved import purge_expired
 
 NOW = datetime(2026, 11, 1, 12, tzinfo=UTC)
 MODEL = {

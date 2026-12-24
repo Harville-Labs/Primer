@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from primer_control.models import Library, LibraryGrant
 from sqlalchemy import ColumnElement, or_, select
+
+from primer_control.models import Library, LibraryGrant
 
 
 class LibraryAccess:
@@ -32,10 +33,6 @@ class LibraryAccess:
     def readable(self, principal_id: UUID) -> ColumnElement[bool]:
         return or_(
             Library.owner_user_id == principal_id,
-            # A subquery rather than a join: `readable` is dropped into
-            # `where` clauses that already select from `libraries`, and a
-            # join would multiply their rows by the number of grants and
-            # silently list a library once per person it is shared with.
             Library.id.in_(
                 select(LibraryGrant.library_id).where(
                     LibraryGrant.grantee_user_id == principal_id,

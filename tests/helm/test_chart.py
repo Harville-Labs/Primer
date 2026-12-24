@@ -22,7 +22,6 @@ def test_no_service_is_exposed_outside_the_cluster(manifests: list[dict[str, Any
     way in. This is the single most important assertion in this file.
     """
     services = of_kind(manifests, "Service")
-    # Guard against a vacuous pass: rendering nothing would satisfy the loop.
     assert len(services) >= 4
 
     for service in services:
@@ -88,13 +87,11 @@ def test_no_credential_is_written_into_a_manifest(manifests: list[dict[str, Any]
     for deployment in of_kind(manifests, "Deployment"):
         for container in containers(deployment):
             for entry in container.get("env", []):
-                if entry["name"] in NOT_CREDENTIALS:
+                name = entry["name"]
+                if name in NOT_CREDENTIALS or (name.endswith("_URL") and "value" in entry):
                     continue
-                if entry["name"].endswith(("_TOKEN", "_API_KEY", "_SECRET", "_URL")):
-                    if entry["name"].endswith("_URL") and "value" in entry:
-                        # Service URLs and model endpoints are not secrets.
-                        continue
-                    assert "value" not in entry, f"{entry['name']} is inlined"
+                if name.endswith(("_TOKEN", "_API_KEY", "_SECRET", "_URL")):
+                    assert "value" not in entry, f"{name} is inlined"
                     assert "valueFrom" in entry
 
 
@@ -152,8 +149,7 @@ def test_every_pod_gets_a_writable_home_on_a_read_only_root(
     for name in ("-control", "-chat", "-retrieval", "-worker-parse"):
         deployment = named(manifests, "Deployment", name)
         mounts = {m["mountPath"] for m in containers(deployment)[0]["volumeMounts"]}
-        # Container paths, not host paths: the read-only root is the point.
-        assert {"/tmp", "/home/primer"} <= mounts, name  # noqa: S108
+        assert {"/tmp", "/home/primer"} <= mounts, name
 
 
 def test_the_proxy_uses_pkce_and_secure_cookies(manifests: list[dict[str, Any]]) -> None:
@@ -255,11 +251,7 @@ def test_the_context_window_is_configurable_without_a_fork(
     assert env["PRIMER_CHAT_CONTEXT_TOKENS"] == "8192"
     assert env["PRIMER_CHAT_REPLY_TOKENS"] == "1024"
     assert env["PRIMER_CHAT_HISTORY_MESSAGES"] == "20"
-    # A conversation that outgrows the window is summarized rather than
-    # forgotten, and an operator has to be able to say otherwise.
     assert env["PRIMER_CHAT_COMPACT_HISTORY"] == "true"
-    # Nothing named, nothing claimed: an empty map would be a JSON literal
-    # the service has to parse for no reason.
     assert "PRIMER_CHAT_MODEL_CONTEXT_TOKENS" not in env
 
 

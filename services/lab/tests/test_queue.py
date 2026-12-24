@@ -8,6 +8,7 @@ import time
 from collections.abc import Iterator
 
 import pytest
+
 from primer_lab.queue import QueueFull, RunQueue, RunTimedOut
 
 

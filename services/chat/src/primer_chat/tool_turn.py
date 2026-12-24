@@ -15,7 +15,7 @@ can say it could not look something up rather than pretend it did.
 from __future__ import annotations
 
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -42,13 +42,8 @@ from primer_chat.tool_policy import ApprovalState, ToolPolicy, ToolRequest
 from primer_chat.tool_repository import ToolRepository, summarize_call
 from primer_chat.tool_runner import ToolRunner, ToolSource, sanitize_arguments
 
-#: How many rounds of calls one answer may make before it has to answer
-#: with what it has. A model that keeps asking would otherwise hold the
-#: stream, and the user's attention, indefinitely.
 MAX_TOOL_ROUNDS = 4
 
-#: What the model is told for each way a call can end without output.
-#: Plain sentences, because the model relays them to the reader.
 UNAVAILABLE = "That tool is not available here. Answer without it."
 DENIED = "The user declined this tool call. Answer without it, and do not ask again."
 EXPIRED = "Nobody approved this tool call in time, so it did not run. Answer without it."
@@ -92,9 +87,6 @@ class ToolDesk:
         heartbeat_seconds: float = 15.0,
     ) -> None:
         self._configuration = configuration
-        # An operator who configures tool servers has declared the models
-        # behind this deployment can call them. A model that cannot simply
-        # never asks, which costs nothing.
         self._policy = ToolPolicy(configuration, model_supports_tools=True)
         self._runner = ToolRunner(configuration, self._policy, source)
         self._source = source
@@ -114,6 +106,26 @@ class ToolDesk:
         tools = await anyio.to_thread.run_sync(source.tools)
         return tuple(tool for tool in tools if self._policy.evaluate(principal, tool.name).allowed)
 
+    async def handle_all(
+        self,
+        session: AsyncSession,
+        *,
+        principal: Principal,
+        conversation_id: Any,
+        calls: Sequence[ModelToolCall],
+        next_id: Callable[[], int],
+    ) -> AsyncIterator[ToolEvent | ToolExchange]:
+        """Take a round's calls one after another."""
+        for call in calls:
+            async for event in self.handle(
+                session,
+                principal=principal,
+                conversation_id=conversation_id,
+                call=call,
+                next_id=next_id,
+            ):
+                yield event
+
     async def handle(
         self,
         session: AsyncSession,
@@ -130,8 +142,6 @@ class ToolDesk:
         """
         decision = self._policy.evaluate(principal, call.tool_name)
         if not decision.allowed or decision.server is None:
-            # Not offered, so the model made the name up or kept one from
-            # an earlier turn. Nothing to ask anyone about.
             yield ToolExchange(call, UNAVAILABLE, failed=True)
             return
 

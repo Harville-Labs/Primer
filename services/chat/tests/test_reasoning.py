@@ -15,6 +15,7 @@ the reply - silently, since there is no tag left over to look wrong.
 from __future__ import annotations
 
 import pytest
+
 from primer_chat.reasoning import DELIMITERS, Channel, Delimiters, Fragment, ReasoningSplitter
 
 

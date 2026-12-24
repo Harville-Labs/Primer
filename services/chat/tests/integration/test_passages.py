@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from chat_support import LIBRARY_ID, OTHER_LIBRARY_ID, ChatUser, FakeControl, FakeRetrieval
 from httpx2 import AsyncClient
+
 from primer_chat.clients import SearchUnavailable
 
 

@@ -65,8 +65,6 @@ def render_conversation(tokenizer: Any, messages: list[dict[str, str]]) -> Promp
 
 
 def special_ids(tokenizer: Any) -> set[int]:
-    # A chat template's markers (`<|im_start|>`) are added tokens flagged
-    # special, and not always among the tokenizer's named special ones.
     added = {i for i, token in tokenizer.added_tokens_decoder.items() if token.special}
     return set(tokenizer.all_special_ids) | added
 
@@ -92,9 +90,6 @@ def inspect_prompt(
     top: list[tuple[Any, Any]] = []
     residuals: dict[int, Any] = {}
     covered = saes.layers if saes else {}
-    # nnsight requires modules to be read in the order they run. Within a
-    # layer the MLP's input to its down projection comes before the layer's
-    # output, so the neurons are read first.
     with torch.no_grad(), model.trace(torch.tensor([prompt.ids])):
         for layer in range(model.num_layers):
             activations = model.mlps[layer].down_proj.input[0]
@@ -102,8 +97,6 @@ def inspect_prompt(
             top.append((strongest, activations.gather(-1, strongest)))
             residual = model.layers_output[layer][0]
             norms.append(residual.norm(dim=-1))
-            # Encoded after the pass rather than in it: the SAE's matrices
-            # are memory-mapped files, and nothing in the trace needs them.
             if layer in covered:
                 residuals[layer] = residual
             lens.append(model.project_on_vocab(residual).softmax(dim=-1).topk(LENS_TOP, dim=-1))

@@ -43,11 +43,12 @@ from primer_lab.scan import ScanResult, ScanSettings
 from primer_lab.scoring import LabScored, LabScoreRequest
 from primer_lab.tables import ExperimentRow
 
-#: Per owner. Each holds its vectors' and probes' numbers, a few hundred
-#: kilobytes at most, so this bounds what one person can keep.
 MAX_PER_OWNER = 200
 
 _STRICT = ConfigDict(extra="forbid", frozen=True)
+
+ExperimentKind = Literal["neurons", "anomalies", "scan"]
+_KIND: TypeAdapter[ExperimentKind] = TypeAdapter(ExperimentKind)
 
 
 class NeuronsRun(BaseModel):
@@ -57,7 +58,6 @@ class NeuronsRun(BaseModel):
 
     kind: Literal["neurons"] = "neurons"
     request: GenerateRequest
-    #: None when saved before it was run.
     result: GenerationCompleted | None = None
 
 
@@ -109,18 +109,15 @@ class ExperimentSummary(BaseModel):
     model_config = _STRICT
 
     id: UUID
-    kind: Literal["neurons", "anomalies", "scan"]
+    kind: ExperimentKind
     title: str
-    #: The model it was run on, which is the only one it can be restored onto.
     model: LabModelStatus
     created_at: datetime
-    #: When the retention period ends and it is deleted.
     expires_at: datetime
 
 
 class Experiment(ExperimentSummary):
     run: Run
-    #: What was saved of each, without the numbers: those stay in Lab.
     vectors: list[SteeringVector]
     probes: list[Probe]
 
@@ -185,7 +182,7 @@ def _summary(request: Request, row: ExperimentRow) -> ExperimentSummary:
     _, days = _clock(request)
     return ExperimentSummary(
         id=row.id,
-        kind=row.kind,  # ty: ignore[invalid-argument-type]
+        kind=_KIND.validate_python(row.kind),
         title=row.title,
         model=LabModelStatus.model_validate(row.model),
         created_at=row.created_at,
@@ -252,13 +249,11 @@ def _used(
                 f"You have no probe {probe_id} on this model. Train it again and rerun.",
             )
         fitted = held_probes[probe_id]
-        probes.append(
-            _SavedProbe(
-                summary=probe_summaries[probe_id],
-                weights=fitted.weights.tolist(),
-                bias=fitted.bias,
-            )
-        )
+        probes.append(_SavedProbe(
+            summary=probe_summaries[probe_id],
+            weights=fitted.weights.tolist(),
+            bias=fitted.bias,
+        ))
     return vectors, probes
 
 

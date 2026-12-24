@@ -221,9 +221,6 @@ async def run_queued[T](
     queue: RunQueue = request.app.state.queue
 
     def guarded() -> T:
-        # A switch loads through this same queue, so by the time this run
-        # starts the model it was tokenized for may have gone. Running it
-        # anyway would read token ids through a different vocabulary.
         if host.resident is not resident:
             raise ModelChanged
         return work()

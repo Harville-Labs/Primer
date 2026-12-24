@@ -29,9 +29,6 @@ from primer_service.errors import ProblemError
 
 from primer_chat.providers_store import ResolvedProvider
 
-#: A returned image, decoded. Larger than any image the declared sizes
-#: allow; what it guards against is a server that streams back something
-#: other than an image until Chat runs out of memory.
 MAX_OUTPUT_BYTES = 64 * 1024 * 1024
 
 
@@ -91,7 +88,6 @@ def timed_out(provider: ResolvedProvider) -> ProblemError:
 
 KEY_REFUSED = "Its API key was refused. Correct the key; trying again will not help."
 
-#: What an operator can do about each status, since the body is not quoted.
 REFUSALS = {
     status.HTTP_400_BAD_REQUEST: (
         "Check that what is declared for it matches what its server accepts. "
@@ -169,8 +165,6 @@ def returned_images(provider: ResolvedProvider, body: Mapping[str, Any]) -> list
         encoded = item.get("b64_json") if isinstance(item, Mapping) else None
         if not isinstance(encoded, str):
             if isinstance(item, Mapping) and item.get("url"):
-                # Never fetched: the link is chosen by the backend, and
-                # following it would let any backend point Chat anywhere.
                 raise unusable(
                     provider,
                     "returned links instead of images. Declare ask_for_base64 for it.",
@@ -220,12 +214,8 @@ async def make(
         body = response.json()
     except ValueError as error:
         raise unusable(provider, "answered with something other than JSON.") from error
-    return ImageResult.model_validate(
-        {
-            "provider_id": provider.id,
-            "model": request.model,
-            # A server that returns more than asked for is held to the count,
-            # which is also what the quota upstream was charged for.
-            "images": returned_images(provider, body)[: request.count],
-        }
-    )
+    return ImageResult.model_validate({
+        "provider_id": provider.id,
+        "model": request.model,
+        "images": returned_images(provider, body)[: request.count],
+    })

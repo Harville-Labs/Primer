@@ -19,6 +19,7 @@ from haystack.dataclasses import ChatMessage, ImageContent
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 from primer_contracts.studio import PNG_MODEL_KEYWORD, PNG_PROMPT_KEYWORD
+
 from primer_ingestion.chunking import DocumentContext
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import PermanentStageError, StageError, UnsupportedDocument

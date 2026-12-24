@@ -141,7 +141,7 @@ def test_the_bundled_servers_run_hardened_with_a_cache_that_survives_restarts() 
         assert pod["automountServiceAccountToken"] is False, server
         assert container["securityContext"]["readOnlyRootFilesystem"] is True, server
         assert container["securityContext"]["capabilities"]["drop"] == ["ALL"], server
-        assert {mount["mountPath"] for mount in container["volumeMounts"]} == {"/data", "/tmp"}  # noqa: S108
+        assert {mount["mountPath"] for mount in container["volumeMounts"]} == {"/data", "/tmp"}
         env = {entry["name"]: entry["value"] for entry in container["env"]}
         assert env["LLAMA_CACHE"] == "/data", server
         claims = statefulset["spec"]["volumeClaimTemplates"]
@@ -205,4 +205,4 @@ def test_no_model_server_is_rendered_when_both_are_your_own() -> None:
 
     names = {doc["metadata"]["name"] for doc in rendered}
     assert not [name for name in names if name.endswith(("-embeddings", "-reranker"))]
-    assert of_kind(rendered, "StatefulSet")  # Qdrant still is, so this saw a render
+    assert of_kind(rendered, "StatefulSet")

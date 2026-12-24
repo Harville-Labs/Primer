@@ -2,15 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-from control_support import UserClient
-
-
-async def create_library(user: UserClient, name: str = "Private") -> dict[str, Any]:
-    response = await user.post("/api/v1/libraries", {"name": name})
-    assert response.status_code == 201, response.text
-    return response.json()
+from control_support import UserClient, create_library
 
 
 async def test_owner_can_create_and_read_a_library(owner: UserClient) -> None:

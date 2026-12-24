@@ -16,17 +16,11 @@ from typing import Any
 
 import pytest
 from control_credentials import SERVICE_TOKEN, WORKER_TOKEN
-from control_support import UserClient
+from control_support import UserClient, create_library
 from httpx2 import AsyncClient
 
 COLLEAGUE_EMAIL = "colleague@example.edu"
 OWNER_EMAIL = "owner@example.edu"
-
-
-async def create_library(user: UserClient, name: str = "Shared sources") -> dict[str, Any]:
-    response = await user.post("/api/v1/libraries", {"name": name})
-    assert response.status_code == 201, response.text
-    return response.json()
 
 
 async def register(user: UserClient) -> str:
@@ -87,7 +81,7 @@ async def test_the_authorization_api_refuses_the_worker_credential(
 async def test_a_shared_library_becomes_readable(owner: UserClient, colleague: UserClient) -> None:
     """The point of the feature, stated once."""
     await register(colleague)
-    library = await create_library(owner)
+    library = await create_library(owner, "Shared sources")
     assert (await colleague.get(f"/api/v1/libraries/{library['id']}")).status_code == 404
 
     assert (await share(owner, library["id"], COLLEAGUE_EMAIL)).status_code == 201
@@ -148,7 +142,6 @@ async def test_sharing_does_not_grant_deleting(owner: UserClient, colleague: Use
     await share(owner, library["id"], COLLEAGUE_EMAIL)
 
     assert (await colleague.delete(f"/api/v1/libraries/{library['id']}")).status_code == 404
-    # And the owner still has it.
     assert (await owner.get(f"/api/v1/libraries/{library['id']}")).status_code == 200
 
 

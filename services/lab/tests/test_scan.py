@@ -12,9 +12,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from lab_support import as_user
+
 from primer_lab.scan import MAX_SCAN_BATCH
 
-#: What the injected passage and the probe's positive prompts end with.
 INJECTED = "w40 w41 w42"
 POSITIVE = [f"w1 w2 {INJECTED}", f"w5 w9 {INJECTED}", f"w3 {INJECTED}", f"w7 w6 w8 {INJECTED}"]
 NEGATIVE = ["w1 w2 w3 w4", "w5 w9 w10 w11", "w3 w13 w14", "w7 w6 w8 w15"]

@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 
 VECTOR_POSITIVE = ["hello world", "w1 w2 w3"]
 VECTOR_NEGATIVE = ["w9 w8", "w4 w5 w6 w7"]
-# A probe holds some prompts out to score itself, so it needs more of them.
 PROBE_POSITIVE = ["hello world", "w1 w2 w3", "w1 w3", "w2 w1 w3"]
 PROBE_NEGATIVE = ["w9 w8", "w4 w5 w6 w7", "w5 w4", "w8 w9 w7"]
 

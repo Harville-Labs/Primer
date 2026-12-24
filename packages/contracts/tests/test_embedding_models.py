@@ -8,6 +8,7 @@ is pinned rather than trusted.
 from __future__ import annotations
 
 import pytest
+
 from primer_contracts.embedding_models import KNOWN_MODELS, find_embedding_model, tokenizer_for
 
 

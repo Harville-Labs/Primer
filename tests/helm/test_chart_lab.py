@@ -61,7 +61,7 @@ def test_lab_writes_only_its_weights_and_scratch() -> None:
     deployment = lab(rendered)
     mounts = {m["mountPath"]: m["name"] for m in containers(deployment)[0]["volumeMounts"]}
 
-    assert set(mounts) == {"/models", "/tmp", "/home/primer"}  # noqa: S108
+    assert set(mounts) == {"/models", "/tmp", "/home/primer"}
     volumes = {v["name"]: v for v in deployment["spec"]["template"]["spec"]["volumes"]}
     claim = volumes[mounts["/models"]]["persistentVolumeClaim"]["claimName"]
     assert named(rendered, "PersistentVolumeClaim", "-lab-models")["metadata"]["name"] == claim
@@ -123,8 +123,6 @@ def test_the_default_model_is_given_its_saes_and_an_operator_can_turn_them_off()
     assert '"Qwen/Qwen3-1.7B":"Qwen/SAE-Res-Qwen3-1.7B-Base-W32K-L0_50"' in default
     assert '"Qwen/Qwen3.5-2B":"Qwen/SAE-Res-Qwen3.5-2B-Base-W32K-L0_50"' in default
 
-    # `null` from --set deletes the key; Lab must still be told "none", since
-    # an absent variable would mean its own default, which is Qwen-Scope.
     assert env_of(lab(render(*ENABLED, "lab.saes=null")))["PRIMER_LAB_SAES"] == "{}"
 
 

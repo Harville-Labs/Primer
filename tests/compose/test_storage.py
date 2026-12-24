@@ -12,10 +12,7 @@ from typing import Any
 import pytest
 from test_config import BASE, resolve
 
-#: The services that open the source store, and so the only ones given the
-#: object store's credentials or the uploads directory.
 OPENS_THE_STORE = {"control", "worker-parse", "worker-index"}
-#: init-volumes also mounts the directory, to give it to the services' user.
 MOUNTS_THE_DIRECTORY = {*OPENS_THE_STORE, "init-volumes"}
 
 DIRECTORIES = {

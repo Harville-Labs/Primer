@@ -27,13 +27,8 @@ from PIL.Image import Image
 
 logger = logging.getLogger(__name__)
 
-#: Below this, on either side, there is nothing to read. Bullets, logos,
-#: rules and spacer images are most of the pictures in a real document, and
-#: every one of them would otherwise cost a full OCR pass to learn that.
 MIN_READABLE_PIXELS = 64
 
-#: Recognizes the text in one image. A callable rather than a class so the
-#: tests can pass a function and never load an OCR model.
 PictureReader = Callable[[Any], list[str]]
 
 

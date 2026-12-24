@@ -5,8 +5,9 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
-from primer_contracts.graph import ChunkGraph, GraphEntity, GraphRelation, entity_key
 from pydantic import ValidationError
+
+from primer_contracts.graph import ChunkGraph, GraphEntity, GraphRelation, entity_key
 
 
 def test_case_and_spacing_do_not_make_two_entities() -> None:

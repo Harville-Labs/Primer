@@ -1,8 +1,9 @@
 # Working on Primer
 
-Check: `uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest`,
-then `cd apps/web && pnpm check && pnpm test`. Sync first with
-`uv sync --all-packages --locked --group tools`.
+Check: `xfmt . && uv run pytest && pnpm test`. xfmt lints, formats and runs every
+type check. Sync first with `uv sync --all-packages --locked --group tools` and
+`pnpm install`. The graph builder's tests run on their own:
+`cd services/lab-graphs && uv run pytest tests`.
 
 Layout:
 - `packages/`: shared Python libraries.

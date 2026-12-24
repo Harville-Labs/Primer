@@ -1,5 +1,5 @@
-import { requireLab } from '#lib/server/lab.ts';
-import type { LayoutServerLoad } from './$types';
+import { requireLab } from "#lib/server/lab.ts";
+import type { LayoutServerLoad } from "./$types";
 
 /**
  * The screens that read Lab's resident model, and only work where Lab is.
@@ -9,5 +9,5 @@ import type { LayoutServerLoad } from './$types';
  * than page by page, so a new screen in the group cannot forget to be.
  */
 export const load: LayoutServerLoad = async ({ parent }) => {
-	requireLab((await parent()).capabilities);
+  requireLab((await parent()).capabilities);
 };

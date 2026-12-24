@@ -15,10 +15,10 @@ import pytest
 import torch
 from fastapi.testclient import TestClient
 from lab_support import TINY, lab, settle, switch_to_chat_model
-from primer_lab import scoring
 from transformers import Qwen3ForCausalLM
 
-#: The tiny vocabulary is word-level: `wN` is token N, then these.
+from primer_lab import scoring
+
 EOS, HELLO, WORLD = 61, 62, 63
 PROMPT = "hello world w3 w7 w7 w12"
 PROMPT_IDS = [HELLO, WORLD, 3, 7, 7, 12]

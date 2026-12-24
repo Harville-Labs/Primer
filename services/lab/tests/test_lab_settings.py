@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
+
 from primer_lab.config import HubModel, Settings
 
-#: Every variable the Compose profile passes, each as Compose passes an unset one.
 COMPOSE_VARIABLES = (
     "PRIMER_LAB_MODEL",
     "PRIMER_LAB_MODEL_CHOICE",

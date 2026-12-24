@@ -16,8 +16,6 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 
-#: Every build CI publishes, as image and tag suffix. Named here so that
-#: adding one has to be a deliberate edit to a test about what gets built.
 BUILDS = {
     ("primer-api", ""),
     ("primer-worker", ""),

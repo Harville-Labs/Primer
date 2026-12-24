@@ -46,16 +46,11 @@ def create_app(
     )
     app.state.settings = settings
     app.state.database = database or Database(settings.database_url)
-    # Built once: constructing the cipher validates the configured key, so a
-    # deployment with a malformed one is told at startup rather than the
-    # first time an administrator tries to save a provider.
     app.state.secret_box = SecretBox(
         settings.settings_encryption_key.get_secret_value()
         if settings.settings_encryption_key
         else None
     )
-    # Kept beside the responder for the routes that read a library without
-    # answering from it, so both ask the same Control and the same Retrieval.
     app.state.control = control or ControlClient(settings)
     app.state.retrieval = retrieval or RetrievalClient(settings)
     app.state.responder = Responder(

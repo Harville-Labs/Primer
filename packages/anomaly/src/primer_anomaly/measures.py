@@ -16,10 +16,6 @@ import numpy.typing as npt
 
 LN2 = math.log(2)
 
-#: How far a full distribution's probabilities may sum from one before it is
-#: refused. Float32 logits over a 150k vocabulary lose a little in
-#: `log_softmax`; anything further off is not a distribution, and an entropy
-#: computed from it would be a number with no meaning.
 NORMALIZATION_TOLERANCE = 1e-3
 
 
@@ -71,8 +67,6 @@ def entropy_bits(logprobs: npt.ArrayLike) -> npt.NDArray[np.float64]:
             f"got sums from {totals.min():.4f} to {totals.max():.4f}. "
             "For top-k logprobs, use truncated_entropy_bits."
         )
-    # A probability of zero contributes nothing (the limit of p log p), but
-    # exp(-inf) * -inf is NaN, so those terms are never multiplied at all.
     terms = np.multiply(-probabilities, rows, out=np.zeros_like(rows), where=probabilities > 0)
     return terms.sum(axis=1) / LN2
 
@@ -88,7 +82,6 @@ def truncated_entropy_bits(top_logprobs: Sequence[float]) -> float:
     if not top_logprobs:
         raise EmptySequence("truncated entropy")
     probabilities = np.exp(np.asarray(top_logprobs, dtype=np.float64))
-    # Endpoints round, so the top k can sum to a hair over one.
     remainder = max(0.0, 1.0 - float(probabilities.sum()))
     terms = [-p * math.log(p) for p in [*probabilities.tolist(), remainder] if p > 0]
     return math.fsum(terms) / LN2

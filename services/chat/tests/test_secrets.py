@@ -13,6 +13,7 @@ import base64
 import os
 
 import pytest
+
 from primer_chat.secrets import SecretBox, SecretsUnavailable, UndecryptableSecret
 
 A_VALUE_TO_SEAL = "sk-not-a-real-key-only-something-to-encrypt"

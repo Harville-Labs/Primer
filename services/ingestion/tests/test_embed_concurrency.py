@@ -33,11 +33,12 @@ from primer_contracts.indexing import (
     PurgeRequest,
 )
 from primer_contracts.ingestion import JobClaim, StageName
+from primer_storage import ArtifactStore
+
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import StageError
 from primer_ingestion.stages.embed import EmbedStage
 from primer_ingestion.stages.parse import CHUNKS_ARTIFACT
-from primer_storage import ArtifactStore
 
 VERSION = uuid.uuid5(uuid.NAMESPACE_URL, "version")
 GENERATION = uuid.uuid5(uuid.NAMESPACE_URL, "generation")
@@ -45,8 +46,6 @@ LIBRARY = uuid.uuid5(uuid.NAMESPACE_URL, "library")
 OWNER = uuid.uuid5(uuid.NAMESPACE_URL, "owner")
 DOCUMENT = uuid.uuid5(uuid.NAMESPACE_URL, "document")
 
-#: Long enough that a loaded CI machine does not trip it, short enough that
-#: the sequential code fails these tests in seconds rather than hanging.
 WAIT_SECONDS = 5
 
 
@@ -79,8 +78,6 @@ class ConcurrentIndex:
             self.graph_requests.append(request)
         return GraphIndexResult(generation_id=request.generation_id, written=len(request.graphs))
 
-    # Embedding writes and nothing else; verifying and retiring belong to
-    # the index stage, so either being called here is a bug.
     def verify(self, request: GenerationQuery) -> GenerationCount:
         raise AssertionError("the embed stage verified a generation")
 
@@ -193,7 +190,6 @@ def test_a_refused_batch_fails_the_stage_without_sending_the_rest(
     with pytest.raises(StageError):
         EmbedStage(settings(tmp_path, 2), artifacts=artifacts, index=index)(claim)
 
-    # The refused batch, plus at most one more per thread already started.
     assert len(index.requests) <= 3
 
 

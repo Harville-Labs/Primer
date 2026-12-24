@@ -35,8 +35,6 @@ from primer_control.repositories.studio import StudioRepository
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"], route_class=DurableRoute)
 
-#: Short. This runs to render a page, and a dependency that is wedged should
-#: show as unreachable quickly rather than hold the whole page open.
 PROBE_TIMEOUT_SECONDS = 5.0
 
 
@@ -93,9 +91,6 @@ async def deployment_status(
     reported = [
         DependencyStatus(
             name=name,
-            #: Control's own dependencies. The URL is shown for the ones an
-            #: operator configured; a check with no matching setting simply
-            #: reports its state.
             url=without_credentials(_url_for(name, settings)),
             reachable=ok,
             detail="Answering." if ok else "Not answering.",
@@ -103,9 +98,6 @@ async def deployment_status(
         for name, ok in checks.items()
     ]
 
-    # Only Chat: Control does not talk to Retrieval, and reporting on a
-    # connection this service does not hold would be reporting a guess.
-    # Chat's own dependencies belong on Chat's own status.
     services = [(name, url) for name, url in (("chat", settings.chat_service_url),) if url]
     probed = await asyncio.gather(*(reachable(url) for _, url in services))
     reported.extend(

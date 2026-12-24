@@ -52,14 +52,12 @@ def test_the_bundled_search_server_is_offered_to_chat_at_its_service() -> None:
     service = named(rendered, "Service", "-search")
 
     servers = tools_of(rendered)["servers"]
-    assert servers == [
-        {
-            "name": "search",
-            "url": f"http://{service['metadata']['name']}:3000/mcp",
-            "allowed_tools": ["searxng_web_search", "web_url_read"],
-            "required_groups": [],
-        }
-    ]
+    assert servers == [{
+        "name": "search",
+        "url": f"http://{service['metadata']['name']}:3000/mcp",
+        "allowed_tools": ["searxng_web_search", "web_url_read"],
+        "required_groups": [],
+    }]
 
 
 def test_only_chat_may_reach_the_search_server() -> None:

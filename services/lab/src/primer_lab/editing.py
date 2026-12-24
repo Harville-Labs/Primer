@@ -127,14 +127,9 @@ def _comparison_stream(
     loop = asyncio.get_running_loop()
     outbox: asyncio.Queue[Any] = asyncio.Queue()
     ids = itertools.count()
-    # Set when the client goes. The run checks it between steps, because
-    # the thread cannot be stopped mid-pass and should not be left to
-    # finish an answer nobody will read while others wait behind it.
     gone = asyncio.Event()
 
     def put(kind: type[Any], **fields: Any) -> None:
-        # Ids are taken on the loop, in the order events are queued, so
-        # they stay monotonic whichever thread produced the event.
         outbox.put_nowait(kind(id=next(ids), **fields))
 
     def on_token(run: str, index: int, token: int) -> None:
@@ -200,7 +195,6 @@ def _comparison_stream(
 
     return _EventStream(
         events(),
-        # As for Chat: a buffering proxy would hold every token until the end.
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 

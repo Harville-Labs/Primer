@@ -17,9 +17,6 @@ from collections.abc import Iterable, Mapping, Sequence
 
 import networkx as nx
 
-#: Louvain starts from a random order. A fixed seed makes the same library
-#: cluster the same way on every replica and every run, so asking the same
-#: question twice reads the same passages.
 SEED = 0
 
 
@@ -36,9 +33,6 @@ def communities(mentions: Iterable[tuple[str, str]], largest: int, probes: int) 
     size, go to the smaller id, so the result never depends on hash order.
     """
     graph = nx.Graph()
-    # Sorted, because Louvain visits nodes in insertion order and the graph
-    # store returns mentions in no particular order. The seed alone fixes the
-    # shuffle, not what is shuffled.
     graph.add_edges_from(
         (("chunk", chunk), ("entity", key)) for chunk, key in sorted(set(mentions))
     )
@@ -47,7 +41,6 @@ def communities(mentions: Iterable[tuple[str, str]], largest: int, probes: int) 
     found = []
     for members in nx.community.louvain_communities(graph, seed=SEED):
         chunks = sorted(node for kind, node in members if kind == "chunk")
-        # An entity alone in a community has no passage to read.
         if chunks:
             found.append((members, chunks))
     found.sort(key=lambda item: (-len(item[1]), item[1][0]))

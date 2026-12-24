@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 from primer_storage import (
     DOCX_MEDIA_TYPE,
     FORMAT_NAMES,

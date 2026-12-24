@@ -46,9 +46,6 @@ def as_async_url(url: str) -> str:
     return _with_driver(url, "asyncpg")
 
 
-#: The driver migrations run under, and the one Retrieval's vector
-#: integration speaks - so a deployment needs one Postgres driver installed
-#: rather than two.
 SYNC_DRIVER = "psycopg"
 
 
@@ -86,7 +83,7 @@ class Database:
         try:
             async with self.engine.connect() as connection:
                 await connection.execute(text("SELECT 1"))
-        except Exception:  # noqa: BLE001 - any failure to reach PostgreSQL means unready
+        except Exception:
             return False
         return True
 
@@ -98,9 +95,5 @@ async def get_session(request: Request) -> AsyncGenerator[AsyncSession]:
     """FastAPI dependency yielding a per-request transactional session."""
     database: Database = request.app.state.database
     async with database.session() as session:
-        # Left where `DurableRoute` can find it, so the write is
-        # committed before the response is sent rather than in this
-        # dependency's teardown - which FastAPI runs afterwards, so a
-        # client that read its own write back could miss it.
         setattr(request.state, SESSION_STATE, session)
         yield session

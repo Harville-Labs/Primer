@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from neo4j.exceptions import AuthError, ServiceUnavailable
+
 from primer_retrieval import graph_schema
 from primer_retrieval.config import Settings
 from primer_retrieval.graph_schema import apply, until_reachable

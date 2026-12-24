@@ -78,22 +78,16 @@ def build_figure_describer(settings: Settings) -> FigureDescriber | None:
     key = settings.vision_api_key
     options = PictureDescriptionApiOptions(
         url=AnyUrl(f"{base_url.rstrip('/')}/chat/completions"),
-        # Many local servers ignore the key but require the header, as for
-        # Studio images.
         headers={"Authorization": f"Bearer {key.get_secret_value() if key else 'none'}"},
         params={"model": model, "temperature": 0},
         prompt=FIGURE_PROMPT,
         timeout=settings.vision_timeout_seconds,
         concurrency=settings.vision_concurrency,
-        # A batch is the requests in flight together, and every image in it
-        # is held in memory until the batch returns.
         batch_size=settings.vision_concurrency,
     )
     return FigureDescriber(
         PictureDescriptionApiModel(
             enabled=True,
-            # The one remote service this pipeline is allowed: the endpoint
-            # the operator named, for this purpose.
             enable_remote_services=True,
             artifacts_path=None,
             options=options,
@@ -125,22 +119,19 @@ def describe_figures(
         readable_pictures(document, max_pictures=max_pictures), describer.batch_size, strict=False
     ):
         elements = [ItemAndImageEnrichmentElement(item=item, image=image) for item, image in batch]
-        # Docling's enrichment models are generators that must be exhausted.
         for _ in describer.model(doc=document, element_batch=elements):
             pass
         asked.extend(item for item, _ in batch)
 
     described = failed = 0
     for picture in asked:
-        description = picture.meta.description if picture.meta else None
-        if description is None:
-            # Skipped by Docling as too small a part of its page.
+        meta = picture.meta
+        description = meta.description if meta else None
+        if meta is None or description is None:
             continue
-        # The same answer is also kept in Docling's deprecated annotations,
-        # which nothing here reads; only the meta is serialized.
         text = description.text.strip()[:MAX_DESCRIPTION_CHARS]
         if not text:
-            picture.meta.description = None  # ty: ignore[invalid-assignment]
+            meta.description = None
             failed += 1
             continue
         description.text = text

@@ -4,38 +4,31 @@ version = "1.4.0"
 description = "Primer chat: cited, streamed answers grounded in a user's own library"
 requires-python = ">=3.13"
 dependencies = [
-    "alembic",
-    "asyncpg",
-    # Provider API keys added through the settings page are encrypted at rest;
-    # a database backup or a replica must not be a credential leak.
-    "cryptography",
-    "fastapi",
-    "haystack-ai",
-    "httpx2",
-    "primer-anomaly",
-    "primer-contracts",
-    "primer-observability",
-    "primer-service",
-    "psycopg[binary]",
-    "pydantic-settings",
-    "sqlalchemy[asyncio]",
-    # ComfyUI reports progress and completion only over a WebSocket, and
-    # there is no maintained official client to take this from.
-    "websockets",
+  "alembic",
+  "asyncpg",
+  "cryptography",
+  "fastapi",
+  "haystack-ai",
+  "httpx2",
+  "primer-anomaly",
+  "primer-contracts",
+  "primer-observability",
+  "primer-service",
+  "psycopg[binary]",
+  "pydantic-settings",
+  "sqlalchemy[asyncio]",
+  "websockets",
 ]
 
 [dependency-groups]
-# Only needed when a deployment switches tools on. Kept out of the default
-# install so a Chat service with tools off does not carry an MCP client, and
-# so a missing optional dependency cannot stop it starting.
 tools = [
-    "mcp-haystack",
+  "mcp-haystack",
 ]
 dev = [
-    "testcontainers[postgres]",
+  "testcontainers[postgres]",
 ]
 server = [
-    "uvicorn[standard]",
+  "uvicorn[standard]",
 ]
 
 [build-system]

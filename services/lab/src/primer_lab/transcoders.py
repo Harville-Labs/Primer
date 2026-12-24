@@ -31,12 +31,8 @@ from primer_lab.weights import WeightsRefused
 
 TRANSCODER_CONFIG = "config.yaml"
 
-#: A config is a few lines. Bounded so a repository that names something
-#: else `config.yaml` is not read into memory to find that out.
 MAX_CONFIG_BYTES = 1024 * 1024
 
-#: The tensors circuit-tracer reads from a layer. The threshold is a
-#: JumpReLU's, and the skip connection is optional in the published format.
 REQUIRED = frozenset({"W_enc", "W_dec", "b_enc", "b_dec"})
 OPTIONAL = frozenset({"activation_function.threshold", "W_skip"})
 
@@ -59,7 +55,6 @@ class TranscoderConfig(BaseModel):
 class TranscoderSet:
     repository: str
     commit: str
-    #: One per layer, in layer order, inside the fetch cache.
     files: list[Path]
     width: int
 
@@ -148,7 +143,7 @@ def check_layer(path: Path, hidden_size: int) -> int:
     """One layer's width, read from its header after checking its shapes."""
     try:
         with safe_open(str(path), framework="pt") as weights:
-            shapes = {name: tuple(weights.get_slice(name).get_shape()) for name in weights.keys()}  # noqa: SIM118
+            shapes = {name: tuple(weights.get_slice(name).get_shape()) for name in weights.keys()}
     except (SafetensorError, OSError):
         raise WeightsRefused(f"{path.name} is not a safetensors file.") from None
     held = set(shapes)
@@ -160,7 +155,6 @@ def check_layer(path: Path, hidden_size: int) -> int:
         "W_dec": (width, hidden_size),
         "b_enc": (width,),
         "b_dec": (hidden_size,),
-        # Per feature in the published sets; one shared value is also valid.
         "activation_function.threshold": (width,),
         "W_skip": (hidden_size, hidden_size),
     }

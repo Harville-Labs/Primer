@@ -13,8 +13,9 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from primer_control.models import StudioImage
 from sqlalchemy import ColumnElement
+
+from primer_control.models import StudioImage
 
 
 class StudioAccess:

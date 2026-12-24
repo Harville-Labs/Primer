@@ -11,6 +11,7 @@ from __future__ import annotations
 import pytest
 from chat_support import LIBRARY_ID, ChatUser, FakeGenerator, deployment, parse_events
 from httpx2 import AsyncClient
+
 from primer_chat.config import Settings
 
 ANSWER = "Grounded answer [1]."

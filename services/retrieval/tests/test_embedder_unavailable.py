@@ -24,12 +24,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+
 from primer_retrieval.app import create_app
 from primer_retrieval.config import Settings
 
-#: These routes are cluster-internal and take a service credential; the
-#: value is only ever compared against itself.
-SERVICE_TOKEN = "test-service-token"  # noqa: S105
+SERVICE_TOKEN = "test-service-token"
 
 
 class UnreachableEmbedder:
@@ -41,6 +40,7 @@ class UnreachableEmbedder:
 
 @pytest.fixture
 def client() -> TestClient:
+    unused: Any = object()
     app = create_app(
         Settings(
             embedding_base_url="http://nothing-here:8080/v1",
@@ -48,11 +48,11 @@ def client() -> TestClient:
             internal_api_token=SERVICE_TOKEN,
             worker_token=SERVICE_TOKEN,
         ),
-        store=object(),  # ty: ignore[invalid-argument-type]
+        store=unused,
         verify_embedder=lambda _consequence: None,
         document_embedder=UnreachableEmbedder(),
         text_embedder=UnreachableEmbedder(),
-        retriever=object(),
+        retriever=unused,
     )
     return TestClient(app, raise_server_exceptions=False)
 
@@ -88,21 +88,19 @@ def index(client: TestClient) -> Any:
             "library_id": "22222222-2222-4222-8222-222222222222",
             "document_version_id": "44444444-4444-4444-8444-444444444444",
             "generation_id": "33333333-3333-4333-8333-333333333333",
-            "chunks": [
-                {
-                    "chunk_id": "55555555-5555-4555-8555-555555555555",
-                    "owner_user_id": "11111111-1111-4111-8111-111111111111",
-                    "library_id": "22222222-2222-4222-8222-222222222222",
-                    "document_id": "66666666-6666-4666-8666-666666666666",
-                    "document_version_id": "44444444-4444-4444-8444-444444444444",
-                    "generation_id": "33333333-3333-4333-8333-333333333333",
-                    "ordinal": 0,
-                    "content": "The budget rose.",
-                    "embedding_text": "Finances. The budget rose.",
-                    "filename": "report.pdf",
-                    "locator": {"page": 1},
-                }
-            ],
+            "chunks": [{
+                "chunk_id": "55555555-5555-4555-8555-555555555555",
+                "owner_user_id": "11111111-1111-4111-8111-111111111111",
+                "library_id": "22222222-2222-4222-8222-222222222222",
+                "document_id": "66666666-6666-4666-8666-666666666666",
+                "document_version_id": "44444444-4444-4444-8444-444444444444",
+                "generation_id": "33333333-3333-4333-8333-333333333333",
+                "ordinal": 0,
+                "content": "The budget rose.",
+                "embedding_text": "Finances. The budget rose.",
+                "filename": "report.pdf",
+                "locator": {"page": 1},
+            }],
         },
     )
 
@@ -168,6 +166,7 @@ class WorkingEmbedder:
 
 
 def client_storing(store: Any) -> TestClient:
+    unused: Any = object()
     app = create_app(
         Settings(
             embedding_base_url="http://nothing-here:8080/v1",
@@ -179,7 +178,7 @@ def client_storing(store: Any) -> TestClient:
         verify_embedder=lambda _consequence: None,
         document_embedder=WorkingEmbedder(),
         text_embedder=UnreachableEmbedder(),
-        retriever=object(),
+        retriever=unused,
     )
     return TestClient(app, raise_server_exceptions=False)
 
@@ -193,11 +192,6 @@ def test_a_store_that_refuses_a_write_is_named() -> None:
     assert "vector store" in response.json()["detail"]
 
 
-#: What Qdrant and its integration say, verbatim, when the collection holds
-#: 1024-dimensional vectors and this deployment is configured for 384. The
-#: first is the integration refusing to open the collection, which is what a
-#: deployment that swapped models meets; the second is Qdrant refusing a
-#: point, which is what an endpoint that ignores `dimensions` produces.
 WIDTH_MISMATCHES = [
     "Collection 'primer_chunks' already exists in Qdrant, but it is configured with a "
     "vector size '1024'. If you want to use that collection, but with a different vector "

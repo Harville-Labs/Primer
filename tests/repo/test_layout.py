@@ -24,7 +24,7 @@ def test_project_requires_python_3_13() -> None:
 
 def test_dev_group_provides_the_supported_toolchain() -> None:
     dev = " ".join(_root_pyproject()["dependency-groups"]["dev"])
-    for tool in ("ty", "ruff", "pytest"):
+    for tool in ("ty", "pytest"):
         assert tool in dev
 
 
@@ -81,14 +81,10 @@ def test_the_identity_boundary_is_still_written_by_hand() -> None:
     server = web / "lib" / "server"
     forwarding = (server / "forward.ts").read_text()
 
-    # The names come from the same variables the services read, so the two
-    # sides cannot disagree about which header holds the subject.
     assert "PRIMER_SUBJECT_HEADER" in forwarding
     assert "x-forwarded-user" not in forwarding.lower()
     assert (web / "env.ts").read_text().count("X-Forwarded-User") == 1
     assert "generated" not in forwarding
-    # And every client for a service goes through it, rather than one of
-    # them growing its own list of headers that the others do not have.
     clients = [server / name for name in ("api.ts", "chat.ts", "lab.ts")]
     clients.append(web / "routes" / "chat" / "ask" / "+server.ts")
     for client in clients:
@@ -112,9 +108,6 @@ def test_every_locked_image_copies_every_workspace_member() -> None:
     and refuses to build. Each new service has to be added to every image,
     and this is where forgetting that fails, rather than in CI's image job.
     """
-    # Read from the workspace rather than the directory: the graph builder
-    # sits under services/ with a lock of its own (ADR 0009), and is no
-    # member for an image to carry.
     workspace = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())["tool"]["uv"]["workspace"]
     excluded = {REPO_ROOT / path for path in workspace.get("exclude", [])}
     members = sorted(

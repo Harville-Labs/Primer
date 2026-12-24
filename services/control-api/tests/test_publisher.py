@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 from kombu.exceptions import OperationalError
 from primer_contracts.ingestion import StageName
+
 from primer_control.publisher import BrokerUnreachable, CeleryJobPublisher, broker_host
 
 BROKER_URL = "amqp://primer:hunter2@primer-rabbitmq.apps.svc.cluster.local:5672//"

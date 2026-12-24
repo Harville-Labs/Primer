@@ -44,8 +44,6 @@ def undeclared(provider: ResolvedProvider, flag: str) -> ProblemError:
     usually answers anyway with the field left out, and the person reading
     the result would see a model that was never surprised.
     """
-    # The deployment's own is declared where the rest of it is configured,
-    # not on the settings page, which cannot edit it.
     where = (
         f"set PRIMER_CHAT_{flag.upper()}=true for this deployment"
         if provider.source == "deployment"

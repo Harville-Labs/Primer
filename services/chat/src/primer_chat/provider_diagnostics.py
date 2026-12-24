@@ -105,7 +105,7 @@ class ProviderDiagnostics:
                     f"{target.base_url}/models",
                     headers={"Authorization": f"Bearer {target.secret}"},
                 )
-        except Exception as error:  # noqa: BLE001 - any failure to reach it is unreachable
+        except Exception as error:
             logger.warning("provider %s unreachable for %s: %s", target.base_url, role, error)
             return CheckResult(
                 ok=False,
@@ -122,8 +122,6 @@ class ProviderDiagnostics:
 
         served = {entry.get("id") for entry in response.json().get("data", [])}
         if served and target.model not in served:
-            # Reported, not fatal: gateways and proxies routinely serve
-            # models they do not list.
             logger.warning(
                 "provider %s does not list model %s for %s", target.base_url, target.model, role
             )

@@ -1,27 +1,8 @@
-# Publishing a release.
-#
-# Everything a release produces is named by the release's own tag: the
-# images and the chart, all with one version, so an operator installing
-# `primer 1.4.0` gets the images that were built from the commit tagged
-# v1.4.0.
-#
-# `latest` is not touched here. It is published by CI from main and means
-# exactly that - the tip of the branch - so nobody can install a release by
-# accident, or a development build by asking for the newest release. The
-# chart is published only from here for the same reason: there is no such
-# thing as an unversioned install.
-#
-# This does not re-run the test suite or build anything. The tag names a
-# commit that CI already checked, built, and scanned on main; tagging
-# something that never passed is the one way to publish broken images from
-# here.
 name: Release
 
 on:
   release:
     types: [published]
-  # For re-publishing a tag whose run failed part way, which otherwise leaves
-  # images pushed and no chart pointing at them.
   workflow_dispatch:
     inputs:
       tag:
@@ -50,25 +31,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Helm chart versions must be SemVer, so a tag that is not one
-          # cannot be released at all. Failing here says so, rather than
-          # letting three images publish and the chart fail afterwards.
           version="${TAG#v}"
           if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::'$TAG' is not a version this can release. Tag as v1.2.3 or v1.2.3-rc.1." >&2
-            # Build metadata is rejected on purpose rather than stripped: `+`
-            # is not a legal character in an image tag, so `v1.2.3+build.5`
-            # has no valid name to publish under and quietly renaming it
-            # would produce a release nobody asked for.
             exit 1
           fi
-          # From the captured numbers, not by trimming the string: trimming
-          # `2.0.0-rc.1` yields `2.0.0-rc`, which is not a minor of anything.
           minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
 
-          # A prerelease keeps its exact version and nothing else. Moving
-          # the minor alias onto it would hand it to everyone who asked for
-          # the stable line.
           stable=true
           if [[ "$PRERELEASE" == "true" || "$version" == *-* ]]; then
             stable=false
@@ -83,9 +52,6 @@ jobs:
 
           echo "Releasing $TAG as $version (stable: $stable)"
 
-      # The tag, explicitly. A release event's ref is already the tag, but a
-      # manual re-run's is not, and naming the wrong commit's images under a
-      # release version is not a mistake that shows up later.
       - uses: actions/checkout@v5
         with:
           ref: ${{ steps.resolve.outputs.tag }}
@@ -95,13 +61,6 @@ jobs:
         run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   images:
-    # Named, not built. The images a release ships are the ones CI built
-    # from the tagged commit on main, scanned, and tagged `sha-<commit>`;
-    # this gives them the version's names. Building again here would ship
-    # images nobody scanned, from a second build that can differ from the
-    # first, and would cost the arm64 builds twice.
-    #
-    # So a release can only name a commit CI has published from main.
     name: Images
     needs: version
     runs-on: ubuntu-latest
@@ -154,16 +113,12 @@ jobs:
             exit 1
           fi
 
-          # The minor alias only for a stable release; a prerelease keeps
-          # its exact version and nothing else.
           tags=(-t "${image}:${VERSION}${SUFFIX}")
           if [[ "$STABLE" == "true" ]]; then
             tags+=(-t "${image}:${MINOR}${SUFFIX}")
           fi
           docker buildx imagetools create "${tags[@]}" "$source"
 
-          # Against the registry, not against what this step believes it
-          # did: every platform the build promises is under the new name.
           published="$(docker buildx imagetools inspect "${image}:${VERSION}${SUFFIX}")"
           echo "$published"
           for platform in $PLATFORMS; do
@@ -175,9 +130,6 @@ jobs:
 
   chart:
     name: Chart
-    # After the images, never beside them. The chart's appVersion is what
-    # picks an image tag, so publishing it first would offer an install that
-    # pulls tags nothing has pushed yet.
     needs: [version, images]
     runs-on: ubuntu-latest
     permissions:
@@ -193,9 +145,6 @@ jobs:
       - name: Lint
         run: helm lint deploy/helm/primer
 
-      # `--app-version` is the part that matters: every image tag in the
-      # chart defaults to it, so one flag points the whole release at the
-      # images this run just built.
       - name: Package
         run: |
           helm package deploy/helm/primer \
@@ -203,14 +152,6 @@ jobs:
             --app-version "${{ needs.version.outputs.version }}" \
             --destination dist
 
-      # As an install comes up out of the box, with the bundled embedder. An
-      # embedding baseUrl here as well is refused by the chart, which is
-      # what failed v1.0.1's first run.
-      #
-      # The image is matched by its whole path, not only its tag: when the
-      # repository moved to the organisation, images went with it and the
-      # chart's defaults did not, so 1.1.0 installed images that were never
-      # pushed where it looked.
       - name: Check the packaged chart renders
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"

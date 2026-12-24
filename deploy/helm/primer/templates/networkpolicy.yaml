@@ -38,10 +38,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # Every pod this chart runs, and no rules: the allow policies below are
-  # added to this, and anything nobody allowed is refused. Written as the
-  # floor rather than per workload, so a component added later is closed
-  # until someone opens it rather than open until someone notices.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -55,9 +51,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # The one door in. With OIDC that is the proxy; without it, the web app
-  # itself - which is the deployment that has already decided every request
-  # is the same local user.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -72,10 +65,6 @@ spec:
         {{- if .Values.networkPolicies.ingress }}
         {{- toYaml .Values.networkPolicies.ingress | nindent 8 }}
         {{- else }}
-        # An ingress controller lives in a namespace this chart cannot know
-        # the name of, so the default is any namespace. Narrow it with
-        # networkPolicies.ingress; this is the one rule here that is wider
-        # than it could be.
         - namespaceSelector: {}
         {{- end }}
 {{- if eq .Values.auth.mode "oidc" }}
@@ -87,9 +76,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # Only the proxy, because the proxy is what establishes who the request is
-  # from. A pod that could reach the web app directly would arrive with no
-  # session and be treated as whatever headers it chose to send.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -114,8 +100,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # Libraries and documents: the web app on a user's behalf, Chat to
-  # authorize a question, the workers to report what they have indexed.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -141,9 +125,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # The web app and nothing else. A question carries the identity headers
-  # the proxy set, and the only process that has them is the one serving the
-  # page.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -167,9 +148,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # Chat searches; the workers write. This is the one the whole file is for:
-  # Retrieval's internal API is what indexes and deletes vectors, and it was
-  # reachable from every pod in the cluster.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -196,10 +174,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # Retrieval, which owns the graph, and the step that applies its schema.
-  # Neo4j's own authentication is one password shared by both; this is what
-  # stops every other pod in the cluster from trying it. The workers extract
-  # graphs but hand them to Retrieval, so they are not on the list.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -227,9 +201,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # Retrieval alone. Qdrant without an API key answers anyone who reaches
-  # it, and with one it is a single key; either way this is what keeps the
-  # rest of the cluster from reading or deleting every library's passages.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -255,11 +226,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # The web app alone, for the same reason as Chat: a run carries the
-  # identity headers the proxy set, and Lab decides who may switch the model
-  # from them. It is also the one service whose work is a model loaded and
-  # run on request, which anything else in the cluster could otherwise use
-  # as free compute.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -286,9 +252,6 @@ metadata:
   labels:
     {{- include "primer.labels" $ | nindent 4 }}
 spec:
-  # Retrieval alone: it is the only caller. A model server has no
-  # authentication at all, and one that anything in the cluster can reach
-  # is free compute for whoever finds it.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" $ | nindent 6 }}
@@ -315,11 +278,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # Chat, on the MCP port, and nothing else. The server has no
-  # authentication of its own, and a search proxy anything in the cluster
-  # can reach is an anonymous way out to the internet. SearXNG listens in
-  # the same pod and is not on this list at all: only the MCP server beside
-  # it talks to it, over localhost.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}
@@ -360,8 +318,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # The services that are given the database, and the hooks that
-  # migrate it. The web app and the proxy never open it.
   podSelector:
     matchLabels:
       {{- include "primer.selectorLabels" . | nindent 6 }}

@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 from chat_support import GroupedUser, deployment
 from httpx2 import AsyncClient
+
 from primer_chat.config import Settings
 
 ADMINS = "primer-admins"

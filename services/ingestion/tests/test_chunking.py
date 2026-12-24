@@ -18,6 +18,7 @@ import pytest
 from docling.chunking import HierarchicalChunker
 from docling_core.transforms.chunker import BaseChunker
 from primer_contracts.retrieval import SourceLocator
+
 from primer_ingestion import chunking
 from primer_ingestion.chunking import Passage, _merge_fragments, build_chunker
 from primer_ingestion.config import Settings
@@ -47,7 +48,6 @@ def test_structural_chunking_announces_itself(caplog: pytest.LogCaptureFixture) 
         chunker = build_chunker(settings())
 
     assert isinstance(chunker, HierarchicalChunker)
-    # The variable is named, because the message is the whole fix.
     assert "PRIMER_CHUNK_TOKENIZER" in caplog.text
 
 
@@ -91,9 +91,6 @@ def test_a_tokenizer_bounds_chunks_by_tokens(monkeypatch: pytest.MonkeyPatch) ->
 
     def record_chunker(**kwargs: object) -> BaseChunker:
         chunker_args.update(kwargs)
-        # A real chunker, because `build_chunker` promises to return one and
-        # a test that let it return a dict would be checking a shape the
-        # caller can never receive.
         return HierarchicalChunker()
 
     monkeypatch.setattr(chunking.HuggingFaceTokenizer, "from_pretrained", record_tokenizer)
@@ -102,8 +99,6 @@ def test_a_tokenizer_bounds_chunks_by_tokens(monkeypatch: pytest.MonkeyPatch) ->
     build_chunker(settings(chunk_tokenizer="BAAI/bge-m3", max_chunk_tokens=1024))
 
     assert tokenizer_args == {"name": "BAAI/bge-m3", "max_tokens": 1024}
-    # Peers merged, which is the half of the fix that makes small pieces
-    # into passages rather than only capping large ones.
     assert chunker_args["merge_peers"] is True
 
 
@@ -128,13 +123,11 @@ class TestJoiningFragments:
 
     def test_a_bare_value_is_joined_to_its_neighbours(self) -> None:
         """The measured case: a W2 read as one chunk per box."""
-        joined = self.join(
-            [
-                self.passage("52,000.00", heading="Wages, tips, other compensation"),
-                self.passage("6,240.00", heading="Federal income tax withheld"),
-                self.passage("Homeowners", heading="Employee"),
-            ]
-        )
+        joined = self.join([
+            self.passage("52,000.00", heading="Wages, tips, other compensation"),
+            self.passage("6,240.00", heading="Federal income tax withheld"),
+            self.passage("Homeowners", heading="Employee"),
+        ])
 
         assert len(joined) == 1
         assert joined[0].content == "52,000.00\n6,240.00\nHomeowners"
@@ -147,12 +140,10 @@ class TestJoiningFragments:
         number, so a join that kept only the contents would embed text that
         answers nothing.
         """
-        joined = self.join(
-            [
-                self.passage("52,000.00", heading="Wages, tips, other compensation"),
-                self.passage("6,240.00", heading="Federal income tax withheld"),
-            ]
-        )
+        joined = self.join([
+            self.passage("52,000.00", heading="Wages, tips, other compensation"),
+            self.passage("6,240.00", heading="Federal income tax withheld"),
+        ])
 
         assert "Wages, tips, other compensation" in joined[0].embedding_text
         assert "Federal income tax withheld" in joined[0].embedding_text
@@ -165,12 +156,10 @@ class TestJoiningFragments:
         quote the document words it does not contain. Each joined piece is
         still its own verbatim text.
         """
-        joined = self.join(
-            [
-                self.passage("52,000.00", heading="Wages, tips, other compensation"),
-                self.passage("6,240.00", heading="Federal income tax withheld"),
-            ]
-        )
+        joined = self.join([
+            self.passage("52,000.00", heading="Wages, tips, other compensation"),
+            self.passage("6,240.00", heading="Federal income tax withheld"),
+        ])
 
         assert joined[0].content == "52,000.00\n6,240.00"
 

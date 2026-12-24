@@ -27,9 +27,6 @@ from python_multipart.multipart import parse_options_header
 
 FIELD = "file"
 
-#: The request body as OpenAPI describes it. Declared by hand because the
-#: endpoints no longer take an `UploadFile` parameter for FastAPI to read it
-#: from; the shape is the one that parameter produced.
 REQUEST_BODY: dict[str, Any] = {
     "requestBody": {
         "required": True,
@@ -112,8 +109,6 @@ class UploadStream:
     def _headers_finished(self) -> None:
         _, options = parse_options_header(self._disposition)
         if self.filename is None and options.get(b"name") == FIELD.encode():
-            # A `file` part without a filename is a form field, not a file;
-            # an empty string is kept so the caller's name check refuses it.
             self.filename = options.get(b"filename", b"").decode("utf-8", "replace")
             self._in_file = True
 

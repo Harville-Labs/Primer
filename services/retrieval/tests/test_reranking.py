@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import pytest
+
 from primer_retrieval.reranking import Reranked, Reranker, reorder
 
 
@@ -110,15 +111,6 @@ def test_never_more_than_asked_for(keep: int) -> None:
     assert len(reorder(Fake(order=list(range(10))), "q", found, text_of, keep)) <= keep
 
 
-# --- The relevance floor ------------------------------------------------
-#
-# A vector search always returns its top k, so a question the library
-# cannot answer comes back with a full set of passages that are merely the
-# closest of a bad lot. Measured on a live library before this existed:
-# "Describe the plot of the film Casablanca" scored 0.392 against a corpus
-# of mortgage paperwork, beating a question the corpus did answer.
-
-
 @dataclass
 class Scored:
     """Stands in for a retrieved chunk that has been ranked."""
@@ -173,18 +165,6 @@ def test_an_unscored_passage_is_treated_as_no_match() -> None:
     from primer_retrieval.app import above_floor
 
     assert above_floor([Scored("x", None)], settings_with(0.1)) == []
-
-
-# --- The wire format ----------------------------------------------------
-#
-# `reorder` swallows a failed rerank and falls back to the vector ordering,
-# which is right - a reranker that is down should not lose the answer - and
-# it means every mistake in this file is silent. A reranker that 422s on
-# every request looks exactly like one that is working.
-#
-# Checked against a running text-embeddings-inference: Primer's original
-# payload was refused with "missing field `texts`", and its response parser
-# read `relevance_score` from a body that carries `score`.
 
 
 class Recorder:

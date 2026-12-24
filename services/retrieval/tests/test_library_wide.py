@@ -14,12 +14,13 @@ from fastapi.testclient import TestClient
 from haystack import Document
 from neo4j.exceptions import ServiceUnavailable
 from primer_contracts.identity import Principal
+
 from primer_retrieval.app import create_app
 from primer_retrieval.breadth import Communities
 from primer_retrieval.config import Settings
 from primer_retrieval.graph import GraphCoverage, GraphHit
 
-SERVICE_TOKEN = "test-service-token"  # noqa: S105 - a fixture value, not a real credential
+SERVICE_TOKEN = "test-service-token"
 LIBRARY = uuid.uuid4()
 GENERATION = uuid.uuid4()
 
@@ -38,13 +39,9 @@ def passage(content: str, score: float) -> Document:
     )
 
 
-#: Three chemistry passages that resemble the question and one astronomy
-#: passage that does not. A focused search never reaches the astronomy.
 CHEMISTRY = [passage(f"Polonium, part {i}.", 0.9 - i / 100) for i in range(3)]
 ASTRONOMY = passage("Comets have elliptical orbits.", 0.1)
-#: The one document version the fake graph has extracted.
 GRAPHED = uuid.uuid4()
-#: Named by the graph, absent from the scoped store: another library's.
 FOREIGN = str(uuid.uuid4())
 
 
@@ -92,7 +89,8 @@ class Embedder:
         return {"embedding": [0.1] * 8}
 
 
-def build_client(graph: Graph, **settings: Any) -> TestClient:
+def build_client(graph: Any, **settings: Any) -> TestClient:
+    unused: Any = object()
     configured = Settings(
         internal_api_token=SERVICE_TOKEN,
         worker_token=SERVICE_TOKEN,
@@ -101,15 +99,15 @@ def build_client(graph: Graph, **settings: Any) -> TestClient:
     )
     app = create_app(
         configured,
-        store=object(),  # ty: ignore[invalid-argument-type]
+        store=unused,
         verify_embedder=lambda _consequence: None,
-        document_embedder=object(),  # ty: ignore[invalid-argument-type]
+        document_embedder=unused,
         text_embedder=Embedder(),
         retriever=Retriever(),
     )
     state = app.state.retrieval
     state.graph = graph
-    state.communities = Communities(graph, configured)  # ty: ignore[invalid-argument-type]
+    state.communities = Communities(graph, configured)
     return TestClient(app, raise_server_exceptions=False)
 
 

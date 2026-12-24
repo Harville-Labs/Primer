@@ -16,12 +16,14 @@ the budget runs out before anyone is told.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 
 import httpx2
 import pytest
 from primer_contracts.chunks import DocumentChunk
 from primer_contracts.indexing import IndexRequest
 from primer_contracts.ingestion import FailureDisposition
+
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import StageError
 from primer_ingestion.retrieval_client import RetrievalClient, worker_principal
@@ -55,13 +57,13 @@ def a_request() -> IndexRequest:
     )
 
 
-def client_answering(handler: object) -> RetrievalClient:
+def client_answering(handler: Callable[[httpx2.Request], httpx2.Response]) -> RetrievalClient:
     """A client wired to a transport that answers however a test wants."""
     return RetrievalClient(
         Settings(),
         client=httpx2.Client(
             base_url="http://retrieval.invalid",
-            transport=httpx2.MockTransport(handler),  # ty: ignore[invalid-argument-type]
+            transport=httpx2.MockTransport(handler),
         ),
     )
 
@@ -75,16 +77,14 @@ def answering(status_code: int, body: dict[str, object] | None = None):
 
 def test_an_unavailable_dependency_is_named_and_retried() -> None:
     """The words Retrieval chose reach the person who has to act on them."""
-    index = client_answering(
-        answering(
-            503,
-            {
-                "code": "dependency_unavailable",
-                "detail": "The embedding endpoint could not be reached, "
-                "so this document cannot be indexed.",
-            },
-        )
-    )
+    index = client_answering(answering(
+        503,
+        {
+            "code": "dependency_unavailable",
+            "detail": "The embedding endpoint could not be reached, "
+            "so this document cannot be indexed.",
+        },
+    ))
 
     with pytest.raises(StageError) as raised:
         index.index(a_request())

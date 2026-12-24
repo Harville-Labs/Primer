@@ -1,4 +1,4 @@
-import { toast } from '@sivir-ui/svelte';
+import { toast } from "@sivir-ui/svelte";
 
 /**
  * Backend-failure notifications: shown as a toast when they happen, and kept
@@ -8,19 +8,17 @@ import { toast } from '@sivir-ui/svelte';
  * went wrong lives here instead.
  */
 
-export type NotificationType = 'success' | 'error' | 'warning' | 'info';
+export type NotificationType = "success" | "error" | "warning" | "info";
 
 export interface NotificationEntry {
-	id: number;
-	type: NotificationType;
-	title: string;
-	description?: string;
-	at: number;
-	read: boolean;
+  id: number;
+  type: NotificationType;
+  title: string;
+  description?: string;
+  at: number;
+  read: boolean;
 }
 
-//: Bounded so a deployment having a bad day does not grow this without
-//: limit; the newest ones are what anyone actually wants to see.
 const MAX_HISTORY = 50;
 
 let nextId = 0;
@@ -28,23 +26,23 @@ let history = $state<NotificationEntry[]>([]);
 
 /** Shows a toast and records it, newest first. */
 export function notify(type: NotificationType, title: string, description?: string): void {
-	toast[type](title, description ? { description } : undefined);
-	nextId += 1;
-	history = [
-		{ id: nextId, type, title, description, at: Date.now(), read: false },
-		...history,
-	].slice(0, MAX_HISTORY);
+  toast[type](title, description ? { description } : undefined);
+  nextId += 1;
+  history = [
+    { id: nextId, type, title, description, at: Date.now(), read: false },
+    ...history,
+  ].slice(0, MAX_HISTORY);
 }
 
 export function notifications(): NotificationEntry[] {
-	return history;
+  return history;
 }
 
 export function unreadCount(): number {
-	return history.filter((entry) => !entry.read).length;
+  return history.filter((entry) => !entry.read).length;
 }
 
 export function markAllRead(): void {
-	if (history.every((entry) => entry.read)) return;
-	history = history.map((entry) => (entry.read ? entry : { ...entry, read: true }));
+  if (history.every((entry) => entry.read)) return;
+  history = history.map((entry) => (entry.read ? entry : { ...entry, read: true }));
 }

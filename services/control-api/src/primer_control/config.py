@@ -19,10 +19,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings, IdentitySettings):
     """Deployment configuration for the Control API."""
 
-    #: An empty variable is an unset one. Compose can only pass an optional
-    #: setting through as `${VAR:-}`, which arrives as "" rather than absent,
-    #: and "" for Studio's retention days would be a parse error rather than
-    #: "not set".
     model_config = SettingsConfigDict(env_prefix="PRIMER_", extra="forbid", env_ignore_empty=True)
 
     database_url: str = Field(
@@ -30,8 +26,6 @@ class Settings(BaseSettings, IdentitySettings):
         description="PostgreSQL URL; migrations are applied out of band, never at startup",
     )
 
-    #: Checked here so an unsupported scheme stops the process at startup
-    #: rather than failing the first upload.
     source_store_url: Annotated[str, AfterValidator(check_url)] = Field(
         default="file:///var/lib/primer/sources",
         description="fsspec URL for uploaded source bytes; a local path or an object store",
@@ -78,8 +72,6 @@ class Settings(BaseSettings, IdentitySettings):
     studio_max_side: int = Field(
         default=4096,
         ge=64,
-        # 8192 squared is under Pillow's decompression-bomb threshold, so the
-        # two limits never disagree about an image this one allows.
         le=8192,
         description="Widest or tallest image accepted or stored, in pixels",
     )
@@ -97,10 +89,6 @@ class Settings(BaseSettings, IdentitySettings):
         ge=1,
         description="Delete Studio images older than this; unset keeps them until deleted",
     )
-    #: Control never calls the vision model; ingestion does. This says one
-    #: is configured there, so a Studio image is offered to libraries only
-    #: where something will read it. Deployments set it from the same
-    #: values that configure the parse worker's model.
     vision_enabled: bool = Field(
         default=False,
         description="Ingestion has a vision model for figures and for images added to libraries",
@@ -129,9 +117,6 @@ class Settings(BaseSettings, IdentitySettings):
         ge=1,
         description="Hard retry bound, held here because a broker redelivery resets a worker's",
     )
-    #: Long enough that the publish a request makes after its response has
-    #: finished, including Celery's own few publish retries, before a sweep
-    #: would consider the job forgotten.
     job_resend_after_seconds: int = Field(
         default=120,
         ge=1,

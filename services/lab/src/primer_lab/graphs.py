@@ -20,9 +20,7 @@ problem Neuronpedia met building graphs for Qwen3-4B.
 from __future__ import annotations
 
 import logging
-import os
 import subprocess
-from collections.abc import Mapping
 from typing import Literal
 
 from fastapi import APIRouter, Request, status
@@ -31,7 +29,7 @@ from primer_contracts.lab_graphs import AttributionGraph, BuiltGraph, GraphBuild
 from primer_service.errors import ProblemError
 from pydantic import ValidationError
 
-from primer_lab.config import Settings
+from primer_lab.config import Settings, builder_environment
 from primer_lab.host import Resident
 from primer_lab.identity import CurrentPrincipal
 from primer_lab.inspection import special_ids
@@ -43,16 +41,10 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/lab", tags=["lab"])
 
-#: Predicted tokens explained when no target is named: as many as make up
-#: most of the probability, up to this many.
 MAX_LOGITS = 10
 
-#: Time for the builder to be killed and the queue to hear of it, past the
-#: builder's own limit, so that limit is the one a user is told about.
 QUEUE_GRACE_SECONDS = 30.0
 
-#: The end of the builder's stderr kept in the log. Its own messages are
-#: one line; a traceback from deep in torch is not.
 STDERR_TAIL = 2000
 
 
@@ -182,15 +174,6 @@ def builder_dtype(dtype: str) -> Literal["float32", "bfloat16", "float16"]:
     return dtype
 
 
-def builder_environment(environ: Mapping[str, str]) -> dict[str, str]:
-    """Lab's environment without Lab's own settings.
-
-    The builder is told everything it needs on stdin, and Lab's settings
-    include its database URL. torch's and CUDA's own variables pass through.
-    """
-    return {name: value for name, value in environ.items() if not name.startswith("PRIMER_")}
-
-
 def run_builder(python: str, build: GraphBuild, *, timeout: float) -> BuiltGraph:
     """Run the builder once and read its graph, on the queue's thread.
 
@@ -199,14 +182,14 @@ def run_builder(python: str, build: GraphBuild, *, timeout: float) -> BuiltGraph
     the queue rather than holding it until it finishes anyway.
     """
     try:
-        result = subprocess.run(  # noqa: S603 - the operator's interpreter, no shell, fixed module
+        result = subprocess.run(
             [python, "-m", "primer_graphs"],
             input=build.model_dump_json(),
             capture_output=True,
             text=True,
             timeout=timeout,
             check=False,
-            env=builder_environment(os.environ),
+            env=builder_environment(),
         )
     except subprocess.TimeoutExpired:
         raise RunTimedOut(timeout) from None

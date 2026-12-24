@@ -16,6 +16,7 @@ import pytest
 import torch
 from fastapi.testclient import TestClient
 from lab_support import SAES, build_saes, lab_with_saes, settle
+
 from primer_lab.config import Settings
 
 PROMPT = "hello world w3 w7 w7"

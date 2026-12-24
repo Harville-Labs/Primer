@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { TriangleAlert } from '@lucide/svelte';
+import { TriangleAlert } from "@lucide/svelte";
 
-	interface Props {
-		authEnabled: boolean;
-	}
+interface Props {
+  authEnabled: boolean;
+}
 
-	let { authEnabled }: Props = $props();
+let { authEnabled }: Props = $props();
 </script>
 
 <!--
@@ -19,17 +19,17 @@
   whether or not it had anything to scroll.
 -->
 {#if !authEnabled}
-	<div
-		class="rounded-md border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs
+  <div
+    class="rounded-md border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs
 			text-foreground"
-	>
-		<p class="flex items-center gap-1.5 font-medium text-warning">
-			<TriangleAlert size={13} aria-hidden="true" />
-			No authentication
-		</p>
-		<p class="mt-1 text-muted-foreground">
-			Everyone who can reach this page shares one account and can read, change, and delete
-			every library here.
-		</p>
-	</div>
+  >
+    <p class="flex items-center gap-1.5 font-medium text-warning">
+      <TriangleAlert size={13} aria-hidden="true" />
+      No authentication
+    </p>
+    <p class="mt-1 text-muted-foreground">
+      Everyone who can reach this page shares one account and can read, change, and delete every
+      library here.
+    </p>
+  </div>
 {/if}

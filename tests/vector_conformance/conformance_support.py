@@ -7,6 +7,7 @@ import math
 import re
 import uuid
 from dataclasses import replace
+from typing import Any
 from uuid import UUID
 
 from haystack import Document
@@ -14,9 +15,6 @@ from primer_contracts.chunks import DocumentChunk
 from primer_contracts.identity import Principal
 from primer_contracts.retrieval import SourceLocator
 
-#: Small on purpose. The contract under test is isolation and ranking order,
-#: neither of which needs a production-sized vector, and every test pays for
-#: the dimension in container time.
 DIMENSIONS = 64
 
 WORD = re.compile(r"[a-z0-9]+")
@@ -37,8 +35,6 @@ def embed_text(text: str, dimensions: int = DIMENSIONS) -> list[float]:
         vector[digest[0] % dimensions] += 1.0
     norm = math.sqrt(sum(value * value for value in vector))
     if norm == 0:
-        # An all-zero vector has no direction, and cosine distance against it
-        # is undefined; every backend is entitled to reject or misrank it.
         return [1.0 / math.sqrt(dimensions)] * dimensions
     return [value / norm for value in vector]
 
@@ -47,7 +43,7 @@ class HashingDocumentEmbedder:
     def __init__(self, dimensions: int = DIMENSIONS) -> None:
         self.dimensions = dimensions
 
-    def run(self, documents: list[Document]) -> dict[str, object]:
+    def run(self, documents: list[Document]) -> dict[str, Any]:
         return {
             "documents": [
                 replace(document, embedding=embed_text(document.content or "", self.dimensions))
@@ -60,7 +56,7 @@ class HashingTextEmbedder:
     def __init__(self, dimensions: int = DIMENSIONS) -> None:
         self.dimensions = dimensions
 
-    def run(self, text: str) -> dict[str, object]:
+    def run(self, text: str) -> dict[str, Any]:
         return {"embedding": embed_text(text, self.dimensions)}
 
 

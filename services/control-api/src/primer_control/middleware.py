@@ -12,6 +12,7 @@ from collections.abc import Awaitable, Callable
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
+from starlette.types import ASGIApp
 
 CallNext = Callable[[Request], Awaitable[Response]]
 
@@ -19,8 +20,8 @@ CallNext = Callable[[Request], Awaitable[Response]]
 class RequestIDMiddleware(BaseHTTPMiddleware):
     """Adopt the edge's request ID when present, otherwise mint one."""
 
-    def __init__(self, app: object, header_name: str) -> None:
-        super().__init__(app)  # ty: ignore[invalid-argument-type]
+    def __init__(self, app: ASGIApp, header_name: str) -> None:
+        super().__init__(app)
         self.header_name = header_name
 
     async def dispatch(self, request: Request, call_next: CallNext) -> Response:

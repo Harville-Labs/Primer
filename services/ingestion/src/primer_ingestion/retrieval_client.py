@@ -34,7 +34,7 @@ from primer_contracts.indexing import (
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import PermanentStageError, StageError
 
-SERVICE_TOKEN_HEADER = "X-Primer-Service-Token"  # noqa: S105 - a header name, not a secret
+SERVICE_TOKEN_HEADER = "X-Primer-Service-Token"
 
 
 class VectorIndex(Protocol):
@@ -56,8 +56,6 @@ class RetrievalClient:
         token = settings.retrieval_token or settings.service_token
         self._client = client or httpx2.Client(
             base_url=settings.retrieval_url.rstrip("/"),
-            # Generous, because embedding a batch is the slow part and a
-            # timeout here costs a whole batch of work.
             timeout=settings.retrieval_timeout_seconds,
             headers=({SERVICE_TOKEN_HEADER: token.get_secret_value()} if token is not None else {}),
         )
@@ -80,9 +78,6 @@ class RetrievalClient:
         except httpx2.HTTPStatusError as error:
             raise _refused(error.response) from error
         except httpx2.HTTPError as error:
-            # Nothing answered: a refused connection, a timeout, a name that
-            # does not resolve. Worth retrying, and worth saying which
-            # service was not there.
             raise StageError("retrieval_unavailable", "Retrieval could not be reached.") from error
         body: dict[str, object] = response.json()
         return body

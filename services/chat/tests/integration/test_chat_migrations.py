@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import sqlalchemy as sa
-from primer_chat.migrations import check_for_drift, downgrade_to_base, upgrade_to_head
 from primer_service.db import as_sync_url
 from sqlalchemy import create_engine
+
+from primer_chat.migrations import check_for_drift, downgrade_to_base, upgrade_to_head
 
 
 def test_the_chat_schema_holds_its_own_tables(migrated_url: str) -> None:

@@ -24,9 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from primer_chat.models import Conversation, Message, MessageCitation
 from primer_chat.rag import HistoryTurn
 
-#: A conversation is titled from its opening question, which is what a person
-#: recognises it by. Long questions are cut rather than summarised: a
-#: truncated real sentence is honest, an invented summary is not.
 TITLE_LENGTH = 80
 
 
@@ -148,21 +145,19 @@ class ChatRepository:
         message.reasoning = reasoning
         message.error_code = error_code
         for ordinal, citation in enumerate(citations, start=1):
-            self._session.add(
-                MessageCitation(
-                    id=uuid.uuid4(),
-                    message_id=message.id,
-                    ordinal=ordinal,
-                    document_id=citation.document_id,
-                    document_version_id=citation.document_version_id,
-                    chunk_id=citation.chunk_id,
-                    page=citation.locator.page if citation.locator else None,
-                    section=citation.locator.section if citation.locator else None,
-                    excerpt=citation.excerpt,
-                    found_by=citation.found_by,
-                    graph_entities=list(citation.graph_entities),
-                )
-            )
+            self._session.add(MessageCitation(
+                id=uuid.uuid4(),
+                message_id=message.id,
+                ordinal=ordinal,
+                document_id=citation.document_id,
+                document_version_id=citation.document_version_id,
+                chunk_id=citation.chunk_id,
+                page=citation.locator.page if citation.locator else None,
+                section=citation.locator.section if citation.locator else None,
+                excerpt=citation.excerpt,
+                found_by=citation.found_by,
+                graph_entities=list(citation.graph_entities),
+            ))
         await self._session.flush()
         await self._session.refresh(message)
         return message
@@ -238,17 +233,15 @@ class ChatRepository:
         )
         grouped: dict[UUID, list[Citation]] = {}
         for row in result.scalars():
-            grouped.setdefault(row.message_id, []).append(
-                Citation(
-                    document_id=row.document_id,
-                    document_version_id=row.document_version_id,
-                    chunk_id=row.chunk_id,
-                    locator=SourceLocator(page=row.page, section=row.section),
-                    excerpt=row.excerpt,
-                    found_by=row.found_by,
-                    graph_entities=tuple(row.graph_entities or ()),
-                )
-            )
+            grouped.setdefault(row.message_id, []).append(Citation(
+                document_id=row.document_id,
+                document_version_id=row.document_version_id,
+                chunk_id=row.chunk_id,
+                locator=SourceLocator(page=row.page, section=row.section),
+                excerpt=row.excerpt,
+                found_by=row.found_by,
+                graph_entities=tuple(row.graph_entities or ()),
+            ))
         return {key: tuple(value) for key, value in grouped.items()}
 
 

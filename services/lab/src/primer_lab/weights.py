@@ -27,7 +27,6 @@ from transformers.models.auto.modeling_auto import (
     MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES,
 )
 
-#: Formats that are, or may be, Python pickles.
 PICKLE_SUFFIXES = frozenset({".bin", ".pt", ".pth", ".pkl", ".pickle", ".ckpt"})
 
 LAYOUT_HINT = "A model directory holds config.json, the tokenizer files, and *.safetensors weights."
@@ -69,9 +68,6 @@ def check_config(config_path: Path) -> str:
         architecture not in MODEL_FOR_CAUSAL_LM_MAPPING_NAMES
         and architecture not in MODEL_FOR_IMAGE_TEXT_TO_TEXT_MAPPING_NAMES
     ):
-        # Lab reads a model as it predicts the next token. An encoder, or
-        # an encoder-decoder like T5, has no class that does, and would
-        # fail inside nnsight with a message written for a Python caller.
         raise WeightsRefused(
             f"{config_path.name} names model_type {architecture!r}, which transformers "
             "cannot load as a model that generates text. Lab inspects language models, and "

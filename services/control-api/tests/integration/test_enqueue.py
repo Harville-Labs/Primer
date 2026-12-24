@@ -15,13 +15,14 @@ from control_credentials import FORWARDED
 from control_support import UserClient
 from httpx2 import ASGITransport, AsyncClient
 from primer_contracts.ingestion import StageName
-from primer_control.app import create_app
-from primer_control.config import Settings
-from primer_control.models import IngestionJob
 from primer_service.db import Database
 from primer_storage import SourceStore
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine
+
+from primer_control.app import create_app
+from primer_control.config import Settings
+from primer_control.models import IngestionJob
 
 
 class RecordingPublisher:
@@ -79,8 +80,6 @@ async def test_a_successful_upload_is_queued_for_parsing(
     stage, job_id = publisher.published[0]
     assert stage is StageName.PARSE
 
-    # The published id names a job that is committed and readable, which is
-    # the whole point of publishing after the response.
     async with database.session() as session:
         job = (await session.execute(select(IngestionJob))).scalar_one()
     assert str(job.id) == str(job_id)

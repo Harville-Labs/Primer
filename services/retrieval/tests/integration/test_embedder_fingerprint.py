@@ -19,12 +19,13 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from haystack import Document
+
 from primer_retrieval.app import create_app
 from primer_retrieval.config import Settings
 from primer_retrieval.fingerprint import METADATA_KEY
 from primer_retrieval.stores import build_document_store
 
-TOKEN = "fingerprint-service-token"  # noqa: S105 - a fixture value, not a real credential
+TOKEN = "fingerprint-service-token"
 DIMENSIONS = 16
 LIBRARY = uuid.uuid5(uuid.NAMESPACE_URL, "fingerprint-library")
 GENERATION = uuid.uuid5(uuid.NAMESPACE_URL, "fingerprint-generation")
@@ -92,21 +93,19 @@ def index(client: TestClient, content: str) -> Any:
             "library_id": str(LIBRARY),
             "document_version_id": str(version),
             "generation_id": str(GENERATION),
-            "chunks": [
-                {
-                    "chunk_id": str(uuid.uuid5(uuid.NAMESPACE_URL, content)),
-                    "ordinal": 0,
-                    "library_id": str(LIBRARY),
-                    "document_id": str(uuid.uuid5(uuid.NAMESPACE_URL, "fingerprint-document")),
-                    "document_version_id": str(version),
-                    "owner_user_id": str(uuid.uuid5(uuid.NAMESPACE_URL, "fingerprint-owner")),
-                    "generation_id": str(GENERATION),
-                    "content": content,
-                    "embedding_text": content,
-                    "locator": {"page": 1},
-                    "filename": "paper.pdf",
-                }
-            ],
+            "chunks": [{
+                "chunk_id": str(uuid.uuid5(uuid.NAMESPACE_URL, content)),
+                "ordinal": 0,
+                "library_id": str(LIBRARY),
+                "document_id": str(uuid.uuid5(uuid.NAMESPACE_URL, "fingerprint-document")),
+                "document_version_id": str(version),
+                "owner_user_id": str(uuid.uuid5(uuid.NAMESPACE_URL, "fingerprint-owner")),
+                "generation_id": str(GENERATION),
+                "content": content,
+                "embedding_text": content,
+                "locator": {"page": 1},
+                "filename": "paper.pdf",
+            }],
         },
     )
 

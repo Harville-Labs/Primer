@@ -23,8 +23,6 @@ from primer_contracts.lab_graphs import (
     GraphNode,
 )
 
-#: Source nodes per backward pass. circuit-tracer's default of 512 is sized
-#: for a large GPU; this keeps a CPU build's memory near the model's own.
 BATCH_SIZE = 128
 
 
@@ -38,8 +36,6 @@ def build(request: GraphBuild) -> BuiltGraph:
         feature_output_hook=TRANSCODER_OUTPUT_HOOK,
         device=device,
         dtype=dtype,
-        # Read each layer's weights when attribution reaches it rather than
-        # all at once, which for Qwen3-4B is 60 GB.
         lazy_encoder=True,
         lazy_decoder=True,
     )

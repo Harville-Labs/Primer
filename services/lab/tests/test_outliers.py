@@ -18,15 +18,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from lab_owned import train
 from lab_support import TINY, as_user, build_tiny_model, settle
-from primer_lab import reference
-from primer_lab.probes import probability
 from primer_service.identity import LOCAL_SUBJECT, user_id_for_subject
 from sklearn.covariance import LedoitWolf
 from transformers import Qwen3ForCausalLM
 
+from primer_lab import reference
+from primer_lab.probes import probability
+
 PROMPT = "hello world w3 w7 w7 w12"
 PROMPT_IDS = [62, 63, 3, 7, 7, 12]
-#: Plain word-level text the tiny model can read, in place of the bundled English.
 TEXTS = tuple(
     " ".join(f"w{n}" for n in np.random.default_rng(seed).integers(0, 60, size=20))
     for seed in range(10)

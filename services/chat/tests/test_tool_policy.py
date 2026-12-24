@@ -11,6 +11,9 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from primer_contracts.identity import Principal
+from pydantic import ValidationError
+
 from primer_chat.tool_config import (
     SandboxDeclaration,
     ToolConfiguration,
@@ -18,8 +21,6 @@ from primer_chat.tool_config import (
     is_execution_tool,
 )
 from primer_chat.tool_policy import ApprovalState, DenialReason, ToolPolicy, ToolRequest
-from primer_contracts.identity import Principal
-from pydantic import ValidationError
 
 
 def complete_sandbox() -> SandboxDeclaration:

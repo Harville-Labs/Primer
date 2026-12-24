@@ -8,7 +8,7 @@ two are Chat's and the workers', which reach different routes.
 
 from primer_service.credentials import WEB_TOKEN_HEADER
 
-WEB_TOKEN = "test-web-token"  # noqa: S105 - a test value
+WEB_TOKEN = "test-web-token"
 FORWARDED = {WEB_TOKEN_HEADER: WEB_TOKEN}
-SERVICE_TOKEN = "test-service-token"  # noqa: S105 - a test value
-WORKER_TOKEN = "test-worker-token"  # noqa: S105 - a test value
+SERVICE_TOKEN = "test-service-token"
+WORKER_TOKEN = "test-worker-token"

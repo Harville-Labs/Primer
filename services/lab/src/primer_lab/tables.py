@@ -54,7 +54,6 @@ class ExperimentRow(Base):
     run: Mapped[dict[str, Any]] = mapped_column(JSONB)
     vectors: Mapped[list[Any]] = mapped_column(JSONB)
     probes: Mapped[list[Any]] = mapped_column(JSONB)
-    #: Indexed because retention deletes by it.
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )

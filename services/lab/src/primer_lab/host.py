@@ -46,13 +46,10 @@ from primer_lab.sources import Hub, ModelUnavailable, check_allowed, resolve
 from primer_lab.transcoders import TranscoderSet, fetch_transcoders
 
 if TYPE_CHECKING:
-    # Probes are trained by routes that need the resident, so the import is one way at runtime.
     from primer_lab.probes import Fitted
 
 logger = logging.getLogger(__name__)
 
-#: Reading a few gigabytes from a cold disk onto a device. Far longer than a
-#: run is allowed, because a load that is abandoned leaves no model at all.
 LOAD_TIMEOUT_SECONDS = 1800.0
 
 
@@ -68,7 +65,6 @@ class Resident:
     loaded: LoadedModel
     saes: Attachment[SaeSet, SaeStatus] | None = None
     transcoders: Attachment[TranscoderSet, TranscoderStatus] | None = None
-    #: Made on this model and meaningless on any other, so they go with it.
     vectors: Owned[SteeringVector, torch.Tensor] = field(default_factory=Owned)
     probes: Owned[Probe, Fitted] = field(default_factory=Owned)
     references: References = field(default_factory=References)
@@ -107,8 +103,6 @@ class ModelHost:
         labels: Mapping[str, FeatureLabels] | None = None,
     ) -> None:
         self._settings = settings
-        #: Read at startup, so a malformed file stops Lab there; matched to
-        #: SAEs here, once they are fetched and their shape is known.
         self._labels = labels or {}
         self._queue = queue
         self._hub = hub
@@ -155,8 +149,6 @@ class ModelHost:
         except RunTimedOut:
             self._failed(reference, "Loading the model took too long and was abandoned.")
         except Exception:
-            # Past the checks, a failure is the loader's: most often an
-            # architecture nnterp cannot map onto its standard names.
             logger.exception("loading a model failed")
             self._failed(
                 reference,
@@ -215,9 +207,6 @@ class ModelHost:
         else:
             attachment.attached(finish(ready))
 
-    # Both by repository alone: an operator maps a model to what was
-    # trained for it, and a revision of the same model is still that model.
-
     def _saes_for(self, reference: HubModel | LocalModel) -> Attachment[SaeSet, SaeStatus] | None:
         if isinstance(reference, LocalModel):
             return None
@@ -227,8 +216,6 @@ class ModelHost:
     def _transcoders_for(
         self, reference: HubModel | LocalModel
     ) -> Attachment[TranscoderSet, TranscoderStatus] | None:
-        # Without a builder there is nothing to build a graph with, and no
-        # reason to fetch 60 GB for it.
         if isinstance(reference, LocalModel) or self._settings.lab_graph_python is None:
             return None
         repository = self._settings.lab_transcoders.get(reference.repository)
@@ -243,9 +230,6 @@ class ModelHost:
         which it does, so a bad choice by one user does not leave Lab
         without a model for everyone else.
         """
-        # Only what is needed to load it again: holding the old Resident
-        # here would hold its weights, and the release would free nothing.
-        # Its SAEs and transcoders are kept: they are files, not the weights.
         old = self.resident
         restore = (old.reference, old.loaded.plan, old.saes, old.transcoders) if old else None
         old = self.resident = None

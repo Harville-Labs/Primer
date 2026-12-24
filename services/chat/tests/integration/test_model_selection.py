@@ -17,6 +17,7 @@ from types import TracebackType
 import pytest
 from chat_support import ChatUser, FakeGenerator
 from httpx2 import AsyncClient
+
 from primer_chat.config import Settings
 
 MODELS = ("primary-model", "second-model")
@@ -154,7 +155,6 @@ class TestWhenTheEndpointCannotBeReached:
         return Settings(
             auth_mode="oidc",
             chat_model="only-model",
-            # Nothing listens here; the connection is refused immediately.
             chat_base_url="http://127.0.0.1:1",
         )
 

@@ -21,14 +21,15 @@ from httpx2 import ASGITransport, AsyncClient, Response
 from PIL import Image
 from primer_contracts.ingestion import StageName
 from primer_contracts.studio import PNG_MODEL_KEYWORD, PNG_PROMPT_KEYWORD
-from primer_control.app import create_app
-from primer_control.config import Settings
-from primer_control.models import StudioImage
 from primer_service.db import Database
 from primer_storage import SourceStore, StudioStore
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine
 from studio_support import picture
+
+from primer_control.app import create_app
+from primer_control.config import Settings
+from primer_control.models import StudioImage
 
 BROKER = "amqp://broker.invalid"
 

@@ -16,10 +16,8 @@ from control_support import UserClient
 from httpx2 import AsyncClient
 from primer_storage import SourceStore
 
-#: The subject the `owner` fixture signs in as, for requests it cannot shape.
 OWNER = "oidc-owner"
 
-#: Past Starlette's one-megabyte spool, so a spooled copy would be on disk.
 LARGE = b"evidence\n" * (300 * 1024)
 
 

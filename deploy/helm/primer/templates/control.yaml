@@ -79,9 +79,6 @@ spec:
           ports:
             - name: http
               containerPort: 8000
-          # Liveness deliberately checks nothing downstream: restarting this
-          # pod because PostgreSQL blipped is precisely when a restart helps
-          # least. Readiness is what takes it out of the load balancer.
           livenessProbe:
             httpGet: { path: /health/live, port: http }
             periodSeconds: 20
@@ -104,10 +101,6 @@ metadata:
   labels:
     {{- include "primer.labels" . | nindent 4 }}
 spec:
-  # ClusterIP, never LoadBalancer or NodePort. Control trusts the identity
-  # headers the proxy sets, so anything that could reach it directly could
-  # set those headers itself and be any user. This is the single most
-  # important line in the chart.
   type: ClusterIP
   ports:
     - port: 8000

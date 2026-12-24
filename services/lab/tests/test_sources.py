@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from primer_contracts.lab_status import HubModel, LocalModel
+
 from primer_lab.config import Settings
 from primer_lab.sources import FETCHED_PATTERNS, ModelUnavailable, resolve
 

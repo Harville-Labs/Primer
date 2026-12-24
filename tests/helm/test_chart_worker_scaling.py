@@ -99,13 +99,11 @@ def test_a_worker_that_may_scale_to_one_gets_no_disruption_budget() -> None:
 
 
 def test_docling_is_given_the_device_and_threads_from_values() -> None:
-    env = env_of(
-        named(
-            render("workers.parse.accelerator.device=cuda", "workers.parse.accelerator.threads=2"),
-            "Deployment",
-            "-worker-parse",
-        )
-    )
+    env = env_of(named(
+        render("workers.parse.accelerator.device=cuda", "workers.parse.accelerator.threads=2"),
+        "Deployment",
+        "-worker-parse",
+    ))
 
     assert env["PRIMER_PARSE_DEVICE"] == "cuda"
     assert env["PRIMER_PARSE_THREADS"] == "2"

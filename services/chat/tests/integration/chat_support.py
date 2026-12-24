@@ -17,11 +17,6 @@ from uuid import UUID
 from haystack.dataclasses import ToolCall
 from haystack.tools import Tool
 from httpx2 import AsyncClient, Response
-from primer_chat.clients import LibraryForbidden
-from primer_chat.config import Settings
-from primer_chat.generation import Endpoint, ToolExchange
-from primer_chat.rag import HistoryTurn
-from primer_chat.reasoning import Channel, Fragment
 from primer_contracts.identity import Principal
 from primer_contracts.indexing import (
     GraphStatus,
@@ -35,6 +30,12 @@ from primer_contracts.indexing import (
 )
 from primer_contracts.retrieval import RetrievedChunk, SourceLocator
 from primer_service.credentials import WEB_TOKEN_HEADER
+
+from primer_chat.clients import LibraryForbidden
+from primer_chat.config import Settings
+from primer_chat.generation import Endpoint, ToolExchange
+from primer_chat.rag import HistoryTurn
+from primer_chat.reasoning import Channel, Fragment
 
 LIBRARY_ID = uuid.uuid5(uuid.NAMESPACE_URL, "chat-library")
 OTHER_LIBRARY_ID = uuid.uuid5(uuid.NAMESPACE_URL, "other-library")
@@ -70,25 +71,21 @@ class FakeRetrieval:
         self.searches.append(request)
         if self.failure is not None:
             raise self.failure
-        return SearchResult(
-            chunks=tuple(
-                RetrievedChunk(
-                    chunk_id=uuid.uuid5(uuid.NAMESPACE_URL, f"chunk-{index}-{content}"),
-                    library_id=request.library_id,
-                    document_id=uuid.uuid5(uuid.NAMESPACE_URL, "document"),
-                    document_version_id=uuid.uuid5(uuid.NAMESPACE_URL, "version"),
-                    content=content,
-                    score=1.0 - index / 100,
-                    locator=SourceLocator(page=index + 1, section="Findings"),
-                    index_generation=request.generation_ids[0],
-                    # As the graph would report it, so a stored citation can
-                    # be checked for what it says the graph contributed.
-                    found_by="graph",
-                    graph_entities=("trial",),
-                )
-                for index, content in enumerate(self.contents)
+        return SearchResult(chunks=tuple(
+            RetrievedChunk(
+                chunk_id=uuid.uuid5(uuid.NAMESPACE_URL, f"chunk-{index}-{content}"),
+                library_id=request.library_id,
+                document_id=uuid.uuid5(uuid.NAMESPACE_URL, "document"),
+                document_version_id=uuid.uuid5(uuid.NAMESPACE_URL, "version"),
+                content=content,
+                score=1.0 - index / 100,
+                locator=SourceLocator(page=index + 1, section="Findings"),
+                index_generation=request.generation_ids[0],
+                found_by="graph",
+                graph_entities=("trial",),
             )
-        )
+            for index, content in enumerate(self.contents)
+        ))
 
     async def passages(self, request: PassagesRequest) -> PassagesResult:
         self.listings.append(request)
@@ -116,7 +113,7 @@ class FakeRetrieval:
         return GraphStatus(entities=4, relations=2, communities=1)
 
 
-def deployment(**overrides: object) -> Settings:
+def deployment(**overrides: Any) -> Settings:
     """A plausible deployment, with whatever this test needs changed.
 
     Chat used to default its model to a hosted one's name, so a test could
@@ -128,16 +125,13 @@ def deployment(**overrides: object) -> Settings:
     The generator is faked, so nothing is sent to this address; naming it is
     what makes the deployment under test a configured one.
     """
-    # Overrides win, so a test naming its own model is not fighting the
-    # baseline for the same keyword.
-    return Settings(
-        **{
-            "auth_mode": "oidc",
-            "chat_base_url": "http://model.invalid/v1",
-            "chat_model": "test-model",
-            **overrides,
-        }  # ty: ignore[invalid-argument-type]
-    )
+    configured: dict[str, Any] = {
+        "auth_mode": "oidc",
+        "chat_base_url": "http://model.invalid/v1",
+        "chat_model": "test-model",
+        **overrides,
+    }
+    return Settings(**configured)
 
 
 class FakeGenerator:
@@ -151,9 +145,6 @@ class FakeGenerator:
         fail: bool = False,
         calls: list[ToolCall] | None = None,
     ) -> None:
-        #: Plain strings are answer text, which is what almost every test
-        #: wants. A test about a reasoning model passes `Fragment`s and says
-        #: which channel each belongs to.
         raw: list[str | Fragment] = (
             fragments if fragments is not None else ["Grounded ", "answer [1]."]
         )
@@ -163,17 +154,9 @@ class FakeGenerator:
         ]
         self.fail = fail
         self.prompts: list[tuple[str, str]] = []
-        #: The conversation each call was given, so a test can prove the
-        #: model was shown the turns before it rather than only the question.
         self.histories: list[tuple[tuple[str, str], ...]] = []
-        #: Which model each call asked for, so a test can prove the choice
-        #: reached the provider rather than stopping at the request.
         self.models: list[str | None] = []
-        #: Tool calls the model asks for on its first round, as a model
-        #: that wants to look something up before answering would.
         self.calls = calls or []
-        #: The names offered and the exchanges fed back, call by call, so a
-        #: test can prove what the model saw of a tool and its result.
         self.offered: list[tuple[str, ...]] = []
         self.exchanges: list[tuple[ToolExchange, ...]] = []
 
@@ -230,9 +213,7 @@ def parse_events(body: str) -> list[dict[str, Any]]:
     return events
 
 
-#: What the web app presents with the identity headers it forwards. The
-#: conftest puts it in the environment, so every OIDC `Settings` expects it.
-WEB_TOKEN = "test-web-token"  # noqa: S105 - a test value
+WEB_TOKEN = "test-web-token"
 
 
 class ChatUser:

@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from chat_support import LIBRARY_ID, ChatUser, FakeGenerator
+
 from primer_chat.reasoning import Channel, Fragment
 
 
@@ -19,7 +20,6 @@ class StallingGenerator(FakeGenerator):
 
     async def stream(self, *args: Any, **kwargs: Any) -> AsyncIterator[Fragment]:
         yield Fragment(Channel.ANSWER, "Partial ")
-        # Resumed only once the fragment has gone out to the reader.
         self.relayed.set()
         await asyncio.Event().wait()
 
@@ -49,5 +49,4 @@ async def test_a_disconnected_reader_leaves_a_failed_answer_with_what_they_saw(
     assert assistant["state"] == "failed"
     assert assistant["error_code"] == "interrupted"
     assert assistant["content"] == "Partial "
-    # The citations went out before the text, so they were seen too.
     assert assistant["citations"]

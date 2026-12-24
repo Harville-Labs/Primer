@@ -9,6 +9,8 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from primer_contracts.chat import ToolPhase
+
 from primer_chat.tool_config import ToolConfiguration
 from primer_chat.tool_policy import ApprovalState, ToolPolicy, ToolRequest
 from primer_chat.tool_runner import (
@@ -18,7 +20,6 @@ from primer_chat.tool_runner import (
     sanitize_arguments,
     truncate,
 )
-from primer_contracts.chat import ToolPhase
 
 
 class RecordingInvoker:

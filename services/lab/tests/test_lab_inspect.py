@@ -17,8 +17,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from lab_support import TINY, build_tiny_model, lab, settle, switch_to_chat_model
 from primer_contracts.lab import LENS_TOP, InspectedToken
-from primer_lab import routes
 from transformers import Qwen3ForCausalLM
+
+from primer_lab import routes
 
 PROMPT = "hello world w3 w7 w7"
 

@@ -20,7 +20,6 @@ from qdrant_client import QdrantClient
 
 from primer_retrieval.config import Settings
 
-#: What each `qdrant_layout` asks Qdrant for. Settings says when to pick which.
 LAYOUTS: dict[str, dict[str, Any]] = {
     "memory": {"on_disk": False},
     "disk": {
@@ -96,19 +95,10 @@ def build_document_store(settings: Settings) -> RetryingQdrantDocumentStore:
         index=settings.qdrant_index,
         embedding_dim=settings.vector_dimensions,
         return_embedding=False,
-        # Primer writes deterministic chunk ids, so re-running a stage
-        # must overwrite rather than accumulate duplicates.
         recreate_index=False,
         similarity="cosine",
-        # Passage text is payload, and search reads it only for the results
-        # it returns, so it stays on disk in either layout. Indexed fields
-        # stay in RAM. Both apply only when the collection is created.
         on_disk_payload=True,
         **LAYOUTS[settings.qdrant_layout],
-        # Filtered on every read and every delete. Without a payload index
-        # Qdrant scans every point's payload to apply the filter, which is
-        # unnoticeable on one library and the whole cost of a search on a
-        # deployment holding thousands.
         payload_fields_to_index=[
             {"field_name": "meta.library_id", "field_schema": "keyword"},
             {"field_name": "meta.generation_id", "field_schema": "keyword"},

@@ -2,17 +2,11 @@
 
 from __future__ import annotations
 
+import socket
 from pathlib import Path
 
 import pytest
 
-# Test helper modules are named for their suite - control_support,
-# conformance_support - not "support". pytest puts every test directory on
-# sys.path, so two files sharing a name shadow each other and whichever is
-# collected first wins.
-
-#: Directories whose tests need Docker. Marking by location rather than by
-#: decorator means a new test file cannot forget to declare itself.
 CONTAINER_DIRECTORIES = {"integration", "vector_conformance"}
 
 
@@ -25,3 +19,11 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if CONTAINER_DIRECTORIES & set(Path(str(item.fspath)).parts):
             item.add_marker("integration")
+
+
+@pytest.fixture
+def unused_port() -> int:
+    """A port nothing is listening on."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]

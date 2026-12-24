@@ -22,9 +22,10 @@ from __future__ import annotations
 import dataclasses
 import uuid
 
+from provider_stub import StubProvider
+
 from primer_chat.model_catalog import catalog
 from primer_chat.providers_store import ResolvedProvider
-from provider_stub import StubProvider
 
 
 def provider_at(port: int | None, name: str = "Local") -> ResolvedProvider:

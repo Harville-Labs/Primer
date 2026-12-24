@@ -69,9 +69,6 @@ spec:
               value: primer
             - name: POSTGRES_DB
               value: primer
-            # Read on first start only, when the volume is empty. Changing
-            # the Secret afterwards does not change the password;
-            # docs/operations/kubernetes.md says how.
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -82,8 +79,6 @@ spec:
           ports:
             - name: postgresql
               containerPort: 5432
-          # pg_isready asks whether the server accepts connections without
-          # logging in, so no probe needs the password.
           startupProbe:
             exec:
               command: ["pg_isready", "-h", "127.0.0.1", "-U", "primer", "-d", "primer"]
@@ -106,9 +101,6 @@ spec:
               mountPath: /var/run/postgresql
             - name: tmp
               mountPath: /tmp
-            # Parallel queries share memory through /dev/shm, and the
-            # runtime's default of 64Mi fails them with "could not resize
-            # shared memory segment".
             - name: shm
               mountPath: /dev/shm
       volumes:

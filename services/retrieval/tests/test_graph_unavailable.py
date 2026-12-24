@@ -19,11 +19,12 @@ import pytest
 from fastapi.testclient import TestClient
 from haystack import Document
 from primer_contracts.identity import Principal
-from primer_retrieval.app import create_app
-from primer_retrieval.config import Settings
 from pydantic import ValidationError
 
-SERVICE_TOKEN = "test-service-token"  # noqa: S105 - a fixture value, not a real credential
+from primer_retrieval.app import create_app
+from primer_retrieval.config import Settings
+
+SERVICE_TOKEN = "test-service-token"
 
 
 class EmptyStore:
@@ -62,6 +63,8 @@ class OneHitRetriever:
 
 
 def build_client(**settings: Any) -> TestClient:
+    empty: Any = EmptyStore()
+    unused: Any = object()
     app = create_app(
         Settings(
             internal_api_token=SERVICE_TOKEN,
@@ -69,9 +72,9 @@ def build_client(**settings: Any) -> TestClient:
             embedding_dimensions=8,
             **settings,
         ),
-        store=EmptyStore(),  # ty: ignore[invalid-argument-type]
+        store=empty,
         verify_embedder=lambda _consequence: None,
-        document_embedder=object(),  # ty: ignore[invalid-argument-type]
+        document_embedder=unused,
         text_embedder=FixedEmbedder(),
         retriever=OneHitRetriever(),
     )
@@ -90,7 +93,6 @@ def delete_body() -> dict[str, Any]:
 
 @pytest.mark.parametrize("route", ["/internal/v1/delete", "/internal/v1/purge"])
 def test_an_unreachable_graph_fails_erasure_by_name(route: str) -> None:
-    # Port 1 refuses at once, so this is an outage without a wait.
     client = build_client(graph_url="bolt://127.0.0.1:1", graph_timeout_seconds=2)
     body = delete_body()
     if route.endswith("purge"):

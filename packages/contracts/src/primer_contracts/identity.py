@@ -64,25 +64,13 @@ class DeploymentCapabilities(WireModel):
     declaration - none is inferred from a model's name.
     """
 
-    #: False means every request is one fixed local user. The interface warns
-    #: about this permanently: it is the difference between a private
-    #: notebook and an open one.
     auth_enabled: bool
-    #: Nothing can be indexed without embeddings, so nothing can be asked.
     ingestion_available: bool
     chat_available: bool
     tools_available: bool
-    #: Lab is optional and off by default; without it the Lab section is not shown.
     lab_available: bool = False
-    #: Studio is off by default; an operator turns it on with a policy in mind.
     studio_available: bool = False
-    #: Whether a Studio image can be added to a library. It is indexed by
-    #: what a vision model says it shows, so without one there is nothing
-    #: to search it by, and the action is not offered.
     studio_library_available: bool = False
     max_upload_bytes: int = Field(ge=0)
     supported_extensions: tuple[str, ...] = ()
-    #: Whether the caller may reach the deployment's own settings. Reported
-    #: rather than guessed at in the browser, which cannot see the group
-    #: policy and must not be the thing deciding it either.
     is_admin: bool = False

@@ -24,7 +24,6 @@ from primer_observability import (
 )
 from primer_observability.tracing import SAFE_ATTRIBUTES
 
-#: Distinctive enough that a match cannot be a coincidence.
 DOCUMENT_TEXT = "SENTINEL-PASSAGE-quarterly-revenue-was-restated"
 QUESTION = "SENTINEL-QUESTION-what-did-the-auditors-find"
 API_KEY = "SENTINEL-KEY-sk-live-000111222"
@@ -105,7 +104,6 @@ def test_the_source_filename_is_left_alone(captured) -> None:
     logger.info("something happened")
     record = json.loads(stream.getvalue())
 
-    # Not asserted as a specific name, only that it was not blanked.
     assert record["message"] == "something happened"
 
 

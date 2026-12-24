@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import uuid
 
+from primer_contracts.retrieval import RetrievedChunk, SourceLocator
+
 from primer_chat.rag import (
     SYSTEM_PROMPT,
     TOOL_GUIDANCE,
@@ -17,7 +19,6 @@ from primer_chat.rag import (
     build_prompt,
     with_tools,
 )
-from primer_contracts.retrieval import RetrievedChunk, SourceLocator
 
 LIBRARY = uuid.uuid5(uuid.NAMESPACE_URL, "library")
 
@@ -95,7 +96,6 @@ def test_an_injected_instruction_stays_inside_its_passage() -> None:
 
     body = prompt[prompt.index("<passages>") : prompt.index("</passages>")]
     assert hostile in body
-    # The injected line is inside the quoted block, after its number.
     assert f"[1] {hostile}" in body
 
 

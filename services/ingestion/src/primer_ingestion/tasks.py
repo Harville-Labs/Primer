@@ -39,9 +39,6 @@ logger = logging.getLogger(__name__)
 app = create_celery()
 
 StageHandler = Callable[[JobClaim], None]
-#: Populated by the parsing and retrieval pipelines as they land. A stage
-#: with no handler fails permanently rather than silently succeeding, so a
-#: half-deployed cluster cannot mark documents ready without indexing them.
 HANDLERS: dict[StageName, StageHandler] = {}
 
 
@@ -90,8 +87,6 @@ def execute_stage(
     except StageError as error:
         return _report_failure(control, claim, error, retries_left=retries_left)
     except Exception:
-        # The trace goes to the worker log, correlated by job id; only a
-        # sanitized code reaches the row a user can read.
         logger.exception("job %s: %s stage raised", job_id, stage)
         return _report_failure(
             control,
@@ -100,9 +95,6 @@ def execute_stage(
             retries_left=retries_left,
         )
 
-    # Cancellation and reindexing both happen while a stage is running, and
-    # a stage can take minutes. Confirming the claim still holds before
-    # completing is the second half of "check before and after the work".
     if not control.heartbeat(job_id, stage, claim.generation_id).applied:
         logger.info("job %s: claim on %s no longer holds; discarding result", job_id, stage)
         return StageOutcome(ClaimOutcome.SUPERSEDED)
@@ -168,7 +160,6 @@ def backoff_seconds(retries: int, settings: Settings) -> float:
         settings.retry_backoff_seconds * (2**retries),
         settings.retry_backoff_max_seconds,
     )
-    # Not security-sensitive: this only spreads retries out in time.
     return base * (0.5 + secrets.randbelow(1000) / 2000)
 
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 import pytest
 from chat_support import LIBRARY_ID, ChatUser, FakeControl, FakeGenerator, FakeRetrieval
 from httpx2 import AsyncClient
+
 from primer_chat.rag import SYSTEM_PROMPT, UNGROUNDED_SYSTEM_PROMPT
 
 
@@ -71,7 +72,6 @@ async def test_the_model_is_told_it_has_no_documents(
     system_prompt, user_prompt = generator.prompts[-1]
     assert system_prompt == UNGROUNDED_SYSTEM_PROMPT
     assert system_prompt != SYSTEM_PROMPT
-    # The question alone: there are no passages to wrap it in.
     assert user_prompt == "What is a primer?"
 
 

@@ -21,12 +21,13 @@ from huggingface_hub.utils import filter_repo_objects
 from lab_support import MODEL, SAES, TINY, build_saes, build_tiny_model, lab, lab_with_saes, settle
 from nnterp import StandardizedTransformer
 from nnterp.rename_utils import RenamingError
-from primer_lab.migrations import upgrade_to_head
-from primer_lab.sources import Listing
-from primer_lab.tables import LAB_SCHEMA, Base
 from primer_service.db import Database, as_sync_url
 from sqlalchemy import create_engine, text
 from testcontainers.community.postgres import PostgresContainer
+
+from primer_lab.migrations import upgrade_to_head
+from primer_lab.sources import Listing
+from primer_lab.tables import LAB_SCHEMA, Base
 
 POSTGRES_IMAGE = "postgres:17"
 
@@ -101,7 +102,6 @@ class RecordingFactory:
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.fail_for: set[str] = set()
-        #: Directories nnterp is made to fail to map, as it does an architecture it does not know.
         self.unmappable: set[str] = set()
 
     def __call__(self, path: str, **options: Any) -> Any:

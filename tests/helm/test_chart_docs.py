@@ -15,7 +15,6 @@ from test_chart_graph import BUNDLED
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
 
-#: `component=name` and `component in (a,b)`, as kubectl spells them.
 SELECTOR = re.compile(r"app\.kubernetes\.io/component(?:=([\w-]+)|\s+in\s+\(([^)]*)\))")
 
 
@@ -34,7 +33,6 @@ def test_every_component_the_docs_select_is_one_the_chart_labels() -> None:
     assert documented, "no component selectors found; the pattern no longer matches the docs"
     rendered = {
         doc["metadata"].get("labels", {}).get("app.kubernetes.io/component")
-        # The graph adds components of its own, which the docs also name.
         for doc in render(*BUNDLED)
     }
     missing = {name: pages for name, pages in documented.items() if name not in rendered}

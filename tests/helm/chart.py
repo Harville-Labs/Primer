@@ -31,7 +31,7 @@ def render(*overrides: str) -> list[dict[str, Any]]:
     command = ["helm", "template", "primer", str(CHART)]
     for value in [*BASE_VALUES, *overrides]:
         command += ["--set", value]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         pytest.fail(f"helm template failed:\n{result.stderr}")
     return [doc for doc in yaml.safe_load_all(result.stdout) if doc]
@@ -44,7 +44,7 @@ def refusal(*overrides: str) -> str:
     command = ["helm", "template", "primer", str(CHART)]
     for value in [*BASE_VALUES, *overrides]:
         command += ["--set", value]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode == 0:
         pytest.fail("the chart rendered a configuration it should have refused")
     return result.stderr
@@ -86,10 +86,6 @@ def secrets_mounted(workload: dict[str, Any]) -> set[str]:
 
 def env_of(deployment: dict[str, Any]) -> dict[str, str]:
     return {entry["name"]: entry.get("value", "") for entry in containers(deployment)[0]["env"]}
-
-
-def component_of(workload: dict[str, Any]) -> str:
-    return workload["spec"]["template"]["metadata"]["labels"]["app.kubernetes.io/component"]
 
 
 def policies(manifests: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:

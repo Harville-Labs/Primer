@@ -11,10 +11,11 @@ import uuid
 
 import httpx2
 import pytest
-from primer_chat.clients import RetrievalClient, SearchRefused, SearchUnavailable
-from primer_chat.config import Settings
 from primer_contracts.identity import Principal
 from primer_contracts.indexing import SearchRequest
+
+from primer_chat.clients import RetrievalClient, SearchRefused, SearchUnavailable
+from primer_chat.config import Settings
 
 REQUEST = SearchRequest(
     principal=Principal(subject="reader", user_id=uuid.uuid4()),
@@ -28,8 +29,6 @@ REQUEST = SearchRequest(
 
 def answering(status: int, body: dict[str, object]) -> RetrievalClient:
     client = RetrievalClient(Settings())
-    # The transport is the one thing replaced: everything above it, the
-    # status handling under test included, runs as it would in production.
     client._client = httpx2.AsyncClient(
         base_url="http://retrieval",
         transport=httpx2.MockTransport(lambda request: httpx2.Response(status, json=body)),

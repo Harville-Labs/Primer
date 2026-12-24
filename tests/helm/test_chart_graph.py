@@ -162,8 +162,6 @@ def test_a_bundled_neo4j_takes_its_password_from_the_graph_secret() -> None:
 
     reference = env["PRIMER_GRAPH_PASSWORD"]["valueFrom"]["secretKeyRef"]
     assert reference == {"name": "primer-neo4j", "key": "graph-password"}
-    # Expanded by the kubelet from the variable above; a literal here would
-    # be a password in the manifest.
     assert env["NEO4J_AUTH"]["value"] == "neo4j/$(PRIMER_GRAPH_PASSWORD)"
     assert env["NEO4J_server_http_enabled"]["value"] == "false"
 
@@ -205,7 +203,7 @@ def test_a_bundled_neo4j_runs_under_the_charts_hardening() -> None:
         assert container["securityContext"]["readOnlyRootFilesystem"] is True
         assert container["securityContext"]["capabilities"] == {"drop": ["ALL"]}
     mounts = {mount["mountPath"] for mount in pod["containers"][0]["volumeMounts"]}
-    assert {"/data", "/var/lib/neo4j/conf", "/logs", "/tmp"} <= mounts  # noqa: S108
+    assert {"/data", "/var/lib/neo4j/conf", "/logs", "/tmp"} <= mounts
 
 
 def test_a_bundled_neo4j_is_given_its_schema_once_it_is_running() -> None:

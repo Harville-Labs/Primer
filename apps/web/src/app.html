@@ -5,14 +5,6 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light dark" />
 		<title>Primer</title>
-		<!--
-		  Applied before the first paint, and deliberately not a module: the
-		  theme has to be decided while the browser is still parsing head, or
-		  a dark-mode reader gets a full-page white flash on every load.
-		  Duplicates the small amount of logic in $lib/theme/mode.ts because
-		  importing it here would mean waiting for the bundle, which is the
-		  one thing this cannot do.
-		-->
 		<script>
 			(() => {
 				try {

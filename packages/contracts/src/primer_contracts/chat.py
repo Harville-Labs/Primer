@@ -33,9 +33,6 @@ class Citation(WireModel):
     chunk_id: UUID
     locator: SourceLocator | None = None
     excerpt: str | None = Field(default=None, max_length=2000)
-    #: How retrieval found the passage, so a reader can see what the graph
-    #: contributed to an answer. None for answers recorded before Primer kept
-    #: it, rather than a guess of "vector" that would be wrong for some.
     found_by: FoundBy | None = None
     graph_entities: tuple[GraphEntityName, ...] = Field(default=(), max_length=MAX_GRAPH_ENTITIES)
 
@@ -52,9 +49,6 @@ class ChatRequest(WireModel):
 
     principal: Principal
     library_id: UUID | None = None
-    #: Which model to answer with. One the deployment offers, or none for its
-    #: default. Never an arbitrary name: what an endpoint happens to serve is
-    #: not the same as what an operator chose to expose here.
     model: str | None = Field(default=None, max_length=200)
     message: Message
     conversation_id: UUID | None = None
@@ -69,21 +63,9 @@ class ChatModel(WireModel):
     """
 
     id: str = Field(min_length=1, max_length=200)
-    #: True for the one used when a request expresses no preference.
     default: bool = False
-    #: Which provider serves it. A deployment can hold several at once, and
-    #: model names are not unique across them - two endpoints serving
-    #: `llama3.1:8b` is the ordinary case, not a corner one - so a model is
-    #: only fully named by the pair. A request that gives a model without a
-    #: provider is resolved against the first that serves it.
     provider_id: UUID | None = None
-    #: The operator's label for that provider, so a picker can say where a
-    #: model runs without a second lookup. A hostname would not do: what a
-    #: user needs to tell apart is "my machine" from "the paid one".
     provider_name: str | None = Field(default=None, max_length=80)
-    #: What the provider declared it returns, so a page that scores text can
-    #: offer only what will be answered. On the model rather than read from
-    #: the provider list, which is for administrators.
     supports_logprobs: bool = False
     supports_prompt_logprobs: bool = False
 
@@ -101,18 +83,8 @@ class ChatModelList(WireModel):
     """
 
     models: tuple[ChatModel, ...] = ()
-    #: Whether any enabled provider answered. False means nothing here can be
-    #: asked, and the interface must say so rather than offer a model. With
-    #: several providers this is true when any one of them replied: the
-    #: deployment can still answer, and the ones that did not are reported
-    #: individually in `unreachable`.
     endpoint_reachable: bool = True
-    #: What went wrong, for an operator reading it. Never a stack trace.
     detail: str | None = Field(default=None, max_length=500)
-    #: Providers that did not answer, by name, while others did. A partial
-    #: outage is not the same as an outage, and a deployment that quietly
-    #: dropped a provider from the picker would look like one that had never
-    #: been configured with it.
     unreachable: tuple[str, ...] = ()
 
 
@@ -172,24 +144,9 @@ class MessageSummary(WireModel):
     role: MessageRole
     state: MessageState
     content: str
-    #: What the model worked through before answering, for a model that
-    #: shows it. Stored beside the answer rather than mixed into it: it is
-    #: scratch work, it is not what the answer says, and a reader who copies
-    #: an answer must not carry it away with them.
-    #:
-    #: None means a model that does not reason aloud, which is most of them.
-    #: Empty means one that does and had nothing to say this turn.
     reasoning: str | None = Field(default=None)
     citations: tuple[Citation, ...] = ()
-    #: Which model produced this, recorded per message. A deployment can
-    #: offer several and a user can switch between turns, so this is part of
-    #: the answer rather than a property of the deployment as it is today.
     provider_model: str | None = Field(default=None, max_length=200)
-    #: Which provider served that model. Recorded beside the name because a
-    #: name alone cannot say where a question should go: two endpoints
-    #: serving `llama3.1:8b` is the ordinary case, not a corner one. Null for
-    #: an answer written before a deployment could hold several, and for one
-    #: answered by the endpoint configured for the deployment itself.
     provider_id: UUID | None = Field(default=None)
     error_code: str | None = Field(default=None, max_length=64)
     created_at: datetime
@@ -311,8 +268,6 @@ class ToolCallSummary(WireModel):
     expires_at: datetime
     decided_at: datetime | None = None
     decided_by: str | None = None
-    #: Bounded and redacted. A tool's output is untrusted text from a process
-    #: Primer does not control, so it is stored truncated and never executed.
     output: str | None = Field(default=None, max_length=8000)
     error_code: str | None = Field(default=None, max_length=64)
     duration_ms: int | None = Field(default=None, ge=0)

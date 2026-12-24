@@ -11,9 +11,10 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from haystack import Document
+from qdrant_client import QdrantClient
+
 from primer_retrieval.config import Settings
 from primer_retrieval.stores import build_document_store
-from qdrant_client import QdrantClient
 
 DIMENSIONS = 8
 
@@ -28,7 +29,6 @@ def created_collection(
         embedding_dimensions=DIMENSIONS,
     )
     store = build_document_store(settings)
-    # The integration creates its collection on first use, not on construction.
     store.write_documents(
         [Document(id="layout", content="a passage", embedding=[1.0] + [0.0] * (DIMENSIONS - 1))]
     )

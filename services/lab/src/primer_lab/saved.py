@@ -61,8 +61,6 @@ async def create(
     )
     session.add(row)
     await session.flush()
-    # `created_at` is the database's clock, so read it back rather than
-    # stamping one here that the row would then disagree with.
     await session.refresh(row)
     return row
 
@@ -111,6 +109,4 @@ async def purge_expired(database: Database, *, now: datetime, retention_days: in
 
 
 async def _deleted(session: AsyncSession, query: Any) -> int:
-    # A DELETE answers with a cursor result, which has a row count; the
-    # session's signature promises only the general kind of result.
     return cast(CursorResult[Any], await session.execute(query)).rowcount

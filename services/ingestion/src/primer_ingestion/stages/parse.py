@@ -37,7 +37,6 @@ from primer_ingestion.parsing import DocumentParser
 
 logger = logging.getLogger(__name__)
 
-#: The artifact the embed stage reads.
 CHUNKS_ARTIFACT = "chunks.json"
 
 
@@ -101,9 +100,6 @@ class ParseStage:
         try:
             return DoclingDocument.model_validate_json(payload)
         except ValidationError:
-            # A write cut short, or a Docling upgrade that kept its version
-            # string. Converting again is always correct; the overwrite below
-            # repairs the entry.
             logger.warning("the stored conversion of %s is unreadable; converting again", sha256)
             return None
 
@@ -115,10 +111,6 @@ class ParseStage:
             try:
                 self._sources.download(claim.source_sha256, local)
             except FileNotFoundError as error:
-                # The metadata says these bytes are durable, so their absence
-                # is an operational fault, not a bad document. Retrying is
-                # right: object stores are eventually consistent and mounts
-                # come back.
                 raise StageError(
                     "source_unavailable", "The stored source could not be read."
                 ) from error

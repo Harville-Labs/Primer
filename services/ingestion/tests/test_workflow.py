@@ -21,6 +21,7 @@ from primer_contracts.ingestion import (
     StageName,
     TransitionResult,
 )
+
 from primer_ingestion.celery_app import QUEUE_NAMES, TASK_NAMES
 from primer_ingestion.config import Settings
 from primer_ingestion.errors import PermanentStageError, StageError, UnsupportedDocument
@@ -218,7 +219,6 @@ def test_backoff_grows_and_stays_within_its_cap() -> None:
 
     assert all(5 <= value <= 10 for value in early)
     assert all(50 <= value <= 100 for value in late)
-    # Jittered, so a broker outage does not return as a synchronized herd.
     assert len(set(early)) > 1
 
 

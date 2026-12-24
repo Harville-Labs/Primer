@@ -37,10 +37,6 @@ from primer_contracts.images import ImageCapabilities
 
 ProviderName = Annotated[str, Field(min_length=1, max_length=80)]
 
-#: Where a provider's configuration lives, which decides whether it can be
-#: edited. `deployment` comes from the chart or the environment and is
-#: changed by redeploying; `configured` was added through the settings page
-#: and lives in Primer's own storage.
 ProviderSource = Literal["deployment", "configured"]
 
 
@@ -48,31 +44,31 @@ class ProviderSummary(WireModel):
     """One endpoint Primer can ask, as an administrator sees it."""
 
     id: UUID
-    #: The operator's own label - "Workstation Ollama", "OpenAI" - and what a
-    #: user sees beside a model name. Not derived from the URL: two providers
-    #: on the same host are a normal thing to want, and a hostname does not
-    #: say which is the one with the big GPU.
     name: ProviderName
     base_url: str
     enabled: bool = True
-    #: Whether a key is held, never the key. A provider that needs one and
-    #: does not have it is a deployment misconfiguration worth showing.
     api_key_set: bool = False
     source: ProviderSource = "configured"
-    #: What the operator has said this endpoint returns. Declared, never
-    #: probed: an endpoint that ignores the parameter answers as though it had
-    #: honoured it, so asking once would prove nothing about the next model.
     supports_logprobs: bool = False
     supports_prompt_logprobs: bool = False
-    #: Whether its models are offered for questions. Off for an endpoint
-    #: that only makes images, whose `/models` would otherwise put an image
-    #: model in the chat picker.
     serves_chat: bool = True
-    #: What it does with images, or null when it makes none.
     images: ImageCapabilities | None = None
-    #: Null for the deployment's own provider, which has no stored row.
     created_at: datetime | None = None
     updated_at: datetime | None = None
+
+
+def trim_base_url(value: str) -> str:
+    """Trim trailing slashes and nothing else.
+
+    Provider paths differ - Ollama and llama.cpp serve at `/v1`, some
+    gateways at a prefix of their own - so only what is unambiguous is
+    normalized. Rewriting the path would break every deployment whose URL
+    was already right.
+    """
+    trimmed = value.strip().rstrip("/")
+    if not trimmed:
+        raise ValueError("base_url must not be empty")
+    return trimmed
 
 
 class ProviderCreate(WireModel):
@@ -80,15 +76,9 @@ class ProviderCreate(WireModel):
 
     name: ProviderName
     base_url: str = Field(min_length=1, max_length=2000)
-    #: Write-only. Absent means no key, which is what most local servers
-    #: want; they ignore it but require the header to exist.
     api_key: str | None = Field(default=None, max_length=500)
     enabled: bool = True
-    #: Returns `logprobs` and `top_logprobs` on a chat completion. Most
-    #: OpenAI-compatible servers do; some hosted APIs do not.
     supports_logprobs: bool = False
-    #: Scores supplied text: returns logprobs for the prompt it was sent,
-    #: through `echo` on `/completions`. vLLM does; few others do.
     supports_prompt_logprobs: bool = False
     serves_chat: bool = True
     images: ImageCapabilities | None = None
@@ -99,20 +89,7 @@ class ProviderCreate(WireModel):
             raise ValueError("a provider must serve chat, make images, or both")
         return self
 
-    @field_validator("base_url")
-    @classmethod
-    def _normalize(cls, value: str) -> str:
-        """Trim trailing slashes and nothing else.
-
-        Provider paths differ - Ollama and llama.cpp serve at `/v1`, some
-        gateways at a prefix of their own - so only what is unambiguous is
-        normalized. Rewriting the path would break every deployment whose
-        URL was already right.
-        """
-        trimmed = value.strip().rstrip("/")
-        if not trimmed:
-            raise ValueError("base_url must not be empty")
-        return trimmed
+    _trim_base_url = field_validator("base_url")(trim_base_url)
 
 
 class ProviderUpdate(WireModel):
@@ -147,6 +124,4 @@ class ProviderCheck(WireModel):
 
     ok: bool
     detail: str = Field(max_length=500)
-    #: What it serves, when it answered. Empty on failure, and empty is also
-    #: a real answer from a server with no model loaded.
     models: tuple[str, ...] = ()

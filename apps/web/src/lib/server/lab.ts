@@ -1,16 +1,16 @@
-import { error, json, type RequestEvent } from '@sveltejs/kit';
-import { ApiError } from '#lib/api/client.ts';
-import { LabApi } from '#lib/api/lab-client.ts';
-import type { DeploymentCapabilities, LabStatus } from '#lib/api/types.ts';
-import { apiFor } from '#lib/server/api.ts';
-import { forwardingIdentity } from '#lib/server/forward.ts';
-import { answeredWithProblems } from '#lib/server/problem.ts';
-import { eventStream } from '#lib/server/stream.ts';
-import { PRIMER_LAB_URL } from '$app/env/private';
+import { error, json, type RequestEvent } from "@sveltejs/kit";
+import { ApiError } from "#lib/api/client.ts";
+import { LabApi } from "#lib/api/lab-client.ts";
+import type { DeploymentCapabilities, LabStatus } from "#lib/api/types.ts";
+import { apiFor } from "#lib/server/api.ts";
+import { forwardingIdentity } from "#lib/server/forward.ts";
+import { answeredWithProblems } from "#lib/server/problem.ts";
+import { eventStream } from "#lib/server/stream.ts";
+import { PRIMER_LAB_URL } from "$app/env/private";
 
 /** The server's connection to Lab, as the user the request is from. */
 export function labFor(request: Request, fetch: typeof globalThis.fetch): LabApi {
-	return new LabApi({ baseUrl: PRIMER_LAB_URL, fetch: forwardingIdentity(request, fetch) });
+  return new LabApi({ baseUrl: PRIMER_LAB_URL, fetch: forwardingIdentity(request, fetch) });
 }
 
 /**
@@ -21,7 +21,7 @@ export function labFor(request: Request, fetch: typeof globalThis.fetch): LabApi
  * enable.
  */
 export function requireLab(capabilities: DeploymentCapabilities): void {
-	if (!capabilities.lab_available) error(404, 'This deployment has no Lab.');
+  if (!capabilities.lab_available) error(404, "This deployment has no Lab.");
 }
 
 /**
@@ -33,16 +33,18 @@ export function requireLab(capabilities: DeploymentCapabilities): void {
  * page for that would hide the explanation behind a retry button.
  */
 export async function residentStatus(
-	request: Request,
-	fetch: typeof globalThis.fetch,
+  request: Request,
+  fetch: typeof globalThis.fetch,
 ): Promise<{ status: LabStatus | null; statusProblem: { title: string; detail: string } | null }> {
-	try {
-		return { status: await labFor(request, fetch).status(), statusProblem: null };
-	} catch (failure) {
-		if (!(failure instanceof ApiError)) throw failure;
-		return { status: null, statusProblem: { title: failure.title, detail: failure.message } };
-	}
+  try {
+    return { status: await labFor(request, fetch).status(), statusProblem: null };
+  } catch (failure) {
+    if (!(failure instanceof ApiError)) throw failure;
+    return { status: null, statusProblem: { title: failure.title, detail: failure.message } };
+  }
 }
+
+type Asked = Pick<RequestEvent, "request" | "fetch">;
 
 /**
  * Answer the browser with what Lab answered, problems included.
@@ -51,27 +53,27 @@ export async function residentStatus(
  * it: `json(undefined)` would be a 200 with an empty body that is not JSON.
  */
 export async function relay(
-	event: RequestEvent,
-	call: (lab: LabApi) => Promise<unknown>,
+  event: Asked,
+  call: (lab: LabApi) => Promise<unknown>,
 ): Promise<Response> {
-	return answered(event, async (lab) => {
-		const answer = await call(lab);
-		return answer === undefined ? new Response(null, { status: 204 }) : json(answer);
-	});
+  return answered(event, async (lab) => {
+    const answer = await call(lab);
+    return answer === undefined ? new Response(null, { status: 204 }) : json(answer);
+  });
 }
 
 /** Pass Lab's event stream on. A refusal comes before it, and is answered as a problem. */
 export function relayStream(
-	event: RequestEvent,
-	call: (lab: LabApi) => Promise<Response>,
+  event: Asked,
+  call: (lab: LabApi) => Promise<Response>,
 ): Promise<Response> {
-	return answered(event, async (lab) => eventStream((await call(lab)).body));
+  return answered(event, async (lab) => eventStream((await call(lab)).body));
 }
 
 async function answered(
-	event: RequestEvent,
-	respond: (lab: LabApi) => Promise<Response>,
+  event: Asked,
+  respond: (lab: LabApi) => Promise<Response>,
 ): Promise<Response> {
-	requireLab(await apiFor(event.request, event.fetch).capabilities());
-	return answeredWithProblems(() => respond(labFor(event.request, event.fetch)));
+  requireLab(await apiFor(event.request, event.fetch).capabilities());
+  return answeredWithProblems(() => respond(labFor(event.request, event.fetch)));
 }

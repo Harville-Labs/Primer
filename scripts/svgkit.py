@@ -18,8 +18,6 @@ FONT = (
 )
 MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"
 
-#: One accent per kind of thing, so the same color always means the same
-#: role across every diagram in the documentation.
 KINDS: dict[str, tuple[str, str]] = {
     "client": ("#eef2ff", "#6366f1"),
     "edge": ("#fef3c7", "#d97706"),
@@ -70,8 +68,6 @@ class Theme:
     group: str
     chip: str
     surface: str
-    #: Panel fills are washed toward the surface on dark backgrounds; the
-    #: light tints that read as gentle on white glare against dark.
     fill_opacity: float = 1.0
 
 

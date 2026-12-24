@@ -31,22 +31,10 @@ from primer_lab.sources import ModelUnavailable, Resolved
 
 logger = logging.getLogger(__name__)
 
-# nnsight's first trace otherwise gives every object in the interpreter a
-# `save` method, so that `.save()` works on any value inside a trace. Lab
-# never calls it - it reads values out of a trace by assigning them - and
-# the mount breaks anyio: its asyncio backend is imported lazily, on the
-# first route Starlette runs in a thread, and defines classes whose base
-# rejects a public attribute with no annotation. After one trace that
-# import raised, and every such route answered 500 until Lab restarted.
-# Importing anyio's backend early instead would leave every other library
-# that inspects `dir()` exposed, so the mount is what goes.
 nnsight.CONFIG.APP.PYMOUNT = False
 
 DTYPES = {"float32": torch.float32, "bfloat16": torch.bfloat16, "float16": torch.float16}
 
-#: The `layer_types` entry `transformers` gives a layer that mixes tokens
-#: with a recurrent linear attention instead of softmax attention, as
-#: three in four of Qwen3.5's do. Such a layer has no `self_attn`.
 LINEAR_ATTENTION = "linear_attention"
 
 
@@ -69,13 +57,8 @@ class LoadPlan:
 class LoadedModel:
     plan: LoadPlan
     model: Any
-    #: The language model's config: the model's own for a text model, its
-    #: text part for a multimodal one, whose top-level config has no
-    #: `hidden_size` or `intermediate_size`.
     text_config: PretrainedConfig
     num_layers: int
-    #: The layers with a softmax attention whose output can be read: all of
-    #: them, except in a hybrid model.
     attention_layers: frozenset[int]
 
     def without_attention(self, layer: int) -> str | None:
@@ -89,8 +72,6 @@ class LoadedModel:
         )
 
 
-#: How a model is constructed from a path and options. Injected so a test
-#: can see exactly what Lab asked for without loading anything.
 ModelFactory = Callable[..., Any]
 
 
@@ -120,8 +101,6 @@ def plan_load(
     device = resolve_device(settings, cuda_available)
     dtype = settings.lab_dtype
     if dtype == "auto":
-        # bfloat16 halves memory on a GPU; on CPU most kernels are slower in
-        # it than in float32, so the saving costs more than it is worth.
         dtype = "bfloat16" if device == "cuda" else "float32"
     return LoadPlan(
         directory=resolved.directory,
@@ -203,8 +182,6 @@ def load_model(plan: LoadPlan, factory: ModelFactory = StandardizedTransformer) 
             **load_options(plan),
         )
     except RenamingError as error:
-        # nnterp's own message tells a developer which rename argument to
-        # pass; the person who chose the model can only choose another.
         logger.warning("nnterp cannot map %s: %s", plan.architecture, error)
         raise ModelUnavailable(
             f"Lab cannot inspect {plan.architecture} models yet: it could not find the "

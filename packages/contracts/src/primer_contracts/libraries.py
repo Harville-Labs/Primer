@@ -46,6 +46,4 @@ class LibraryShare(WireModel):
     user_id: UUID
     email: str | None = Field(default=None, max_length=320)
     display_name: str | None = Field(default=None, max_length=255)
-    #: When the share was made, so an owner reviewing a list can tell a
-    #: decision they remember from one they do not.
     created_at: datetime

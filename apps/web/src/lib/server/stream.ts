@@ -7,13 +7,11 @@
  * leaves the browser waiting for events that are never coming.
  */
 export function eventStream(body: ReadableStream<Uint8Array> | null): Response {
-	return new Response(body, {
-		headers: {
-			'Content-Type': 'text/event-stream',
-			'Cache-Control': 'no-cache',
-			// Several proxies buffer by default, which would hold every event
-			// until the stream finished.
-			'X-Accel-Buffering': 'no',
-		},
-	});
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      "X-Accel-Buffering": "no",
+    },
+  });
 }

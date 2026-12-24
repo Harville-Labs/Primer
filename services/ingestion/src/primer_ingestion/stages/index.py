@@ -34,31 +34,24 @@ class IndexStage:
 
     def __call__(self, claim: JobClaim) -> None:
         try:
-            expected = len(
-                self._artifacts.read_json(
-                    claim.document_version_id, claim.generation_id, CHUNKS_ARTIFACT
-                )
-            )
+            expected = len(self._artifacts.read_json(
+                claim.document_version_id, claim.generation_id, CHUNKS_ARTIFACT
+            ))
         except FileNotFoundError as error:
             raise PermanentStageError(
                 "chunks_missing",
                 "The parsed chunks for this generation are no longer available.",
             ) from error
 
-        verified = self._index.verify(
-            GenerationQuery(
-                principal=worker_principal(claim.owner_user_id),
-                library_id=claim.library_id,
-                document_version_id=claim.document_version_id,
-                generation_id=claim.generation_id,
-            )
-        )
+        verified = self._index.verify(GenerationQuery(
+            principal=worker_principal(claim.owner_user_id),
+            library_id=claim.library_id,
+            document_version_id=claim.document_version_id,
+            generation_id=claim.generation_id,
+        ))
         actual = verified.count
 
         if actual != expected:
-            # Retryable: the usual cause is a batch that failed and can be
-            # written again. Activating anyway would drop the missing
-            # passages from every future answer with nothing to show for it.
             raise StageError(
                 "incomplete_index",
                 f"The index holds {actual} of {expected} passages.",
@@ -86,11 +79,9 @@ class IndexStage:
         switched, the older generation is what searches are reading, and
         removing it early would empty the index a user is querying right now.
         """
-        self._index.purge(
-            PurgeRequest(
-                principal=worker_principal(claim.owner_user_id),
-                library_id=claim.library_id,
-                document_version_id=claim.document_version_id,
-                keep_generation_id=claim.generation_id,
-            )
-        )
+        self._index.purge(PurgeRequest(
+            principal=worker_principal(claim.owner_user_id),
+            library_id=claim.library_id,
+            document_version_id=claim.document_version_id,
+            keep_generation_id=claim.generation_id,
+        ))

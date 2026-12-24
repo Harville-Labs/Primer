@@ -44,7 +44,6 @@ from primer_chat.images import (
 )
 from primer_chat.providers_store import ResolvedProvider
 
-#: Steps done and steps in all, for the node running now.
 Progress = Callable[[int, int], Awaitable[None]]
 
 
@@ -59,8 +58,6 @@ def template_for(provider: ResolvedProvider, request: ImageRequest) -> ComfyTemp
     declared = check_declared(provider, request)
     template = declared.template(request.model)
     if template is None:
-        # `ImageCapabilities` keeps models and template names the same, so
-        # this is a declaration saved before that rule existed.
         raise undeclared(provider, f"run a template called {request.model!r}")
     if request.operation not in template.operations:
         raise undeclared(provider, f"{request.operation} with the template {template.name!r}")
@@ -171,14 +168,13 @@ async def follow(
     try:
         async for message in socket:
             if isinstance(message, bytes):
-                continue  # A preview of the image so far, which nothing here shows.
+                continue
             try:
                 event = json.loads(message)
             except ValueError:
                 continue
             data = event.get("data") if isinstance(event, Mapping) else None
             if not isinstance(data, Mapping) or data.get("prompt_id") != prompt_id:
-                # The socket carries every client's runs, and queue status.
                 continue
             kind = event.get("type")
             if kind == "progress" and progress is not None:
@@ -216,7 +212,6 @@ class Run:
         """Put an input where a LoadImage node can read it, and return its name."""
         response = await self.client.post(
             f"{self.base}/upload/image",
-            # Named here, so two people's uploads never overwrite each other.
             files={"image": (f"primer-{uuid.uuid4().hex}.png", data, "image/png")},
             data={"type": "input", "overwrite": "true"},
             headers=self.headers,
@@ -256,9 +251,6 @@ class Run:
         )
         entry = history.get(prompt_id) if isinstance(history, Mapping) else None
         if not isinstance(entry, Mapping):
-            # ComfyUI writes a run's history when it ends, so a socket that
-            # dropped before it did leaves none: the run is unfinished, not
-            # failed, and asking again is the right advice.
             if not finished:
                 raise lost(self.provider)
             raise unusable(self.provider, "reported the run finished but kept no record of it.")
@@ -270,8 +262,6 @@ class Run:
         for item in listed:
             if not isinstance(item, Mapping) or not isinstance(item.get("filename"), str):
                 raise unusable(self.provider, "listed an output that is not an image.")
-            # Fetched from the provider's own URL by name, never from a
-            # location the backend chose.
             response = await self.client.get(
                 f"{self.base}/view",
                 params={
@@ -306,8 +296,6 @@ async def make(
         async with (
             asyncio.timeout(timeout_seconds),
             httpx2.AsyncClient(timeout=timeout_seconds) as client,
-            # Opened before submitting, or the first events could be sent
-            # before anyone was listening for them.
             connect(
                 socket_url(provider.base_url.rstrip("/"), client_id),
                 additional_headers={"Authorization": f"Bearer {provider.api_key or 'none'}"},

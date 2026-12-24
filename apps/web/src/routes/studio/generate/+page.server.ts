@@ -1,4 +1,4 @@
-import { studioTab } from '#lib/server/studio.ts';
-import type { PageServerLoad } from './$types';
+import { studioTab } from "#lib/server/studio.ts";
+import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = (event) => studioTab(event, ['generate']);
+export const load: PageServerLoad = (event) => studioTab(event, ["generate"]);

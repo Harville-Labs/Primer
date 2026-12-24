@@ -1,10 +1,10 @@
-import { json } from '@sveltejs/kit';
-import { LISTING } from '#lib/lab/scan.ts';
-import { apiFor } from '#lib/server/api.ts';
-import { chatFor } from '#lib/server/chat.ts';
-import { requireLab } from '#lib/server/lab.ts';
-import { answeredWithProblems } from '#lib/server/problem.ts';
-import type { RequestHandler } from './$types';
+import { json } from "@sveltejs/kit";
+import { LISTING } from "#lib/lab/scan.ts";
+import { apiFor } from "#lib/server/api.ts";
+import { chatFor } from "#lib/server/chat.ts";
+import { requireLab } from "#lib/server/lab.ts";
+import { answeredWithProblems } from "#lib/server/problem.ts";
+import type { RequestHandler } from "./$types";
 
 /**
  * A library's passages, for the Scan tab to hand to Lab a batch at a time.
@@ -15,8 +15,8 @@ import type { RequestHandler } from './$types';
  * and gated on it, because the scan is its only reader.
  */
 export const GET: RequestHandler = async ({ params, request, fetch }) => {
-	requireLab(await apiFor(request, fetch).capabilities());
-	return answeredWithProblems(async () =>
-		json(await chatFor(request, fetch).passages(params.libraryId, LISTING)),
-	);
+  requireLab(await apiFor(request, fetch).capabilities());
+  return answeredWithProblems(async () =>
+    json(await chatFor(request, fetch).passages(params.libraryId, LISTING)),
+  );
 };

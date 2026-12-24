@@ -9,6 +9,7 @@ installed and should not be.
 from __future__ import annotations
 
 import pytest
+
 from primer_service.db import as_sync_url
 
 
@@ -16,11 +17,7 @@ from primer_service.db import as_sync_url
     ("given", "expected"),
     [
         ("postgresql://u:p@h:5432/d", "postgresql+psycopg://u:p@h:5432/d"),
-        # One deployment may give every service the same connection string,
-        # and the services that serve requests do want an async driver.
         ("postgresql+asyncpg://u:p@h:5432/d", "postgresql+psycopg://u:p@h:5432/d"),
-        # Already named, and left alone: an operator who chose a driver on
-        # purpose should keep it.
         ("postgresql+psycopg://u:p@h:5432/d", "postgresql+psycopg://u:p@h:5432/d"),
     ],
 )

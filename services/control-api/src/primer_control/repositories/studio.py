@@ -28,31 +28,27 @@ def view_of(image: StudioImage) -> StudioImageView:
     """The wire shape of a stored image. One place, for list, get and done."""
     provenance = None
     if image.origin == "generated" and image.provider_id is not None:
-        provenance = StudioProvenance.model_validate(
-            {
-                "provider_id": image.provider_id,
-                "model": image.model,
-                "operation": image.operation,
-                "prompt": image.prompt,
-                "negative_prompt": image.negative_prompt,
-                "size": image.size,
-                "seed": image.seed,
-                "steps": image.steps,
-            }
-        )
-    return StudioImageView.model_validate(
-        {
-            "id": image.id,
-            "origin": image.origin,
-            "media_type": image.media_type,
-            "width": image.width,
-            "height": image.height,
-            "byte_size": image.byte_size,
-            "created_at": image.created_at,
-            "parent_id": image.parent_id,
-            "provenance": provenance,
-        }
-    )
+        provenance = StudioProvenance.model_validate({
+            "provider_id": image.provider_id,
+            "model": image.model,
+            "operation": image.operation,
+            "prompt": image.prompt,
+            "negative_prompt": image.negative_prompt,
+            "size": image.size,
+            "seed": image.seed,
+            "steps": image.steps,
+        })
+    return StudioImageView.model_validate({
+        "id": image.id,
+        "origin": image.origin,
+        "media_type": image.media_type,
+        "width": image.width,
+        "height": image.height,
+        "byte_size": image.byte_size,
+        "created_at": image.created_at,
+        "parent_id": image.parent_id,
+        "provenance": provenance,
+    })
 
 
 class StudioRepository:

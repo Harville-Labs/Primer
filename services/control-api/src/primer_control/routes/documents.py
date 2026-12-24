@@ -125,7 +125,7 @@ def enqueue(background: BackgroundTasks, dispatcher: JobDispatcher, record: Docu
     outliving a rolled-back upload, and a worker claiming a job that never
     existed.
     """
-    if record.job is None:  # pragma: no cover - every version is created with a job
+    if record.job is None:
         return
     background.add_task(dispatcher.dispatch, StageName.PARSE, record.job.id)
 
@@ -302,7 +302,6 @@ async def download_document(
         raise not_found()
 
     # RFC 5987 encoding, and never the storage key: how bytes are addressed
-    # on the backend is not the caller's business.
     disposition = f"attachment; filename*=UTF-8''{quote(record.version.filename)}"
     return StreamingResponse(
         store.open_stream(record.version.source_sha256),
@@ -353,9 +352,6 @@ async def reindex_library(
         if job is None:
             continue
         queued += 1
-        # After the response, like every other publish here: the session
-        # commits with the response, and a message sent before that could
-        # hand a worker a generation the database rolled back.
         background.add_task(dispatcher.dispatch, StageName.PARSE, job.id)
     return ReindexSummary(queued=queued, skipped=len(records) - queued)
 

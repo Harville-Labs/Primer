@@ -11,16 +11,18 @@ before, a deployment could not start without naming an endpoint.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
+
 from primer_chat.config import Settings
 from primer_chat.generation import Endpoint, HaystackChatGenerator, NoEndpoint
 
-#: Where a null base URL silently resolves to, which is the whole hazard.
 SOMEBODY_ELSES_API = "api.openai.com"
 
 
-def generator(**settings: object) -> HaystackChatGenerator:
-    return HaystackChatGenerator(Settings(**settings))  # ty: ignore[invalid-argument-type]
+def generator(**settings: Any) -> HaystackChatGenerator:
+    return HaystackChatGenerator(Settings(**settings))
 
 
 def test_no_endpoint_anywhere_is_refused() -> None:

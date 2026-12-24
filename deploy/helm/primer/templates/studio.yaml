@@ -14,8 +14,6 @@ metadata:
     app.kubernetes.io/component: studio-retention
 spec:
   schedule: {{ .retentionSchedule | quote }}
-  # A run that is still deleting when the next is due is left to finish;
-  # two at once would race for the same batch.
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3

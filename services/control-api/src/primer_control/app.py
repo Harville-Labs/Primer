@@ -48,8 +48,6 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-        # No sweep without a broker: the null publisher accepts everything,
-        # so there is never anything to send again.
         if isinstance(app.state.publisher, NullPublisher):
             yield
             return
@@ -78,8 +76,6 @@ def create_app(
     app.state.studio_store = studio_store or StudioStore(
         settings.source_store_url, chunk_bytes=settings.upload_chunk_bytes
     )
-    #: Generations in progress, held so a run outlives the request that
-    #: started it and is not collected while it waits on Chat.
     app.state.studio_runs = set()
     app.state.publisher = publisher or build_publisher(settings.broker_url)
     app.state.dispatcher = JobDispatcher(

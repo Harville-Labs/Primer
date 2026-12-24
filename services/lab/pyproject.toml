@@ -4,35 +4,33 @@ version = "1.4.0"
 description = "Primer Lab: look inside a small open model and edit how it runs"
 requires-python = ">=3.13"
 dependencies = [
-    "alembic",
-    "asyncpg",
-    "fastapi",
-    "huggingface-hub",
-    # nnterp 1.3 imports nnsight.intervention.tracing, which 0.8 removed.
-    "nnsight>=0.7,<0.8",
-    "nnterp",
-    "primer-anomaly",
-    "primer-contracts",
-    "primer-observability",
-    "primer-service",
-    "psycopg[binary]",
-    "pydantic-settings",
-    # Published transcoder sets describe themselves in config.yaml.
-    "pyyaml",
-    "safetensors",
-    "scikit-learn",
-    "scipy",
-    "sqlalchemy[asyncio]",
-    "torch",
-    "transformers",
+  "alembic",
+  "asyncpg",
+  "fastapi",
+  "huggingface-hub",
+  "nnsight>=0.7,<0.8",
+  "nnterp",
+  "primer-anomaly",
+  "primer-contracts",
+  "primer-observability",
+  "primer-service",
+  "psycopg[binary]",
+  "pydantic-settings",
+  "pyyaml",
+  "safetensors",
+  "scikit-learn",
+  "scipy",
+  "sqlalchemy[asyncio]",
+  "torch",
+  "transformers",
 ]
 
 [dependency-groups]
 dev = [
-    "testcontainers[postgres]",
+  "testcontainers[postgres]",
 ]
 server = [
-    "uvicorn[standard]",
+  "uvicorn[standard]",
 ]
 
 [build-system]

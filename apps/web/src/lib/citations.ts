@@ -18,16 +18,10 @@
  */
 
 /** The scheme-less href a citation marker is given. */
-export const CITATION_PREFIX = '#citation-';
+export const CITATION_PREFIX = "#citation-";
 
-//: Code, fenced or inline. A `[1]` inside a code sample is part of the
-//: sample - most often an array index - and turning it into a citation
-//: would put a link in the middle of something a reader is going to copy.
 const CODE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/g;
 
-//: A bare `[n]`. Not one already followed by `(`, which is a Markdown link
-//: the model wrote itself, and not one already inside another bracket,
-//: which is what this rewrite produces - so running it twice is harmless.
 const MARKER = /(?<![[\\])\[(\d{1,3})\](?!\()/g;
 
 /**
@@ -39,21 +33,19 @@ const MARKER = /(?<![[\\])\[(\d{1,3})\](?!\()/g;
  * honour.
  */
 export function linkCitations(text: string, count: number): string {
-	if (count <= 0 || !text) return text;
-	return text
-		.split(CODE)
-		.map((segment, index) =>
-			// `split` on a capturing group alternates: the odd positions are
-			// the delimiters themselves, which here are the code spans.
-			index % 2 === 1
-				? segment
-				: segment.replace(MARKER, (marker, digits: string) => {
-						const position = Number(digits);
-						if (position < 1 || position > count) return marker;
-						return `[[${position}]](${CITATION_PREFIX}${position})`;
-					}),
-		)
-		.join('');
+  if (count <= 0 || !text) return text;
+  return text
+    .split(CODE)
+    .map((segment, index) =>
+      index % 2 === 1
+        ? segment
+        : segment.replace(MARKER, (marker, digits: string) => {
+            const position = Number(digits);
+            if (position < 1 || position > count) return marker;
+            return `[[${position}]](${CITATION_PREFIX}${position})`;
+          }),
+    )
+    .join("");
 }
 
 /**
@@ -63,9 +55,9 @@ export function linkCitations(text: string, count: number): string {
  * which must keep behaving like a link.
  */
 export function citationFrom(href: string | null | undefined): number | null {
-	if (!href?.startsWith(CITATION_PREFIX)) return null;
-	const digits = href.slice(CITATION_PREFIX.length);
-	if (!/^\d{1,3}$/.test(digits)) return null;
-	const position = Number(digits);
-	return position >= 1 ? position : null;
+  if (!href?.startsWith(CITATION_PREFIX)) return null;
+  const digits = href.slice(CITATION_PREFIX.length);
+  if (!/^\d{1,3}$/.test(digits)) return null;
+  const position = Number(digits);
+  return position >= 1 ? position : null;
 }

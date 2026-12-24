@@ -30,8 +30,6 @@ from pydantic import BaseModel, Field, SecretStr, model_validator
 from primer_service.credentials import WEB_TOKEN_HEADER, presents
 from primer_service.errors import ProblemError
 
-#: Namespace for deriving stable user UUIDs from OIDC subjects. Changing it
-#: changes every user's id, and with it who owns every library.
 PRIMER_USER_NAMESPACE = uuid.UUID("6f2f5a10-9f4b-5f0e-9b53-7a1a5c6d8e10")
 
 LOCAL_SUBJECT = "primer-local-user"
@@ -56,9 +54,6 @@ class IdentitySettings(BaseModel):
     email_header: str = Field(default="X-Forwarded-Email")
     groups_header: str = Field(default="X-Forwarded-Groups")
     groups_delimiter: str = Field(default=",", min_length=1)
-    #: The group whose members may see and change how this deployment is
-    #: wired. Unset with authentication on means nobody, which is the safe
-    #: reading of an operator who has not decided yet.
     admin_group: str | None = Field(default=None)
     web_token: SecretStr | None = Field(
         default=None,

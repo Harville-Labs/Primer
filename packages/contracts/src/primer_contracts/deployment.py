@@ -21,8 +21,6 @@ class DependencyStatus(WireModel):
     """One thing this deployment talks to."""
 
     name: str = Field(min_length=1, max_length=64)
-    #: Where it was configured to be, with any credential stripped. None for
-    #: a check that has no address of its own.
     url: str | None = Field(default=None, max_length=2000)
     reachable: bool
     detail: str = Field(max_length=500)
@@ -31,13 +29,7 @@ class DependencyStatus(WireModel):
 class DeploymentStatus(WireModel):
     """The deployment's own wiring, and how much of it is answering."""
 
-    #: `oidc` or `disabled`. Which it is changes what every other page means.
     auth_mode: str = Field(max_length=32)
-    #: The group whose members may see this. Null with authentication on
-    #: means nobody can, which is worth showing on the page that says so.
     admin_group: str | None = Field(default=None, max_length=200)
     dependencies: tuple[DependencyStatus, ...] = ()
-    #: Whether ingestion was given a vision model for figures and images.
-    #: Control is told by the same values that hand the parse worker its
-    #: model, so this is the deployment's answer rather than a probe of it.
     vision_configured: bool = False

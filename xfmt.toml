@@ -1,0 +1,42 @@
+required-version = "0.5.1"
+provided-packages = ["haystack_integrations"]
+exclude = [
+  "/apps/web/src/lib/api/generated/",
+  "/docs/assets/diagrams/",
+  "/schemas/",
+  "/services/*/src/*/alembic/versions/",
+]
+
+[[allow]]
+rule = "untyped-escape"
+paths = ["/apps/web/src/lib/api/body.ts"]
+reason = "Primer's services and the web app ship in one release, and CI generates these types from the services' OpenAPI schemas"
+
+[[check]]
+name = "types"
+paths = ["*.py", "/pyproject.toml", "/uv.lock", "!/services/lab-graphs/"]
+timeout = 300
+run = "uv run --locked --all-packages --group tools ty check"
+
+[[check]]
+name = "graph-types"
+directory = "services/lab-graphs"
+paths = [
+  "/services/lab-graphs/**/*.py",
+  "/services/lab-graphs/pyproject.toml",
+  "/packages/contracts/",
+]
+timeout = 300
+run = "uv run --locked ty check"
+
+[[check]]
+name = "web-types"
+directory = "apps/web"
+paths = ["/apps/web/"]
+timeout = 300
+run = "pnpm run check"
+
+[[check]]
+name = "chart"
+paths = ["/deploy/helm/primer/"]
+run = "helm lint deploy/helm/primer"

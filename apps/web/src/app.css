@@ -1,187 +1,104 @@
-/*
- * Sivir brings Tailwind with it: its stylesheet imports Tailwind and then
- * declares the theme tokens every component reads. Importing Tailwind
- * separately here would load it twice.
- *
- * Primer restyles by overriding tokens rather than by overriding component
- * classes, which is what the library is built for - a fork of a component
- * stops receiving its fixes.
- */
-@import '@sivir-ui/svelte/ui.css';
+@import "@sivir-ui/svelte/ui.css";
 
-/* Sivir scans its own package for classes; this points it at ours too. */
-@source '../src/**/*.{svelte,ts}';
+@source "../src/**/*.{svelte,ts}";
 
-/*
- * Ink on paper.
- *
- * Primer is a reading tool, so the interface is built to disappear behind
- * the documents: warm paper, near-black ink, and no decorative colour at
- * all. Colour is spent only where it carries meaning - a document failed, a
- * deployment is unauthenticated - which is what makes those things
- * noticeable. A blue button on every screen would spend it on nothing and
- * leave a warning looking like more furniture.
- */
 @theme {
-	--font-sans: 'Inter', system-ui, sans-serif;
-	--font-mono: 'JetBrains Mono', ui-monospace, monospace;
-	--font-header: var(--font-sans);
-	--sivir-space-unit: 3.5px;
-	--font-size-body: 14px;
-	--font-size-header: 15px;
-	--font-size-label: 12px;
-	--font-size-meta: 11px;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-header: var(--font-sans);
+  --sivir-space-unit: 3.5px;
+  --font-size-body: 14px;
+  --font-size-header: 15px;
+  --font-size-label: 12px;
+  --font-size-meta: 11px;
 
-	/* Warm, and a shade deeper than the cards that sit on it, so a panel
-	   reads as a sheet resting on a surface rather than merging with it. */
-	--color-background: hsl(40 24% 97%);
-	--color-card: hsl(40 33% 99%);
-	--color-panel: var(--color-card);
-	--color-secondary: hsl(40 19% 93%);
-	--color-field: var(--color-card);
-	--color-field-hover: var(--color-secondary);
-	--color-border: hsl(40 13% 84%);
-	--color-border-strong: hsl(40 10% 70%);
-	--color-input: var(--color-border-strong);
-	--color-foreground: hsl(232 20% 15%);
-	--color-foreground-muted: hsl(232 8% 39%);
-	/* Existing app utilities use these names; Sivir 0.4 uses the semantic
-	   names above. Keep both pointed at the same reading surfaces. */
-	--color-muted: var(--color-secondary);
-	--color-muted-foreground: var(--color-foreground-muted);
+  --color-background: hsl(40 24% 97%);
+  --color-card: hsl(40 33% 99%);
+  --color-panel: var(--color-card);
+  --color-secondary: hsl(40 19% 93%);
+  --color-field: var(--color-card);
+  --color-field-hover: var(--color-secondary);
+  --color-border: hsl(40 13% 84%);
+  --color-border-strong: hsl(40 10% 70%);
+  --color-input: var(--color-border-strong);
+  --color-foreground: hsl(232 20% 15%);
+  --color-foreground-muted: hsl(232 8% 39%);
+  --color-muted: var(--color-secondary);
+  --color-muted-foreground: var(--color-foreground-muted);
 
-	/* Near-black with a faint indigo cast: black at a glance, but it stays a
-	   colour on the large surfaces (a filled button, a selected row) where a
-	   true black goes flat. */
-	--color-primary: hsl(232 20% 15%);
-	--color-primary-hover: hsl(232 18% 26%);
-	--color-on-primary: hsl(40 24% 97%);
+  --color-primary: hsl(232 20% 15%);
+  --color-primary-hover: hsl(232 18% 26%);
+  --color-on-primary: hsl(40 24% 97%);
 
-	/* Set explicitly rather than derived from the primary: an ink primary
-	   thinned out becomes an indistinct grey, and focus is the one state a
-	   keyboard user has to rely on. */
-	--color-ring: hsl(232 20% 15% / 0.35);
-	--color-accent-tint: hsl(40 30% 92%);
-	--focus-ring: 0 0 0 2px var(--color-ring);
-	--elevation-1: none;
-	--elevation-float: 0 8px 24px -8px hsl(232 20% 15% / 0.12);
-	--elevation-modal: 0 16px 40px -16px hsl(232 20% 15% / 0.25);
-	--motion-press-px: 0px;
+  --color-ring: hsl(232 20% 15% / 0.35);
+  --color-accent-tint: hsl(40 30% 92%);
+  --focus-ring: 0 0 0 2px var(--color-ring);
+  --elevation-1: none;
+  --elevation-float: 0 8px 24px -8px hsl(232 20% 15% / 0.12);
+  --elevation-modal: 0 16px 40px -16px hsl(232 20% 15% / 0.25);
+  --motion-press-px: 0px;
 
-	/* Tight. Looser radii read friendly; this is a tool people work in for
-	   hours, and precise suits it better. */
-	--radius-sm: 4px;
-	--radius-md: 6px;
-	--radius-lg: 8px;
-	--radius-xl: 12px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 
-	--tracking-header: -0.02em;
+  --tracking-header: -0.02em;
 
-	/* Lab's activation scale: the one place this theme spends colour on
-	   magnitude, because there the colour is the reading. Indigo ink for
-	   positive and vermilion for negative, so a neuron's sign is visible
-	   without reading a number. Mixed against the card, never layered over
-	   it, so a cell is the same colour wherever it sits. */
-	--color-lab-positive: hsl(236 52% 32%);
-	--color-lab-negative: hsl(12 78% 46%);
-	--color-on-lab: hsl(40 33% 99%);
+  --color-lab-positive: hsl(236 52% 32%);
+  --color-lab-negative: hsl(12 78% 46%);
+  --color-on-lab: hsl(40 33% 99%);
 }
 
-/*
- * Dark is not the light theme inverted: the primary swaps ends, so a filled
- * button stays the brightest thing on screen in both.
- */
 .dark {
-	--color-background: hsl(232 12% 7%);
-	--color-card: hsl(232 12% 11%);
-	--color-panel: hsl(232 12% 13%);
-	--color-secondary: hsl(232 11% 17%);
-	--color-field: var(--color-secondary);
-	--color-field-hover: hsl(232 11% 21%);
-	--color-border: hsl(232 10% 24%);
-	--color-border-strong: hsl(232 9% 35%);
-	--color-input: var(--color-border-strong);
-	--color-foreground: hsl(40 22% 92%);
-	--color-foreground-muted: hsl(40 9% 69%);
-	--color-primary: hsl(40 22% 92%);
-	--color-primary-hover: hsl(40 18% 82%);
-	--color-on-primary: hsl(232 20% 12%);
-	--color-ring: hsl(40 22% 92% / 0.35);
-	--color-accent-tint: hsl(232 14% 18%);
-	--elevation-float: 0 8px 24px -8px hsl(0 0% 0% / 0.45);
-	--elevation-modal: 0 16px 40px -16px hsl(0 0% 0% / 0.6);
-	/* Brighter ends against a dark card: deep ink would vanish into it. */
-	--color-lab-positive: hsl(228 92% 76%);
-	--color-lab-negative: hsl(14 92% 66%);
-	--color-on-lab: hsl(232 20% 10%);
+  --color-background: hsl(232 12% 7%);
+  --color-card: hsl(232 12% 11%);
+  --color-panel: hsl(232 12% 13%);
+  --color-secondary: hsl(232 11% 17%);
+  --color-field: var(--color-secondary);
+  --color-field-hover: hsl(232 11% 21%);
+  --color-border: hsl(232 10% 24%);
+  --color-border-strong: hsl(232 9% 35%);
+  --color-input: var(--color-border-strong);
+  --color-foreground: hsl(40 22% 92%);
+  --color-foreground-muted: hsl(40 9% 69%);
+  --color-primary: hsl(40 22% 92%);
+  --color-primary-hover: hsl(40 18% 82%);
+  --color-on-primary: hsl(232 20% 12%);
+  --color-ring: hsl(40 22% 92% / 0.35);
+  --color-accent-tint: hsl(232 14% 18%);
+  --elevation-float: 0 8px 24px -8px hsl(0 0% 0% / 0.45);
+  --elevation-modal: 0 16px 40px -16px hsl(0 0% 0% / 0.6);
+  --color-lab-positive: hsl(228 92% 76%);
+  --color-lab-negative: hsl(14 92% 66%);
+  --color-on-lab: hsl(232 20% 10%);
 }
 
-/*
- * The page itself. Without this the tokens above only reach components, and
- * the surface they sit on stays the browser's default white - which is not
- * the paper the rest of the theme is mixed against.
- *
- * `color-scheme` is set from the same class rather than left to the OS, so
- * the controls the browser draws itself - native selects, scrollbars, form
- * fields - follow the theme a reader chose here instead of the one their
- * system is in.
- */
 @layer base {
-	:root {
-		color-scheme: light;
-	}
+  :root {
+    color-scheme: light;
+  }
 
-	.dark {
-		color-scheme: dark;
-	}
+  .dark {
+    color-scheme: dark;
+  }
 
-	body {
-		background-color: var(--color-background);
-		color: var(--color-foreground);
-		font-family: var(--font-sans);
-		-webkit-font-smoothing: antialiased;
-	}
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
 
-	/*
-	 * The document itself never scrolls. Primer is an application shell -
-	 * a rail beside a frame - and the only thing that moves is whichever
-	 * region inside it owns the overflow.
-	 *
-	 * Stated here as well as on the shell because the shell alone was not
-	 * enough on a phone. A mobile browser reports `100vh` as the viewport
-	 * with its chrome retracted, which is taller than what you can
-	 * actually see, so a shell sized to it hangs below the fold and the
-	 * body scrolls to reach the rest - the whole interface sliding under
-	 * a fixed header, with the composer walking off the bottom of the
-	 * screen. `overflow: hidden` here removes that scroll entirely rather
-	 * than relying on the shell's height being exactly right.
-	 *
-	 * `overscroll-behavior: none` is the other half. Without it, reaching
-	 * the end of the conversation hands the gesture to the page, which on
-	 * iOS rubber-bands the entire interface even when it has nowhere to
-	 * go.
-	 */
-	html,
-	body {
-		height: 100%;
-		overflow: hidden;
-		overscroll-behavior: none;
-	}
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
 }
 
-/*
- * The viewport height, as the reader can actually see it.
- *
- * `100dvh` tracks the browser's chrome as it shows and hides; `100vh` is
- * the retracted measurement and is simply wrong on a phone - tall enough
- * that the shell hangs below the fold and the page scrolls to reach it.
- *
- * The `vh` line is a fallback for browsers without `dvh`, and every
- * browser this builds for has it, so Lightning CSS strips the line back
- * out again. It is kept because it costs nothing and stops being a no-op
- * the day someone widens the browser targets.
- */
 @utility h-viewport {
-	height: 100vh;
-	height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
 }

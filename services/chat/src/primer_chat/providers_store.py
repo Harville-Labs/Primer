@@ -29,26 +29,18 @@ import uuid
 from dataclasses import dataclass
 
 from primer_contracts.images import ImageCapabilities
-from primer_contracts.providers import ProviderSummary
+from primer_contracts.providers import ProviderSource, ProviderSummary
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from primer_chat.config import Settings
 from primer_chat.models import Provider
-from primer_chat.secrets import SecretBox, UndecryptableSecret
+from primer_chat.secrets import SecretBox
 
-#: Namespace for the deployment provider's id. Derived rather than random so
-#: it is the same across replicas and restarts: a conversation records which
-#: provider answered it, and an id that changed when a pod restarted would
-#: make yesterday's answers look like they came from something else.
 DEPLOYMENT_NAMESPACE = uuid.UUID("3f1b0c7a-2d54-4f8e-9a61-0c5b7e2d9a44")
 
-#: What the chart's own provider is called when nobody has named it. It is
-#: shown to users beside a model, so it says where the model runs rather than
-#: how it was configured.
 DEPLOYMENT_PROVIDER_NAME = "This deployment"
 
-#: The chart's image endpoint, when it is a server of its own.
 DEPLOYMENT_IMAGES_NAME = "This deployment's images"
 
 
@@ -64,15 +56,12 @@ class ResolvedProvider:
     name: str
     base_url: str
     api_key: str | None
-    source: str
+    source: ProviderSource
     enabled: bool = True
     supports_logprobs: bool = False
     supports_prompt_logprobs: bool = False
     serves_chat: bool = True
     images: ImageCapabilities | None = None
-    #: Set when a stored key exists but could not be decrypted. The provider
-    #: is still listed - hiding it would look like it had been deleted - but
-    #: it will not authenticate, and this is what says so.
     key_error: str | None = None
 
     @property
@@ -83,7 +72,7 @@ class ResolvedProvider:
             base_url=self.base_url,
             enabled=self.enabled,
             api_key_set=self.api_key is not None,
-            source=self.source,  # ty: ignore[invalid-argument-type]
+            source=self.source,
             supports_logprobs=self.supports_logprobs,
             supports_prompt_logprobs=self.supports_prompt_logprobs,
             serves_chat=self.serves_chat,
@@ -126,8 +115,6 @@ def deployment_image_provider(settings: Settings) -> ResolvedProvider | None:
         return None
     key = settings.images_api_key
     return ResolvedProvider(
-        # Prefixed, so a URL that is later moved from one setting to the
-        # other does not become a different provider with the same id.
         id=uuid.uuid5(DEPLOYMENT_NAMESPACE, f"images:{url}"),
         name=DEPLOYMENT_IMAGES_NAME,
         base_url=url,
@@ -167,7 +154,7 @@ class ProviderStore:
         if row.api_key_sealed:
             try:
                 api_key = self._box.open(row.api_key_sealed)
-            except (UndecryptableSecret, Exception) as error:  # noqa: BLE001
+            except Exception as error:
                 key_error = str(error)
         return ResolvedProvider(
             id=row.id,

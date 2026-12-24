@@ -25,9 +25,6 @@ from primer_chat.providers_store import ResolvedProvider
 
 logger = logging.getLogger(__name__)
 
-#: Long enough for a cold local server to answer, short enough that one
-#: unreachable provider does not hold up a page load. Every provider is
-#: asked at once, so this is the whole wait, not the wait per provider.
 LISTING_TIMEOUT_SECONDS = 10.0
 
 
@@ -43,8 +40,6 @@ class ProviderModels:
 async def models_of(provider: ResolvedProvider) -> ProviderModels:
     """Ask one provider what it serves. Never raises."""
     if provider.key_error:
-        # No point calling: the request would go out unauthenticated and come
-        # back as a permission error that says nothing about the real fault.
         return ProviderModels(provider, error=provider.key_error)
     try:
         async with httpx2.AsyncClient(timeout=LISTING_TIMEOUT_SECONDS) as client:
@@ -55,8 +50,6 @@ async def models_of(provider: ResolvedProvider) -> ProviderModels:
         response.raise_for_status()
         served = tuple(entry["id"] for entry in response.json().get("data", []) if entry.get("id"))
     except httpx2.RequestError as error:
-        # Not there is an operational fact, not a bug, and this runs on every
-        # load of the chat screen. One line, no trace.
         logger.warning(
             "provider %s at %s could not be reached (%s)",
             provider.name,
@@ -97,20 +90,16 @@ async def catalog(
     offered: list[ChatModel] = []
     for result in answered:
         for name in result.models:
-            offered.append(
-                ChatModel(
-                    id=name,
-                    default=False,
-                    provider_id=result.provider.id,
-                    provider_name=result.provider.name,
-                    supports_logprobs=result.provider.supports_logprobs,
-                    supports_prompt_logprobs=result.provider.supports_prompt_logprobs,
-                )
-            )
+            offered.append(ChatModel(
+                id=name,
+                default=False,
+                provider_id=result.provider.id,
+                provider_name=result.provider.name,
+                supports_logprobs=result.provider.supports_logprobs,
+                supports_prompt_logprobs=result.provider.supports_prompt_logprobs,
+            ))
 
     if not offered:
-        # Every provider failed. The first reason is the useful one when
-        # there is only one provider, which is the common case.
         detail = next(
             (result.error for result in answered if result.error),
             "No provider is serving any model.",
@@ -124,8 +113,6 @@ async def catalog(
     return ChatModelList(
         models=models,
         endpoint_reachable=True,
-        # Said only when something is wrong. A deployment answering from
-        # every provider it has needs no commentary.
         detail=(
             f"{len(unreachable)} of {len(providers)} providers could not be reached."
             if unreachable

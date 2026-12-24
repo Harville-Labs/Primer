@@ -164,9 +164,6 @@ async def update_provider(
     store = store_for(request, session)
     row = await store.get(provider_id)
     if row is None:
-        # Either it never existed, or it is the deployment's own - which has
-        # no row and cannot be edited. The two are told apart so an operator
-        # is pointed at the values file rather than at a typo.
         raise immutable() if await store.find(provider_id) else not_found()
 
     if payload.name is not None:
@@ -182,14 +179,10 @@ async def update_provider(
     if payload.serves_chat is not None:
         row.serves_chat = payload.serves_chat
     if "images" in payload.model_fields_set:
-        # Null is a value here: it withdraws the declaration, where leaving
-        # the field out leaves it as it was.
         row.images = declared(payload.images)
     if not row.serves_chat and row.images is None:
         raise serves_nothing()
     if payload.api_key is not None:
-        # Three states, not two: an empty string removes the stored key,
-        # which is the only way to unset one that has been set.
         row.api_key_sealed = sealed_or_refused(request.app.state.secret_box, payload.api_key)
 
     try:

@@ -1,53 +1,7 @@
-# Primer, for a deployment other people use.
-#
-# This is the multi-user story. Compose is deliberately single-user; here is
-# where the ingress, the identity provider, and the trusted-header boundary
-# live.
-#
-# --- The short version --------------------------------------------------
-#
-# Nine values have no default and cannot have one: they name things that
-# exist outside this chart, and a chart that guessed at them would deploy
-# something that looks installed and answers nothing. Everything else below
-# has a working default.
-#
-#   ingress.host                     what the deployment is called
-#   auth.oidc.issuerUrl              your identity provider
-#   auth.oidc.clientId
-#   auth.oidc.existingSecret         holding client-secret and cookie-secret
-#   auth.adminGroup                  who may open the settings page
-#   postgresql.existingSecret        holding a connection URI, or the
-#                                    password for a bundled PostgreSQL
-#   rabbitmq.existingSecret          holding a broker URL
-#   sourceStore.existingSecret       credentials for the document bucket
-#   inference.embeddings.baseUrl     an OpenAI-compatible /v1/embeddings
-#   inference.embeddings.model       the name that endpoint serves
-#
-# Two of those are worth saying twice, because both deploy cleanly and fail
-# later as something else:
-#
-#   `inference.embeddings.model` cannot be changed later by editing it: the
-#   vector store keeps the width it was created with, so a change means
-#   reindexing every library.
-#
-#   `auth.adminGroup` gates the settings page, and the settings page is the
-#   only way to add an inference provider through the UI. Unset means nobody,
-#   which is the safe default and also a deployment where that page 403s for
-#   its own administrator.
-#
-# Notably NOT required: a chat endpoint. Primer reports having nowhere to
-# send a question as itself, so a deployment with no model configured is one
-# you can log into and finish setting up.
-#
-# `helm install` prints what it read and what it thinks is missing.
-
 image:
-  # One image for the three API services, another for the worker: Docling
-  # needs torch and torch has no musl wheels, so sharing would put a machine
-  # learning stack in services that never import it.
   api:
     repository: ghcr.io/harville-labs/primer-api
-    tag: ""          # defaults to .Chart.AppVersion
+    tag: ""
     pullPolicy: IfNotPresent
   worker:
     repository: ghcr.io/harville-labs/primer-worker
@@ -57,38 +11,19 @@ image:
     repository: ghcr.io/harville-labs/primer-web
     tag: ""
     pullPolicy: IfNotPresent
-  # Published twice per version: the tag itself is the CPU build, and the
-  # same tag with `-cuda` is the GPU build, chosen when lab.gpu is set.
   lab:
     repository: ghcr.io/harville-labs/primer-lab
     tag: ""
     pullPolicy: IfNotPresent
   pullSecrets: []
 
-# --- Identity -----------------------------------------------------------
-#
-# Primer never validates a token. An authenticating proxy verifies the user
-# against your provider and injects headers Primer trusts, which is why the
-# ingress below strips those headers from inbound requests: without that,
-# anyone could set them and be anyone.
 auth:
-  # The group whose members may open the settings page and change which
-  # inference providers this deployment answers from. Asserted by the proxy
-  # from the identity provider; Primer only reads it.
-  #
-  # Unset means nobody, deliberately. With authentication on, the alternative
-  # to naming no one is naming everyone, and on a shared deployment that lets
-  # any user repoint every question at an endpoint of their own.
   adminGroup: ""
-  # Required. There is no default, because a chart that silently deployed a
-  # shared, unauthenticated Primer into a cluster would be a trap.
   mode: oidc
 
   oidc:
     issuerUrl: ""
     clientId: ""
-    # Referenced, never inlined. A secret in values.yaml ends up in
-    # `helm get values`, in CI logs, and in whatever stores the release.
     existingSecret: ""
     clientSecretKey: client-secret
     cookieSecretKey: cookie-secret
@@ -99,14 +34,10 @@ auth:
   proxy:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.7.1
     replicas: 2
-    # The workload in front of every request, so the scheduler should know
-    # its size. It holds a session cookie and forwards; it is not where the
-    # work happens.
     resources:
-      requests: { cpu: 50m, memory: 64Mi }
-      limits: { memory: 256Mi }
+      requests: {cpu: 50m, memory: 64Mi}
+      limits: {memory: 256Mi}
 
-# --- Ingress ------------------------------------------------------------
 ingress:
   enabled: true
   className: nginx
@@ -114,26 +45,10 @@ ingress:
   tlsSecret: primer-tls
   annotations: {}
 
-# --- Data ---------------------------------------------------------------
-#
-# No broker is bundled. PostgreSQL can be, for a deployment with nowhere
-# else to put one, but a database you already run and back up is the better
-# home for a library: see docs/adr/0003-bundle-postgresql.md.
 postgresql:
-  # Required. For a PostgreSQL you run, a Secret holding its connection URI
-  # under `urlKey`. With `bundled` on, a Secret holding the password under
-  # `passwordKey` instead; the bundled server takes its password from the
-  # same Secret, so the two cannot disagree.
   existingSecret: ""
   urlKey: database-url
   passwordKey: postgres-password
-  # A PostgreSQL run by this release, as one replica with a
-  # persistent volume. It is reachable only from the pods that use the
-  # database. Its user and database are both `primer`.
-  #
-  # Unlike the bundled Neo4j, this holds the library itself: every document,
-  # conversation and setting. Back up its volume, or use a PostgreSQL you
-  # already back up.
   bundled:
     enabled: false
     image:
@@ -142,10 +57,7 @@ postgresql:
       pullPolicy: IfNotPresent
     persistence:
       size: 20Gi
-      storageClass: ""   # the cluster default
-      # A claim you made instead, such as a volume restored from a backup.
-      # Empty makes one. Block storage only - not an NFS or SMB share: see
-      # docs/operations/storage.md.
+      storageClass: ""
       existingClaim: ""
       accessMode: ReadWriteOnce
     resources:
@@ -160,218 +72,70 @@ rabbitmq:
   urlKey: broker-url
 
 sourceStore:
-  # Where uploaded documents and Studio's images are kept: `s3://bucket`
-  # for any S3-compatible object store, or `file:///absolute/path` for a
-  # directory on `volume` below. Nothing else - a NAS is mounted as a
-  # volume, not named here. docs/operations/storage.md compares the two.
   url: s3://primer-sources
-  # A Secret holding the backend's own environment - AWS_ACCESS_KEY_ID,
-  # AWS_SECRET_ACCESS_KEY, FSSPEC_S3_ENDPOINT_URL for a non-AWS endpoint, and
-  # anything else it wants. Every key is passed through, because those names
-  # belong to the storage backend rather than to Primer.
-  #
-  # Mounted only into Control, the ingestion workers, and Studio's retention
-  # job, which keeps its images in the same store: nothing else opens one.
   existingSecret: ""
-  # The directory a `file://` url points into, mounted at that path in
-  # Control, the workers and the retention job. Required with `file://`,
-  # refused without it: a pod's own disk would lose every upload.
   volume:
     enabled: false
-    # A claim you made - a NAS share through an NFS or SMB CSI driver, or
-    # a CephFS volume. Empty makes one with the settings below, and keeps
-    # it when the release is uninstalled.
     existingClaim: ""
-    # ReadWriteMany, because Control and the workers run on different
-    # nodes. ReadWriteOnce works only when every pod that mounts it is
-    # scheduled on one node.
     accessMode: ReadWriteMany
-    storageClass: ""   # the cluster default, which must offer the mode above
+    storageClass: ""
     size: 50Gi
 
-# Settings this chart does not model, added to every Primer workload. An
-# escape hatch, so a deployment that needs one variable does not need a fork
-# or a post-renderer.
 extraEnv: []
-#  - name: HTTPS_PROXY
-#    value: http://proxy.internal:3128
 
-# --- Inference ----------------------------------------------------------
-#
-# The release runs its own embedder and reranker; chat is whatever you run.
-# docs/operations/providers.md covers pointing any of them elsewhere.
 inference:
-  # Passages scoring below this are dropped, even when that means a search
-  # returns nothing - which is the point. A vector search always returns
-  # its top k, so a question your library cannot answer comes back with a
-  # full set of passages that are only the closest of a bad lot, and the
-  # model is handed them as evidence. Measured on one library before this
-  # existed, "describe the plot of the film Casablanca" scored higher
-  # against a corpus of mortgage paperwork than a question the corpus
-  # actually answered.
-  #
-  # Empty means no floor, which is the default: the right number is a
-  # property of whatever produced the score, and this chart cannot know it.
-  # Measure before setting one - embed a question alongside a passage that
-  # answers it and one that does not, and put the floor between them. For
-  # Qwen3-Embedding-0.6B that gap runs from about 0.19 for unrelated text
-  # to about 0.65 for a passage that answers the question. With a reranker
-  # configured this applies to the reranker's score instead, which is a
-  # different scale again.
   minScore: ""
   chat:
-    # Both optional. An endpoint is not required because Primer reports
-    # having nowhere to send a question as itself, and providers can be added
-    # from the settings page instead.
     baseUrl: ""
-    # Not how a deployment is made to work: this only says which of the
-    # models the endpoint serves a new conversation starts on. Left unset,
-    # Primer asks what is served and starts on the first. Naming one the
-    # endpoint does not serve is worse than naming none - it is offered as
-    # though it were available, and every question on it is refused.
     model: ""
     existingSecret: ""
     apiKeyKey: chat-api-key
-    # How much of a conversation a follow-up question may recall.
     historyMessages: 20
-    # The context window assumed for any model not named in
-    # modelContextTokens, and how much of it is held back for the answer.
     contextTokens: 8192
     replyTokens: 1024
-    # modelContextTokens:
-    #   llama3.1:70b: 131072
     modelContextTokens: {}
-    # Prompt size is estimated, not measured: no tokenizer is right for
-    # every OpenAI-compatible endpoint. Lower this if it under-counts.
     charactersPerToken: 4.0
-    # Summarize the turns that no longer fit instead of dropping them, and
-    # the room reserved for that summary. Costs a model call whenever
-    # something is actually dropped, which is the reason to turn it off.
     compactHistory: true
     summaryTokens: 512
-    # Whether the endpoint returns logprobs, for scoring on the Anomalies
-    # tab. Declared, never probed: a server without them usually answers
-    # anyway with the field left out, which would read as a model that is
-    # never surprised. Prompt logprobs score text the model did not write,
-    # through `echo` on /completions; vLLM supports it, most hosted APIs
-    # do not.
     supportsLogprobs: false
     supportsPromptLogprobs: false
-  # Where Studio's images are made: an image server you run, or a hosted
-  # API. Primer does not run one. Read only with `studio.enabled`;
-  # docs/operations/studio.md covers each backend.
   images:
-    # An OpenAI-compatible /v1 endpoint (a hosted API, LocalAI, vLLM-Omni),
-    # or a ComfyUI base URL. Empty uses `inference.chat.baseUrl`, for one
-    # server that does both.
     baseUrl: ""
-    # Only for an endpoint of its own. One shared with chat uses the chat
-    # key, because it is the same account.
     existingSecret: ""
     apiKeyKey: images-api-key
-    # What the endpoint can do, declared rather than probed: an images API
-    # does not say which operations or sizes it serves, and a guess shows
-    # people controls that fail. Empty offers no deployment image provider;
-    # admins can still add one on the settings page. For example:
-    #
-    #   capabilities:
-    #     models: [gpt-image-1]
-    #     operations: [generate, edit]
-    #     sizes: [1024x1024, 1536x1024]
-    #
-    # or, for ComfyUI, `api: comfyui` and the `templates` that
-    # docs/operations/studio.md describes.
     capabilities: {}
-    # Longer than a chat answer's: a batch of large images on a busy GPU
-    # can take minutes.
     timeoutSeconds: 300
-  # A model that can see. The parse worker asks it what each figure in a
-  # document shows, so a chart is found by what it plots and not only by
-  # its axis labels, and what each Studio image shows when one is added to
-  # a library. Any OpenAI-compatible endpoint that accepts images (vLLM
-  # serving a Qwen2.5-VL, Ollama with llava, a hosted API). Primer does not
-  # run one. Empty indexes figures by their OCR text alone and leaves the
-  # action out of Studio.
   vision:
     baseUrl: ""
     model: ""
     existingSecret: ""
     apiKeyKey: vision-api-key
     timeoutSeconds: 120
-    # Figures in flight at once. The worker only waits on them, so this is
-    # bounded by what the model server can take.
     concurrency: 4
-  # llama.cpp's llama-server, the server `inference.*.bundled` runs for
-  # both roles. Published for amd64 and arm64, so the default install runs
-  # natively on a DGX Spark or Apple Silicon as well as on x86. Pinned to
-  # one build, because the build a model was verified against is part of
-  # the model: a server that pools or tokenizes differently returns vectors
-  # that are plausible, fail nothing, and retrieve worse.
-  #
-  # The tag picks the hardware: `server-<build>` for CPU,
-  # `server-cuda-<build>` (CUDA 12) or `server-cuda13-<build>` (CUDA 13,
-  # which a GB10 needs) for an NVIDIA GPU, with a `nvidia.com/gpu` limit in
-  # each role's `bundled.resources`. docs/adr/0015 says why llama.cpp.
   modelServer:
     image:
       repository: ghcr.io/ggml-org/llama.cpp
       tag: "server-b11804"
       pullPolicy: IfNotPresent
   embeddings:
-    # An OpenAI-compatible /v1 endpoint you run - vLLM, llama.cpp, Ollama -
-    # or a hosted one. Set this or `bundled.enabled` - not both, and not
-    # neither.
     baseUrl: ""
-    # The name Primer knows the model by. It finds the width, the query and
-    # passage prompts and the tokenizer from it - see
-    # docs/operations/models.md for the list - so do not also configure the
-    # server to add prompts, or they are applied twice. With your own
-    # endpoint, this is what that endpoint calls its model; the bundled
-    # server answers to it whatever file it loaded.
     model: Qwen/Qwen3-Embedding-0.6B
-    # Empty takes each of these from Primer's table. Set them only for a
-    # model the table does not know - Retrieval refuses to start on one with
-    # no width - or to override it, such as serving a truncated Matryoshka
-    # width. Changing the width invalidates every stored vector.
     dimensions: ""
     queryPrefix: ""
     documentPrefix: ""
     existingSecret: ""
     apiKeyKey: embedding-api-key
-    # What the embedding server accepts, declared rather than discovered:
-    # an OpenAI-compatible server says nothing about its limits until a
-    # request breaks one. Primer stays inside them, and the parse worker
-    # refuses to start if `ingestion.maxChunkTokens` would not fit.
     capabilities:
-      # Passages per embedding call while indexing.
       batchSize: 32
-      # Tokens in one input, its prompt included. llama.cpp and vLLM refuse
-      # a longer input outright rather than truncating it. The bundled
-      # server is sized to this.
       maxInputTokens: 2048
-    # A model server run by this release, so an install embeds with nothing
-    # configured. CPU by default, reachable only from Retrieval, and it
-    # downloads `bundled.gguf` from Hugging Face on first start into the
-    # volume below - the one thing here that needs to reach the internet.
-    # One server shared by several deployments is a model server you run
-    # yourself: see docs/operations/providers.md.
     bundled:
       enabled: true
-      # The weights, as `<Hugging Face repository>[:<quantization>]`. The
-      # official GGUF of `model`; change the two together.
       gguf: Qwen/Qwen3-Embedding-0.6B-GGUF:Q8_0
-      # How the model's token states become one vector: `last` for the
-      # Qwen3 models, `mean` or `cls` for most others - the model card says.
-      # Mean pooling a Qwen3 model returns plausible vectors that retrieve
-      # badly, which is why this is stated rather than left to the file.
       pooling: last
-      # Inputs embedded at once. Each holds `capabilities.maxInputTokens`
-      # of context, so memory grows with both.
       parallel: 4
       persistence:
-        # The Q8_0 weights are 640 MB.
         size: 4Gi
-        storageClass: ""   # the cluster default
+        storageClass: ""
       resources:
         requests:
           cpu: "2"
@@ -379,38 +143,15 @@ inference:
         limits:
           memory: 4Gi
 
-  # Optional. A reranker reads a question and a passage together and scores
-  # the pair, which a vector search cannot do - its two embeddings were made
-  # without knowing about each other, so the passage that answers a question
-  # is often inside the first twenty results and outside the first six.
-  #
-  # With `bundled` off and baseUrl empty there is no reranker, and
-  # retrieval returns the vector ordering. A reranker that is configured and
-  # then goes down also falls back to that ordering rather than failing the
-  # search.
   rerank:
-    # A `/rerank` endpoint you run: vLLM and llama.cpp serve it at the root,
-    # so this has no `/v1`. Exclusive with `bundled.enabled`.
     baseUrl: ""
-    # What `bundled` serves, or what your endpoint calls its model.
     model: Qwen/Qwen3-Reranker-0.6B
     existingSecret: ""
     apiKeyKey: rerank-api-key
-    # How many the vector search fetches before reranking. Wider than the
-    # answer needs on purpose; the shortlist is what the reranker reads, and
-    # reading it is most of a search's time on CPU - about five seconds for
-    # twenty passages on fifteen cores, and milliseconds on a GPU.
     candidates: 20
-    # The same kind of server as `embeddings.bundled`, reachable only from
-    # Retrieval. Turn it off to search without reranking, on a node that
-    # cannot spare the CPU.
     bundled:
       enabled: true
       gguf: ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF
-      # Tokens in one question-and-passage pair. A passage of
-      # `ingestion.maxChunkTokens` and a long question fit with room to
-      # spare; a pair that does not fails that search's reranking, which
-      # then keeps the vector ordering.
       maxInputTokens: 2048
       parallel: 4
       persistence:
@@ -423,32 +164,11 @@ inference:
         limits:
           memory: 4Gi
 
-# --- Vector store -------------------------------------------------------
-#
-# Qdrant, and only Qdrant: docs/adr/0004-qdrant-only.md says why. This
-# release runs one by default, so an install needs nothing here.
 vectorStore:
-  # http:// or https:// for a Qdrant you run yourself. Set this or turn
-  # `qdrant.enabled` off - not both, and not neither.
   url: ""
-  # Optional. A Secret holding a Qdrant API key under `apiKeyKey`. Retrieval
-  # sends it, and a bundled Qdrant requires it, from the same Secret.
   existingSecret: ""
   apiKeyKey: qdrant-api-key
-  # How a new collection holds its vectors. `memory` keeps them in RAM at
-  # full precision: exact, and about 4.5 KiB per passage at 1024
-  # dimensions, so the default 2 GiB holds some four hundred thousand
-  # passages. `disk` memory-maps the originals and searches an int8 copy,
-  # about 1.5 KiB per passage, with close to the same ranking - for
-  # libraries in the tens of millions of passages. Read when the collection
-  # is created; changing it later means deleting it and reindexing.
   layout: memory
-  # A Qdrant run by this release, as one replica with a persistent volume.
-  # It is reachable only from Retrieval, and reports nothing upstream.
-  #
-  # It holds embeddings, not documents: losing it costs a reindex, not a
-  # library. Size the volume for roughly 4 KiB per passage at 1024
-  # dimensions, plus the passage text.
   qdrant:
     enabled: true
     image:
@@ -457,10 +177,7 @@ vectorStore:
       pullPolicy: IfNotPresent
     persistence:
       size: 20Gi
-      storageClass: ""   # the cluster default
-      # A claim you made instead, such as a volume restored from a backup.
-      # Empty makes one. Block storage only - not an NFS or SMB share: see
-      # docs/operations/storage.md.
+      storageClass: ""
       existingClaim: ""
       accessMode: ReadWriteOnce
     resources:
@@ -470,40 +187,19 @@ vectorStore:
       limits:
         memory: 2Gi
 
-# --- Knowledge graph ----------------------------------------------------
-#
-# The index worker asks a model for the entities and relations each passage
-# names, and search follows them to passages that share no words with the
-# question. See docs/architecture/retrieval.md for what it finds and what it
-# costs. Every release has one, as it has a vector store, and runs its own
-# Neo4j unless `url` names yours: docs/adr/0014-knowledge-graph-is-always-on.md
-# says why.
-#
-# Neo4j Community is enough: the schema uses only uniqueness constraints and
-# range indexes.
 graph:
-  # bolt:// or neo4j:// for a Neo4j you run yourself, with `neo4j` below
-  # turned off. One of the two is required.
   url: ""
-  # A Neo4j run by this release. Turn it off to set `url` instead. It is
-  # reachable only from Retrieval and the step that prepares its schema, on
-  # the Bolt port, and its HTTP interface and browser are switched off.
   neo4j:
     enabled: true
     image:
       repository: neo4j
       tag: "5.26-community"
       pullPolicy: IfNotPresent
-    # Neo4j sizes its heap and page cache from the machine, not the pod's
-    # limit, and is killed for it. Keep the two together under the limit.
     heapSize: 512m
     pageCacheSize: 256m
     persistence:
       size: 10Gi
-      storageClass: ""   # the cluster default
-      # A claim you made instead, such as a volume restored from a backup.
-      # Empty makes one. Block storage only - not an NFS or SMB share: see
-      # docs/operations/storage.md.
+      storageClass: ""
       existingClaim: ""
       accessMode: ReadWriteOnce
     resources:
@@ -514,65 +210,25 @@ graph:
         memory: 1Gi
   username: neo4j
   database: neo4j
-  # A Secret holding the Neo4j password under `passwordKey`. Required with
-  # `url`. A bundled Neo4j takes its initial password from the same Secret,
-  # so it needs at least eight characters; left empty, the release generates
-  # one, keeps it in its own internal Secret, and never shows it.
   existingSecret: ""
   passwordKey: graph-password
-  # How far search follows relations from the entities a question names,
-  # 0 to 2. Two reaches what is related to what is related to the question,
-  # which is where a vector search has the least chance on its own.
   hops: 2
-  # Passages the graph adds to a search before the two rankings are fused.
-  # About as wide as the reranker's candidates, so neither drowns the other.
   candidates: 20
-  # The model that reads entities out of passages: one call per passage,
-  # which on a large library is the most expensive thing ingestion does. Any
-  # OpenAI-compatible endpoint whose model supports structured output.
-  #
-  # Empty, it is the chat endpoint and model, with the chat key, when both of
-  # those are set. With neither, nothing writes to the graph and search
-  # consults an empty one.
   extraction:
     baseUrl: ""
     model: ""
     existingSecret: ""
     apiKeyKey: graph-extraction-api-key
-    # Passages sent to the model at once, per document being indexed. The
-    # index worker's own concurrency multiplies it.
     concurrency: 4
     timeoutSeconds: 120
 
-# --- Tools --------------------------------------------------------------
-#
-# MCP servers whose tools a model in Chat may ask to call. Nothing runs
-# until the person who asked approves the call. docs/operations/tools.md
-# says how a call goes.
 tools:
-  # Off by default, deployment-wide. Turning this on without a sandbox
-  # declaration on each execution server is refused at startup.
   enabled: false
-  # How long a request waits for someone to approve it before it expires.
   approvalTtlSeconds: 300
-  # Servers you run, passed to Chat as written. Fields are Chat's own:
-  #   - name: search
-  #     url: http://search-mcp.tools:3000/mcp
-  #     transport: streamable-http   # or sse
-  #     allowed_tools: [searxng_web_search]
-  #     required_groups: []
-  #     sandbox: {...}               # required for tools that run code
   servers: []
-  # A web search server run by this release: mcp-searxng in front of a
-  # SearXNG in the same pod. Off by default, because turning it on lets
-  # the model send queries to public search engines - see
-  # docs/adr/0012-bundle-a-search-mcp-server.md. It needs `enabled` above.
   search:
     enabled: false
-    # Empty means everyone who can sign in.
     requiredGroups: []
-    # web_url_read fetches a page the model names. Public addresses only:
-    # the server refuses private and cluster-internal ones.
     allowedTools: [searxng_web_search, web_url_read]
     image:
       repository: isokoliuk/mcp-searxng
@@ -596,262 +252,109 @@ tools:
         limits:
           memory: 512Mi
 
-# --- Lab ----------------------------------------------------------------
-#
-# A tab for looking inside a small open model and editing how it runs. Lab
-# loads the model itself, so it is the one part of Primer that needs a
-# machine sized for a model; docs/operations/lab.md says how large.
 lab:
   enabled: false
-  # Loaded at startup: a Hugging Face repository, or `{source: local, path:
-  # my-finetune}` for a directory of your own inside the weights volume.
   model:
     source: hub
     repository: Qwen/Qwen3-1.7B
-  # Who may switch the model every run uses: users, admins (auth.adminGroup),
-  # or operator, which leaves it to this file.
   modelChoice: users
-  # Shell-style patterns a repository must match. `Qwen/*` allows one
-  # publisher. The default allows any: what makes a load safe is checked on
-  # the files, not taken from the name.
   repositoryPatterns: ["*/*"]
-  # The largest set of weights Lab downloads, in bytes, checked against the
-  # hub's file list first. Keep it below the volume's size.
   maxModelBytes: 20000000000
-  # The SAEs read for each model, by repository, for the Neurons tab's
-  # feature view. Users cannot choose these. Each Qwen-Scope set is about
-  # 13-15GB, is licensed for scientific research only, and is opened as a
-  # weights-only pickle (ADR 0007). `saes: null` turns the feature view off.
   saes:
     Qwen/Qwen3-1.7B: Qwen/SAE-Res-Qwen3-1.7B-Base-W32K-L0_50
     Qwen/Qwen3-1.7B-Base: Qwen/SAE-Res-Qwen3-1.7B-Base-W32K-L0_50
     Qwen/Qwen3.5-2B: Qwen/SAE-Res-Qwen3.5-2B-Base-W32K-L0_50
     Qwen/Qwen3.5-2B-Base: Qwen/SAE-Res-Qwen3.5-2B-Base-W32K-L0_50
-  # Labels for SAE features, by the SAE repository they describe: a JSON
-  # Lines file, as a path inside the weights volume. Read at startup, and
-  # a malformed file stops Lab starting. Nothing is fetched to label them.
   featureLabels: {}
-  # Attribution graphs: the Graph view in Neurons, which traces which
-  # transcoder features carried a prompt to a prediction (ADR 0009). Needs
-  # lab.gpu, uses the `-graphs` image, and fetches a model's transcoders
-  # once it loads - about 60GB for Qwen3-4B, so size persistence for that
-  # beside the models. A build loads a second copy of the model while it
-  # runs, so the GPU needs room for two.
   graphs:
     enabled: false
-    # The transcoders for each model, by repository. A model with none
-    # loads as usual and offers no graphs.
     transcoders:
       Qwen/Qwen3-4B: mwhanna/qwen3-4b-transcoders
-    # The largest transcoder set fetched, in bytes, checked before download.
     maxTranscoderBytes: 70000000000
-  # A hub mirror, for a cluster that cannot reach huggingface.co.
   hubEndpoint: ""
-  device: auto     # auto, cpu, or cuda
-  dtype: auto      # auto, float32, bfloat16, or float16
-  # Days a saved experiment is kept, from when it was saved. Lab deletes it
-  # after that, within the hour. Nothing is kept that nobody saved.
+  device: auto
+  dtype: auto
   experimentRetentionDays: 90
-  # GPUs to request as nvidia.com/gpu. Above zero, the CUDA image is used.
   gpu: 0
-  # Where fetched and operator-supplied weights live. Nothing is evicted:
-  # it grows by one model per model anyone chooses.
   persistence:
     size: 50Gi
-    storageClass: ""   # the cluster default
-    # A claim you made instead, such as a volume restored from a backup.
-    # Empty makes one. Block storage only - not an NFS or SMB share: see
-    # docs/operations/storage.md.
+    storageClass: ""
     existingClaim: ""
     accessMode: ReadWriteOnce
-  # Sized for the default model on CPU, where Lab runs it in float32: about
-  # 7GB of weights, plus a run's activations and what it records of them.
   resources:
-    requests: { cpu: "2", memory: 12Gi }
-    limits: { memory: 12Gi }
+    requests: {cpu: "2", memory: 12Gi}
+    limits: {memory: 12Gi}
   nodeSelector: {}
   tolerations: []
 
-# --- Studio -------------------------------------------------------------
-#
-# Making and editing images, through `inference.images` or a provider an
-# admin adds. Off by default: a shared deployment that makes images needs a
-# content policy, and that is yours to decide before anyone can use it.
 studio:
   enabled: false
-  # Per person. Failed generations count against the hourly limit, since
-  # the provider still did the work.
   generationsPerHour: 30
   maxImagesPerRequest: 4
-  # Uploads and results together.
   quotaBytes: 1073741824
-  # The largest image someone may upload to edit; at most 25 MiB.
   maxUploadBytes: 20971520
-  # Pixels on a side, checked before an image is decoded; at most 8192.
   maxSide: 4096
-  # How long Control waits for one generation, end to end. Keep it above
-  # `inference.images.timeoutSeconds`.
   timeoutSeconds: 900
-  # Days an image is kept. Empty keeps images until their owner deletes
-  # them, and renders no CronJob.
   retentionDays: ""
   retentionSchedule: "17 3 * * *"
 
-# --- Scale --------------------------------------------------------------
-#
-# Parsing is CPU-heavy and holds whole documents in memory; embedding mostly
-# waits on a network call. They are separate deployments so each scales on
-# what actually constrains it.
 control:
   replicas: 2
   resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 1Gi }
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 1Gi}
 
 retrieval:
   replicas: 2
   resources:
-    requests: { cpu: 100m, memory: 512Mi }
-    limits: { memory: 2Gi }
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {memory: 2Gi}
 
 chat:
   replicas: 2
   resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 1Gi }
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 1Gi}
 
 web:
   replicas: 2
-  # Above Control's max_upload_bytes (100MB default), so a legitimate upload
-  # never gets rejected by the web server before Control gets to validate it.
   bodySizeLimit: 110M
   resources:
-    requests: { cpu: 50m, memory: 128Mi }
-    limits: { memory: 512Mi }
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
 
-# --- Ingestion ----------------------------------------------------------
-#
-# How an uploaded document is turned into the passages that get retrieved
-# and quoted back. These decide what a citation looks like: chunks that are
-# too small quote a word, chunks that are too large quote a page.
 ingestion:
-  # The tokenizer chunks are sized against. Left empty, the parse worker
-  # takes it from `inference.embeddings.model`, which is right for every
-  # self-hosted model.
-  #
-  # Set it only for a hosted model like `text-embedding-3-small`, which
-  # publishes no tokenizer: name the nearest open model instead. Without
-  # one, chunks are split on document structure alone, which stores a form
-  # or a statement one line at a time, and the worker warns on startup.
   chunkTokenizer: ""
-  # Ceiling per chunk, in that tokenizer's tokens. 512 is a passage: long
-  # enough that a quoted citation reads as a paragraph, short enough that
-  # the embedding is about one thing. Raise it towards 1024 for prose you
-  # ask broad questions of; lower it for dense reference material where a
-  # long chunk buries the sentence that actually answers.
-  #
-  # It must not exceed `inference.embeddings.capabilities.maxInputTokens`,
-  # or the parse worker refuses to start: the embedding server would refuse
-  # every batch holding a longer chunk.
   maxChunkTokens: 512
-  # Chunking splits on structure first, and a document whose labels are
-  # recognised as headings - a form, a W2, a statement - ends up one value
-  # per chunk: passages of "52,000.00" that answer nothing and score
-  # against questions they cannot answer. Passages shorter than this are
-  # joined to the ones beside them, never across a page.
-  #
-  # Far below ordinary prose on purpose. The fragments this exists for
-  # measure 8 to 15 characters; a real sentence is 60 or more. Raised
-  # towards sentence length it starts merging passages that were fine and
-  # taking their section citations with them. 0 switches it off.
   minChunkChars: 40
-  # Docling runs OCR only in its PDF pipeline. A slide deck or a report is
-  # converted by one that has none, so text living inside a pasted chart or
-  # a screenshot is read by this or not at all - and that is most of what a
-  # deck is.
-  #
-  # Each picture costs a full OCR pass, so this is a bound on the slowest
-  # thing the parse worker does rather than a view on how many images a
-  # document should have. Past it the remaining pictures go unread instead
-  # of the document going unfinished. 0 turns picture reading off while
-  # leaving OCR on for PDFs.
-  #
-  # The same bound applies to figures described by `inference.vision`,
-  # which cost one model request each.
   maxPicturesPerDocument: 100
-  # Ask `inference.vision` what each figure shows. false keeps the model
-  # for Studio images only. Without a vision model this does nothing.
   describeFigures: true
 
 workers:
   parse:
     replicas: 1
-    # Processes per pod, and the number `resources` below has to be sized
-    # for. One, because a parse holds a whole document in memory and loads
-    # Docling's layout models: two of those in one container is two copies
-    # of both. Scale this component with replicas rather than here.
     concurrency: 1
-    # Processes, because parsing holds the CPU and a thread would hold the
-    # interpreter lock with it.
     pool: prefork
-    # Scale on the length of the parse queue instead of `replicas`. Needs
-    # KEDA (https://keda.sh) on the cluster, which the chart cannot detect;
-    # without it the install fails on the missing ScaledObject kind.
     queueScaling:
       enabled: false
       minReplicas: 1
-      # Also what the model cache is sized for: above one, the cache needs
-      # ReadWriteMany, exactly as `replicas` above one does.
       maxReplicas: 8
-      # Waiting documents per pod. Empty uses `concurrency`, so a pod is
-      # added when the running ones each have one waiting.
       messagesPerReplica:
-      # How long an empty queue stays empty before pods are removed.
       cooldownSeconds: 300
-    # Docling's layout and table models. `auto` uses a GPU when the pod has
-    # one, CUDA or Apple's; `threads` is torch's intra-op threads, and is
-    # the number to match the CPU `resources` below grant.
     accelerator:
       device: auto
       threads: 4
     resources:
-      requests: { cpu: 500m, memory: 2Gi }
-      limits: { memory: 6Gi }
-    # Docling downloads layout models on first use; without a persistent
-    # cache every pod restart re-downloads half a gigabyte.
+      requests: {cpu: 500m, memory: 2Gi}
+      limits: {memory: 6Gi}
     modelCache:
       enabled: true
       size: 4Gi
       storageClass: ""
-      # Left empty this follows `replicas` above, which is the only thing
-      # that decides it: every parse replica mounts this one claim, so one
-      # replica gets ReadWriteOnce and more than one gets ReadWriteMany.
-      # Naming a default here instead would be a second thing to keep in
-      # step with the replica count, and the two disagreeing is exactly the
-      # failure deriving it removes - extra pods that can never attach
-      # anything and sit Pending with no explanation.
-      #
-      # Scaling past one therefore needs a storage class that provides RWX
-      # (Longhorn, CephFS, NFS, EFS and Azure Files do; the block volumes
-      # behind EBS, GCE PD, Azure Disk and local-path do not). A cluster
-      # without one sees the claim stay Pending - a plain answer to having
-      # asked for a topology its storage cannot serve, and one that arrives
-      # on the scaling path rather than the install path.
-      #
-      # Set it only to overrule that: a single replica on RWX (a share
-      # manager and a network hop for a volume one pod opens), or several
-      # on RWO, which the chart refuses outright.
       accessMode: ""
   index:
     replicas: 1
-    # Documents in flight at once. Higher than parse, because this worker
-    # only waits: embedding and extraction are calls to a model endpoint.
-    # Each document also keeps PRIMER_INDEX_CONCURRENCY batches (four) in
-    # flight, so the embedding endpoint sees up to the product of the two.
     concurrency: 8
-    # Threads, because every task here waits on the network. A prefork
-    # child per document is a whole interpreter, with its own copy of every
-    # client, spent waiting on a socket; threads share one.
     pool: threads
     queueScaling:
       enabled: false
@@ -860,91 +363,39 @@ workers:
       messagesPerReplica:
       cooldownSeconds: 300
     resources:
-      requests: { cpu: 100m, memory: 512Mi }
-      limits: { memory: 2Gi }
+      requests: {cpu: 100m, memory: 512Mi}
+      limits: {memory: 2Gi}
 
-# --- Availability -------------------------------------------------------
-#
-# What keeps the replicas above, rather than what sets them.
 podDisruptionBudgets:
-  # A budget is written only for a component that runs more than one
-  # replica. On a single-replica component a budget of any kind makes the
-  # pod unevictable, and a node drain that never finishes is a worse
-  # failure than the restart it was avoiding.
   enabled: true
-  # One at a time. With two replicas that is the strongest budget that
-  # still lets a node be drained at all.
   maxUnavailable: 1
 
-# Off unless asked for, and only for the services whose load is requests.
-#
-# The workers are deliberately not here. Their work arrives on a queue, and
-# queue depth is the only signal that describes it: an embedding worker
-# spends its time waiting on a network call, so its CPU is near zero
-# precisely when the backlog is longest. Scaling those on CPU would add
-# pods when they are busy computing and none when they are behind. They
-# scale on queue length instead: `workers.*.queueScaling`.
 autoscaling:
   enabled: false
   minReplicas: 2
   maxReplicas: 6
   targetCPUUtilizationPercentage: 70
-  # 0 leaves the metric off. Memory is a poor scaling signal for a Python
-  # service - an interpreter that has grown does not give the memory back -
-  # so this is here for deployments that have measured it, not as a default.
   targetMemoryUtilizationPercentage: 0
-  # Per component, merged over the settings above. `enabled: true` here
-  # turns one service on without turning on the rest.
   control: {}
   chat: {}
   retrieval: {}
   web: {}
 
-# --- Migrations ---------------------------------------------------------
-#
-# A pre-upgrade hook, never an init container on each pod: several replicas
-# racing to alter one schema is what this avoids.
 migrations:
   enabled: true
   backoffLimit: 1
-  # Alembic on one connection. It is short-lived and single-threaded, and
-  # the limit is here so that every container in this chart has one.
   resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 1Gi }
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 1Gi}
 
-# --- Identity and isolation ---------------------------------------------
 serviceAccounts:
-  # One account per component instead of the namespace default, so what a
-  # workload may do is stated per workload and an audit log can tell them
-  # apart. None of them is granted anything: nothing here calls the
-  # Kubernetes API, and no token is mounted.
   create: true
   annotations: {}
-  # Merged over the above, keyed by component: control, chat, retrieval,
-  # web, auth, migrate, worker-parse, worker-index. The usual reason is
-  # cloud IAM, and only the workloads that open a source object have any
-  # business assuming a role that can read the bucket.
   perComponent: {}
-    # worker-parse:
-    #   eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/primer-sources
 
 networkPolicies:
-  # Ingress-only, and worth reading docs/operations/kubernetes.md before
-  # turning this off. A policy does nothing at all on a cluster whose CNI
-  # does not enforce NetworkPolicy - the objects are accepted and ignored -
-  # which is a bad way to believe you are isolated.
   enabled: true
-  # Who may reach the public entry point. Empty means any namespace, because
-  # an ingress controller lives in a namespace this chart cannot know the
-  # name of. Naming it narrows the only rule here that is wider than it
-  # could be.
   ingress: []
-    # - namespaceSelector:
-    #     matchLabels:
-    #       kubernetes.io/metadata.name: ingress-nginx
-  # Whole NetworkPolicy objects, for a path this chart does not model - a
-  # scraper reaching /metrics, say.
   extra: []
 
 podSecurityContext:
@@ -961,10 +412,6 @@ securityContext:
   capabilities:
     drop: ["ALL"]
 
-# Optional placement rule applied independently to each component's pods.
-# ScheduleAnyway keeps single-node clusters installable; clusters with enough
-# nodes can require separation and provide matchLabelKeys to avoid counting
-# old ReplicaSet pods during a rollout.
 podTopologySpread:
   enabled: false
   topologyKey: kubernetes.io/hostname

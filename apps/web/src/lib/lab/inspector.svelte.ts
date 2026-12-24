@@ -1,11 +1,12 @@
+import { readBody } from "#lib/api/body.ts";
 import type {
-	ActivationSite,
-	ActivationVector,
-	InspectResponse,
-	LabStatus,
-} from '#lib/api/types.ts';
-import { asFailure, type Failure, problemOf } from './failure';
-import { type Cell, moveSelection, type Signal } from './heatmap';
+  ActivationSite,
+  ActivationVector,
+  InspectResponse,
+  LabStatus,
+} from "#lib/api/types.ts";
+import { asFailure, type Failure, problemOf } from "./failure";
+import { type Cell, moveSelection, type Signal } from "./heatmap";
 
 /**
  * The Neurons tab's state: one prompt, the reading it produced, and where
@@ -16,174 +17,169 @@ import { type Cell, moveSelection, type Signal } from './heatmap';
  */
 
 export interface InspectorOptions {
-	/** The browser's fetch in the page; a recording one in tests. */
-	fetch?: typeof globalThis.fetch;
-	/** How often to ask how many runs are ahead while one waits. */
-	pollMs?: number;
+  /** The browser's fetch in the page; a recording one in tests. */
+  fetch?: typeof globalThis.fetch;
+  /** How often to ask how many runs are ahead while one waits. */
+  pollMs?: number;
 }
 
 /** A whole vector, with the cell and site it was read at. */
 export interface ReadVector extends ActivationVector {
-	stale: boolean;
+  stale: boolean;
 }
 
 export class Inspector {
-	prompt = $state('');
-	chat = $state(true);
-	signal = $state<Signal>('lens');
+  prompt = $state("");
+  chat = $state(true);
+  signal = $state<Signal>("lens");
 
-	running = $state(false);
-	/** Runs ahead of this one while it waits; null when not waiting or not known. */
-	ahead = $state<number | null>(null);
-	failure = $state<Failure | null>(null);
+  running = $state(false);
+  /** Runs ahead of this one while it waits; null when not waiting or not known. */
+  ahead = $state<number | null>(null);
+  failure = $state<Failure | null>(null);
 
-	// Raw rather than deep: a reading is tens of thousands of numbers that are
-	// never edited, and a proxy per array would cost more than the render.
-	// Replaced whole, never mutated - see "Working in the web app".
-	reading = $state.raw<InspectResponse | null>(null);
-	selected = $state<Cell>({ layer: 0, token: 0 });
+  reading = $state.raw<InspectResponse | null>(null);
+  selected = $state<Cell>({ layer: 0, token: 0 });
 
-	site = $state<ActivationSite>('resid_post');
-	vector = $state.raw<ReadVector | null>(null);
-	readingVector = $state(false);
-	vectorFailure = $state<Failure | null>(null);
+  site = $state<ActivationSite>("resid_post");
+  vector = $state.raw<ReadVector | null>(null);
+  readingVector = $state(false);
+  vectorFailure = $state<Failure | null>(null);
 
-	/**
-	 * What the current reading was asked with. The activation route
-	 * re-reads a prompt, so it is sent this rather than whatever is in the
-	 * composer now - otherwise editing the prompt after a run would make the
-	 * vector belong to a different prompt than the grid beside it.
-	 */
-	private asked: { prompt: string; chat: boolean } | null = null;
-	private readonly fetch: typeof globalThis.fetch;
-	private readonly pollMs: number;
+  /**
+   * What the current reading was asked with. The activation route
+   * re-reads a prompt, so it is sent this rather than whatever is in the
+   * composer now - otherwise editing the prompt after a run would make the
+   * vector belong to a different prompt than the grid beside it.
+   */
+  private asked: { prompt: string; chat: boolean } | null = null;
+  private readonly fetch: typeof globalThis.fetch;
+  private readonly pollMs: number;
 
-	constructor(options: InspectorOptions = {}) {
-		this.fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
-		this.pollMs = options.pollMs ?? 1000;
-	}
+  constructor(options: InspectorOptions = {}) {
+    this.fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+    this.pollMs = options.pollMs ?? 1000;
+  }
 
-	get shape(): { layers: number; tokens: number } {
-		return {
-			layers: this.reading?.layers.length ?? 0,
-			tokens: this.reading?.tokens.length ?? 0,
-		};
-	}
+  get shape(): { layers: number; tokens: number } {
+    return {
+      layers: this.reading?.layers.length ?? 0,
+      tokens: this.reading?.tokens.length ?? 0,
+    };
+  }
 
-	async run(neurons = 8, features = 8): Promise<void> {
-		const prompt = this.prompt.trim();
-		if (!prompt || this.running) return;
-		this.running = true;
-		this.failure = null;
-		const asked = { prompt, chat: this.chat };
-		const stopPolling = this.pollQueue();
-		try {
-			const reading = await this.post<InspectResponse>('/lab/inspect', {
-				...asked,
-				neurons,
-				features,
-			});
-			this.asked = asked;
-			this.reading = reading;
-			this.vector = null;
-			this.vectorFailure = null;
-			// The last token at the last layer is where the model's next-token
-			// prediction lives, which is the first thing anyone looks for.
-			this.selected = { layer: reading.layers.length - 1, token: reading.tokens.length - 1 };
-		} catch (failure) {
-			this.failure = asFailure(failure);
-		} finally {
-			stopPolling();
-			this.running = false;
-			this.ahead = null;
-		}
-	}
+  async run(neurons = 8, features = 8): Promise<void> {
+    const prompt = this.prompt.trim();
+    if (!prompt || this.running) return;
+    this.running = true;
+    this.failure = null;
+    const asked = { prompt, chat: this.chat };
+    const stopPolling = this.pollQueue();
+    try {
+      const reading = await this.post<InspectResponse>("/lab/inspect", {
+        ...asked,
+        neurons,
+        features,
+      });
+      this.asked = asked;
+      this.reading = reading;
+      this.vector = null;
+      this.vectorFailure = null;
+      this.selected = { layer: reading.layers.length - 1, token: reading.tokens.length - 1 };
+    } catch (failure) {
+      this.failure = asFailure(failure);
+    } finally {
+      stopPolling();
+      this.running = false;
+      this.ahead = null;
+    }
+  }
 
-	select(cell: Cell): void {
-		const { layers, tokens } = this.shape;
-		if (cell.layer < 0 || cell.layer >= layers || cell.token < 0 || cell.token >= tokens) return;
-		this.selected = cell;
-		if (this.vector) this.vector = { ...this.vector, stale: true };
-	}
+  select(cell: Cell): void {
+    const { layers, tokens } = this.shape;
+    if (cell.layer < 0 || cell.layer >= layers || cell.token < 0 || cell.token >= tokens) return;
+    this.selected = cell;
+    if (this.vector) this.vector = { ...this.vector, stale: true };
+  }
 
-	/** Move by a key, and say whether the key was one this handled. */
-	key(key: string): boolean {
-		if (!this.reading) return false;
-		const next = moveSelection(this.selected, key, this.shape);
-		if (!next) return false;
-		this.select(next);
-		return true;
-	}
+  /** Move by a key, and say whether the key was one this handled. */
+  key(key: string): boolean {
+    if (!this.reading) return false;
+    const next = moveSelection(this.selected, key, this.shape);
+    if (!next) return false;
+    this.select(next);
+    return true;
+  }
 
-	/** Read the whole vector at the selected cell. */
-	async readVector(): Promise<void> {
-		if (!this.reading || !this.asked || this.readingVector) return;
-		const at = this.selected;
-		const site = this.site;
-		const model = this.reading.model;
-		this.readingVector = true;
-		this.vectorFailure = null;
-		try {
-			const vector = await this.post<ActivationVector>('/lab/activation', {
-				...this.asked,
-				layer: at.layer,
-				token: at.token,
-				site,
-			});
-			if (JSON.stringify(vector.model.reference) !== JSON.stringify(model.reference)) {
-				// Lab was switched to another model since the grid was read, so
-				// this vector is from a different network than the one on screen.
-				this.vectorFailure = {
-					title: 'The model changed',
-					detail: 'Lab is running a different model than this reading. Run the prompt again.',
-				};
-				return;
-			}
-			const moved = this.selected.layer !== at.layer || this.selected.token !== at.token;
-			this.vector = { ...vector, stale: moved || this.site !== site };
-		} catch (failure) {
-			this.vectorFailure = asFailure(failure);
-		} finally {
-			this.readingVector = false;
-		}
-	}
+  /** Read the whole vector at the selected cell. */
+  async readVector(): Promise<void> {
+    if (!this.reading || !this.asked || this.readingVector) return;
+    const at = this.selected;
+    const site = this.site;
+    const model = this.reading.model;
+    this.readingVector = true;
+    this.vectorFailure = null;
+    try {
+      const vector = await this.post<ActivationVector>("/lab/activation", {
+        ...this.asked,
+        layer: at.layer,
+        token: at.token,
+        site,
+      });
+      if (JSON.stringify(vector.model.reference) !== JSON.stringify(model.reference)) {
+        this.vectorFailure = {
+          title: "The model changed",
+          detail: "Lab is running a different model than this reading. Run the prompt again.",
+        };
+        return;
+      }
+      const moved = this.selected.layer !== at.layer || this.selected.token !== at.token;
+      this.vector = { ...vector, stale: moved || this.site !== site };
+    } catch (failure) {
+      this.vectorFailure = asFailure(failure);
+    } finally {
+      this.readingVector = false;
+    }
+  }
 
-	private async post<T>(path: string, body: unknown): Promise<T> {
-		const response = await this.fetch(path, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(body),
-		});
-		if (!response.ok) throw await problemOf(response);
-		return (await response.json()) as T;
-	}
+  private async post<T>(path: string, body: unknown): Promise<T> {
+    const response = await this.fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw await problemOf(response);
+    return await readBody<T>(response);
+  }
 
-	/**
-	 * Ask how many runs are ahead, until the run this is for comes back.
-	 *
-	 * Lab answers a run only when it is done, and a run behind others can
-	 * wait a while; without this the screen is a spinner that looks the same
-	 * whether it is first in line or tenth.
-	 */
-	private pollQueue(): () => void {
-		let stopped = false;
-		const tick = async () => {
-			try {
-				const response = await this.fetch('/lab/status');
-				if (response.ok && !stopped) {
-					const status = (await response.json()) as LabStatus;
-					// This run is one of those counted, once it has been queued.
-					if (!stopped) this.ahead = Math.max(0, status.queue_depth - 1);
-				}
-			} catch {
-				// The count is a courtesy; a poll that fails says nothing about
-				// the run, which reports its own failure.
-			}
-		};
-		const timer = setInterval(tick, this.pollMs);
-		return () => {
-			stopped = true;
-			clearInterval(timer);
-		};
-	}
+  /**
+   * Ask how many runs are ahead, until the run this is for comes back.
+   *
+   * Lab answers a run only when it is done, and a run behind others can
+   * wait a while; without this the screen is a spinner that looks the same
+   * whether it is first in line or tenth.
+   */
+  private pollQueue(): () => void {
+    let stopped = false;
+    const tick = async () => {
+      const depth = await this.queueDepth();
+      if (depth !== null && !stopped) this.ahead = Math.max(0, depth - 1);
+    };
+    const timer = setInterval(tick, this.pollMs);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }
+
+  /** Null when Lab did not say, which leaves the last number on the screen. */
+  private async queueDepth(): Promise<number | null> {
+    try {
+      const response = await this.fetch("/lab/status");
+      if (!response.ok) return null;
+      return (await readBody<LabStatus>(response)).queue_depth;
+    } catch {
+      return null;
+    }
+  }
 }

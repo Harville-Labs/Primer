@@ -30,13 +30,8 @@ import os
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-#: AES-256. The chart generates the key, so there is no reason to accept a
-#: weaker one for compatibility with anything.
 KEY_BYTES = 32
 
-#: 96 bits, which is what GCM is specified for and what every implementation
-#: is fastest at. Random per message: a repeated nonce under the same key is
-#: the one mistake AES-GCM does not survive.
 NONCE_BYTES = 12
 
 
@@ -93,9 +88,6 @@ class SecretBox:
             nonce, payload = raw[:NONCE_BYTES], raw[NONCE_BYTES:]
             return self._cipher.decrypt(nonce, payload, None).decode()
         except (InvalidTag, ValueError) as error:
-            # Both are the same fact to a caller: this key does not open this
-            # value. The distinction between a wrong key and a corrupt row is
-            # not one an operator can act on differently.
             raise UndecryptableSecret(
                 "A stored API key could not be decrypted with this deployment's encryption key."
             ) from error

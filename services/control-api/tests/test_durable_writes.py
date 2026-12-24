@@ -53,14 +53,12 @@ def stack(*, wrote: bool) -> tuple[TestClient, list[str]]:
     async def get_session(request: Request) -> Any:
         setattr(request.state, SESSION_STATE, session)
         yield session
-        # Where the real dependency commits, and the whole problem: FastAPI
-        # runs this after the response has gone out.
         events.append("teardown")
 
     router = APIRouter(route_class=DurableRoute)
 
     @router.post("/things", status_code=201)
-    async def create(_: Any = Depends(get_session)) -> dict[str, str]:  # noqa: B008
+    async def create(_: Any = Depends(get_session)) -> dict[str, str]:
         events.append("endpoint")
         return {"created": "yes"}
 
@@ -109,7 +107,7 @@ def test_every_kind_of_pending_change_counts(field: str) -> None:
     router = APIRouter(route_class=DurableRoute)
 
     @router.post("/things", status_code=201)
-    async def create(_: Any = Depends(get_session)) -> dict[str, str]:  # noqa: B008
+    async def create(_: Any = Depends(get_session)) -> dict[str, str]:
         events.append("endpoint")
         return {"created": "yes"}
 

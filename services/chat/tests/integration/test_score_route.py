@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 from chat_support import ChatUser, GroupedUser
 from httpx2 import AsyncClient, Response
+
 from primer_chat.config import Settings
 from primer_chat.providers_store import deployment_provider
 
@@ -105,32 +106,27 @@ def chat_completion(*, with_logprobs: bool) -> dict[str, Any]:
         ]
     }
     return {
-        "choices": [
-            {
-                "message": {"role": "assistant", "content": "Paris."},
-                "logprobs": logprobs if with_logprobs else None,
-            }
-        ]
+        "choices": [{
+            "message": {"role": "assistant", "content": "Paris."},
+            "logprobs": logprobs if with_logprobs else None,
+        }]
     }
 
 
-#: An echoed prompt of three tokens, then the one generated token after it.
 ECHOED = {
-    "choices": [
-        {
-            "text": " The cat sat.",
-            "logprobs": {
-                "tokens": [" The", " cat", " sat", "."],
-                "token_logprobs": [None, -5.0, -1.0, -0.2],
-                "top_logprobs": [
-                    None,
-                    {" cat": -5.0, " dog": -1.0},
-                    {" sat": -1.0, " ran": -2.0},
-                    {".": -0.2},
-                ],
-            },
-        }
-    ],
+    "choices": [{
+        "text": " The cat sat.",
+        "logprobs": {
+            "tokens": [" The", " cat", " sat", "."],
+            "token_logprobs": [None, -5.0, -1.0, -0.2],
+            "top_logprobs": [
+                None,
+                {" cat": -5.0, " dog": -1.0},
+                {" sat": -1.0, " ran": -2.0},
+                {".": -0.2},
+            ],
+        },
+    }],
     "usage": {"prompt_tokens": 3, "completion_tokens": 1},
 }
 

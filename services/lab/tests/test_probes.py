@@ -7,8 +7,9 @@ import pytest
 from lab_owned import PROBE_POSITIVE as POSITIVE
 from lab_owned import train
 from lab_support import as_user
-from primer_lab.probes import fit_probe, probability
 from sklearn.linear_model import LogisticRegression
+
+from primer_lab.probes import fit_probe, probability
 
 
 def synthetic(shuffled: bool) -> tuple[np.ndarray, np.ndarray]:

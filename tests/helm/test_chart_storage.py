@@ -12,8 +12,6 @@ import pytest
 from chart import named, of_kind, refusal, render
 
 ON_A_VOLUME = ("sourceStore.url=file:///var/lib/primer/sources", "sourceStore.volume.enabled=true")
-#: Every optional workload that opens the store, so "nowhere else" is tested
-#: against a render that has the most places the mount could leak into.
 EVERYTHING = (
     "studio.enabled=true",
     "studio.retentionDays=30",
@@ -25,8 +23,6 @@ EVERYTHING = (
     "graph.neo4j.enabled=true",
     "graph.existingSecret=primer-neo4j",
 )
-#: The workloads given the store's credentials, by name suffix: the mount
-#: follows the same rule, so a volume reaches exactly what an s3:// key would.
 OPENS_THE_STORE = {"-control", "-worker-parse", "-worker-index", "-studio-retention"}
 
 DATABASES = [

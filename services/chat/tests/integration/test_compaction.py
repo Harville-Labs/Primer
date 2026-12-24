@@ -20,16 +20,16 @@ from chat_support import ChatUser, FakeGenerator, deployment
 from haystack.dataclasses import ToolCall
 from haystack.tools import Tool
 from httpx2 import AsyncClient
+from primer_contracts.chat import MessageRole, MessageState
+from primer_service.db import Database
+from sqlalchemy import text
+
 from primer_chat.config import Settings
 from primer_chat.generation import Endpoint, ToolExchange
 from primer_chat.rag import SUMMARY_SYSTEM_PROMPT, HistoryTurn
 from primer_chat.reasoning import Channel, Fragment
 from primer_chat.repository import ChatRepository
-from primer_contracts.chat import MessageRole, MessageState
-from primer_service.db import Database
-from sqlalchemy import text
 
-#: Long enough that a few of them will not share a small window.
 QUESTION = (
     "Working through the {subject} again: what did the report actually "
     "establish about it, how was that measured, and which of the earlier "
@@ -56,7 +56,6 @@ class Summarizer(FakeGenerator):
         super().__init__(**kwargs)
         self.summary = summary
         self.fail_summary = fail_summary
-        #: The prompt each compaction was given, in order.
         self.summaries: list[str] = []
 
     async def stream(
@@ -302,7 +301,5 @@ class TestReadingBackACompactedConversation:
                 "Second answer.",
             ]
 
-            # Everything up to and including the first exchange is now the
-            # summary's business.
             after = await repository.history_for(conversation.id, limit=20, after_ordinal=1)
             assert [turn.content for turn in after] == ["Second?", "Second answer."]

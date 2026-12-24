@@ -4,28 +4,28 @@ version = "1.4.0"
 description = "Primer Control API: public domain operations and authorization"
 requires-python = ">=3.13"
 dependencies = [
-    "alembic",
-    "asyncpg",
-    "celery",
-    "fastapi",
-    "primer-contracts",
-    "primer-observability",
-    "primer-service",
-    "primer-storage",
-    "psycopg[binary]",
-    "httpx2",
-    "pillow",
-    "pydantic-settings",
-    "python-multipart",
-    "sqlalchemy[asyncio]",
+  "alembic",
+  "asyncpg",
+  "celery",
+  "fastapi",
+  "primer-contracts",
+  "primer-observability",
+  "primer-service",
+  "primer-storage",
+  "psycopg[binary]",
+  "httpx2",
+  "pillow",
+  "pydantic-settings",
+  "python-multipart",
+  "sqlalchemy[asyncio]",
 ]
 
 [dependency-groups]
 dev = [
-    "testcontainers[postgres]",
+  "testcontainers[postgres]",
 ]
 server = [
-    "uvicorn[standard]",
+  "uvicorn[standard]",
 ]
 
 [build-system]

@@ -1,26 +1,3 @@
-# Primer, locally, for one person on one machine.
-#
-#   docker compose up --wait     # from the repository root
-#
-# The root compose.yaml includes this file. Starting it directly with -f
-# works too, and then reads the `.env` in this directory instead.
-#
-# This profile has no authentication and is not meant to gain any. Every
-# request is the same fixed local user, so anyone who can reach the
-# published ports is that user. Bind it to localhost and keep it there.
-#
-# Multi-user Primer is the Kubernetes deployment. That is where the ingress,
-# the identity provider, and the trusted-header boundary live; bolting a
-# proxy onto Compose would produce something that looks multi-user while one
-# forgotten published port makes authentication decorative.
-#
-# The embedding model, the reranker and Neo4j are bundled, so the stack can
-# index and search as it comes; Neo4j's password is the one more line .env
-# needs (ADR 0014). The chat model is yours: name an OpenAI-compatible
-# endpoint - vLLM, Ollama, llama.cpp, or a hosted API - with
-# PRIMER_CHAT_BASE_URL, or add one on the settings page. env.example says how
-# to swap either bundled server for one of your own.
-
 name: primer
 
 x-python-image: &python-image
@@ -38,71 +15,29 @@ x-hardening: &hardening
     - /tmp:size=256m,mode=1777
     - /home/primer:size=32m,mode=0700,uid=10001,gid=10001
 
-# One URL for every database user: Compose runs one user's Primer on one
-# machine, so it keeps the one login rather than a role per service as the
-# chart does. Setting PRIMER_DATABASE_URL points them
-# all at your own PostgreSQL and leaves the bundled one stopped; unset, they
-# use the bundled one, which then needs POSTGRES_PASSWORD. It is a plain
-# postgresql:// URL, and each service picks its own driver from it.
 x-database-url: &database-url ${PRIMER_DATABASE_URL:-postgresql://primer:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD, or PRIMER_DATABASE_URL to use your own PostgreSQL}@postgres:5432/primer}
 
-# Two credentials, one per kind of caller. Chat presents the internal token
-# to Control and Retrieval; the workers present the worker token, which
-# reaches only the job API and Retrieval's writes. A worker parses whatever
-# is uploaded, so it is the likeliest thing to be compromised, and it is not
-# handed what would let it ask Control on any user's behalf.
 x-internal-token: &internal-token ${PRIMER_INTERNAL_API_TOKEN:?set PRIMER_INTERNAL_API_TOKEN}
 x-worker-token: &worker-token ${PRIMER_WORKER_TOKEN:?set PRIMER_WORKER_TOKEN, a second random value like PRIMER_INTERNAL_API_TOKEN}
 
-# Retrieval is not given this: it holds vectors in Qdrant and the graph in
-# Neo4j, and a service with no use for the database should not hold its
-# password.
 x-service-env: &service-env
   PRIMER_DATABASE_URL: *database-url
   PRIMER_SOURCE_STORE_URL: ${PRIMER_SOURCE_STORE_URL:-file:///var/lib/primer/sources}
 
-# PRIMER_SOURCE_DIR, PRIMER_POSTGRES_DIR, PRIMER_QDRANT_DIR and
-# PRIMER_GRAPH_DIR each bind a host directory in place of a named volume when
-# set: a disk with room, or a mounted NAS share for the uploads. The
-# databases want a local disk, not NFS or SMB - their locking and fsync
-# assume one. docs/operations/storage.md has the detail.
-
-# The object store's own settings, for PRIMER_SOURCE_STORE_URL=s3://bucket.
-# Listed without values so an unset one stays unset: an empty endpoint URL
-# is a URL, and would be used. Only the services that open the store get
-# them.
 x-source-store-env: &source-store-env
   AWS_ACCESS_KEY_ID:
   AWS_SECRET_ACCESS_KEY:
   AWS_REGION:
   FSSPEC_S3_ENDPOINT_URL:
 
-# The embedding model, said once: the bundled server answers to it, Retrieval
-# describes its vectors by it, and the parse worker cuts chunks with its
-# tokenizer. Told different models, they disagree without failing.
 x-embedding-model: &embedding-model ${PRIMER_EMBEDDING_MODEL:-Qwen/Qwen3-Embedding-0.6B}
 x-rerank-model: &rerank-model ${PRIMER_RERANK_MODEL:-Qwen/Qwen3-Reranker-0.6B}
-# The most tokens one embedding input may hold. The bundled server is sized
-# to it, Retrieval and the parse worker stay inside it, and your own server
-# should accept at least this much (vLLM's --max-model-len).
 x-embedding-input-limit: &embedding-input-limit ${PRIMER_EMBEDDING_MAX_INPUT_TOKENS:-2048}
 
-# Where the knowledge graph is, for Retrieval and the step that prepares its
-# schema. The password is required even with your own Neo4j: Retrieval does
-# not start without a graph (ADR 0014), so there is no stack that runs
-# without one to spare.
 x-graph-env: &graph-env
   PRIMER_GRAPH_URL: ${PRIMER_GRAPH_URL:-bolt://neo4j:7687}
   PRIMER_GRAPH_PASSWORD: ${PRIMER_GRAPH_PASSWORD:?set PRIMER_GRAPH_PASSWORD}
 
-# The bundled model servers: llama.cpp's llama-server on CPU, published for
-# amd64 and arm64, so they run natively on Apple Silicon and a DGX Spark.
-# Pinned to the build the default models were checked against; ADR 0015
-# says why llama.cpp and docs/operations/models.md explains the flags.
-#
-# Each of four slots holds a whole input of the declared limit, and the
-# batch holds one too: an embedding is computed in one pass, and an input
-# longer than its slot is refused, not truncated.
 x-model-server: &model-server
   <<: *hardening
   image: ghcr.io/ggml-org/llama.cpp:server-b11804
@@ -111,11 +46,8 @@ x-model-server: &model-server
     init-volumes:
       condition: service_completed_successfully
   environment:
-    # Weights download into the cache volume; the image's home is not
-    # writable, so the Hugging Face client's other state goes to /tmp.
     LLAMA_CACHE: /data
     HOME: /tmp
-  # The first start downloads the model, which is minutes on a slow link.
   healthcheck:
     test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
     interval: 10s
@@ -124,8 +56,6 @@ x-model-server: &model-server
     start_period: 15m
   restart: unless-stopped
 
-# What both ingestion workers share; each adds the settings for its stages.
-# No database: the workers reach jobs through Control's API.
 x-worker-env: &worker-env
   <<: *source-store-env
   PRIMER_SOURCE_STORE_URL: ${PRIMER_SOURCE_STORE_URL:-file:///var/lib/primer/sources}
@@ -149,15 +79,11 @@ x-worker: &worker
   restart: unless-stopped
 
 services:
-  # Stopped when PRIMER_DATABASE_URL names your own server: the profile is
-  # empty, so always on, until that variable gives it a name nobody enables.
   postgres:
     image: postgres:17
     profiles: ["${PRIMER_DATABASE_URL:+external-database}"]
     environment:
       POSTGRES_USER: primer
-      # Empty rather than required, because Compose interpolates this
-      # service even when it is off. The image refuses to start without one.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
       POSTGRES_DB: primer
     volumes:
@@ -183,9 +109,6 @@ services:
       retries: 20
     restart: unless-stopped
 
-  # Migrations are a one-shot, never part of a service's startup: several
-  # replicas racing to alter the same schema is exactly what this avoids.
-  # Everything that touches the database waits for this to exit cleanly.
   migrate-control:
     <<: [*python-image, *hardening]
     depends_on:
@@ -210,19 +133,13 @@ services:
     command: ["alembic", "upgrade", "head"]
     restart: "no"
 
-  # The vector store. Stopped when PRIMER_QDRANT_URL names your own, the
-  # same way the bundled PostgreSQL is. Not published: only Retrieval
-  # talks to it. Its vectors are derived from your documents, so losing the
-  # volume costs a reindex rather than anything only it holds.
   qdrant:
     image: qdrant/qdrant:v1.19.0
     profiles: ["${PRIMER_QDRANT_URL:+external-qdrant}"]
     environment:
-      # On by default upstream, and it reports to Qdrant's servers.
       QDRANT__TELEMETRY_DISABLED: "true"
     volumes:
       - ${PRIMER_QDRANT_DIR:-qdrant-data}:/qdrant/storage
-    # The image has no curl or wget, so this is bash opening the port.
     healthcheck:
       test: ["CMD", "bash", "-c", ":> /dev/tcp/127.0.0.1/6333"]
       interval: 5s
@@ -230,10 +147,6 @@ services:
       retries: 20
     restart: unless-stopped
 
-  # The knowledge graph. Stopped when PRIMER_GRAPH_URL names your own, as
-  # Qdrant is. Not published: only Retrieval and its schema step talk to
-  # it. Like the vectors, the graph is derived from your documents, so losing
-  # the volume costs a reindex.
   neo4j:
     image: neo4j:5.26-community
     profiles: ["${PRIMER_GRAPH_URL:+external-graph}"]
@@ -252,7 +165,6 @@ services:
   migrate-graph:
     <<: [*python-image, *hardening]
     depends_on:
-      # Not waited for when you name your own.
       neo4j:
         condition: service_healthy
         required: false
@@ -261,25 +173,6 @@ services:
     command: ["python", "-m", "primer_retrieval.graph_schema"]
     restart: "no"
 
-  # Lab, off unless the `lab` profile is enabled:
-  #
-  #   COMPOSE_PROFILES=lab
-  #
-  # It loads a small open model itself - Qwen3-1.7B unless PRIMER_LAB_MODEL
-  # names another - and fetches the weights into `lab-models` the first time,
-  # so the first start takes as long as that download. Nothing is fetched
-  # ahead of time and nothing is evicted: the volume grows by one model per
-  # model anyone chooses. On an NVIDIA GPU, add compose.gpu.yaml.
-  #
-  # Every variable falls back to empty rather than being required, because
-  # Compose interpolates the whole file whichever profiles are on: `:?` here
-  # would refuse to start a stack without Lab. Lab reads an empty one as
-  # unset. No port is published: the web app
-  # is what reaches it, as it is for Chat.
-  #
-  # Saved experiments are kept in the shared database, in a schema of Lab's
-  # own that migrate-lab creates; PRIMER_LAB_EXPERIMENT_RETENTION_DAYS says
-  # for how long.
   lab:
     build: &lab-build
       context: ../..
@@ -293,7 +186,6 @@ services:
     environment:
       PRIMER_DATABASE_URL: *database-url
       PRIMER_LAB_EXPERIMENT_RETENTION_DAYS: ${PRIMER_LAB_EXPERIMENT_RETENTION_DAYS:-}
-      # Fixed, not configurable: see the note at the top of this file.
       PRIMER_AUTH_MODE: disabled
       PRIMER_LAB_MODEL: ${PRIMER_LAB_MODEL:-}
       PRIMER_LAB_MODEL_CHOICE: ${PRIMER_LAB_MODEL_CHOICE:-}
@@ -301,7 +193,6 @@ services:
       PRIMER_LAB_MAX_MODEL_BYTES: ${PRIMER_LAB_MAX_MODEL_BYTES:-}
       PRIMER_LAB_SAES: ${PRIMER_LAB_SAES:-}
       PRIMER_LAB_FEATURE_LABELS: ${PRIMER_LAB_FEATURE_LABELS:-}
-      # Read only by the graphs image (compose.graphs.yaml); the others have no builder.
       PRIMER_LAB_TRANSCODERS: ${PRIMER_LAB_TRANSCODERS:-}
       PRIMER_LAB_MAX_TRANSCODER_BYTES: ${PRIMER_LAB_MAX_TRANSCODER_BYTES:-}
       PRIMER_LAB_HUB_ENDPOINT: ${PRIMER_LAB_HUB_ENDPOINT:-}
@@ -310,15 +201,19 @@ services:
     volumes:
       - lab-models:/models
     healthcheck:
-      test: ["CMD", "python", "-c",
-             "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready')",
+        ]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 30s
     restart: unless-stopped
 
-  # Lab's image, because only it holds Lab's migrations.
   migrate-lab:
     build: *lab-build
     <<: *hardening
@@ -333,33 +228,57 @@ services:
     command: ["alembic", "upgrade", "head"]
     restart: "no"
 
-  # Stopped when PRIMER_EMBEDDING_BASE_URL names your own server.
   embeddings:
     <<: *model-server
     profiles: ["${PRIMER_EMBEDDING_BASE_URL:+external-embeddings}"]
-    # The pooling is stated rather than left to the file: mean pooling a
-    # Qwen3 model returns plausible vectors that retrieve badly.
     command:
-      ["--host", "0.0.0.0", "--port", "8080",
-       "-hf", "${PRIMER_EMBEDDING_GGUF:-Qwen/Qwen3-Embedding-0.6B-GGUF:Q8_0}",
-       "--alias", *embedding-model,
-       "--embedding", "--pooling", "${PRIMER_EMBEDDING_POOLING:-last}",
-       "--parallel", "4", "--kv-unified-per-slot", *embedding-input-limit,
-       "--batch-size", *embedding-input-limit, "--ubatch-size", *embedding-input-limit]
+      [
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8080",
+        "-hf",
+        "${PRIMER_EMBEDDING_GGUF:-Qwen/Qwen3-Embedding-0.6B-GGUF:Q8_0}",
+        "--alias",
+        *embedding-model,
+        "--embedding",
+        "--pooling",
+        "${PRIMER_EMBEDDING_POOLING:-last}",
+        "--parallel",
+        "4",
+        "--kv-unified-per-slot",
+        *embedding-input-limit,
+        "--batch-size",
+        *embedding-input-limit,
+        "--ubatch-size",
+        *embedding-input-limit,
+      ]
     volumes:
       - embedding-cache:/data
 
-  # Stopped when PRIMER_RERANK_BASE_URL is set at all: to your own server's
-  # URL, or to nothing to search without reranking. Hence `+`, not `:+`.
   reranker:
     <<: *model-server
     profiles: ["${PRIMER_RERANK_BASE_URL+external-reranker}"]
     command:
-      ["--host", "0.0.0.0", "--port", "8080",
-       "-hf", "${PRIMER_RERANK_GGUF:-ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF}",
-       "--alias", *rerank-model, "--reranking",
-       "--parallel", "4", "--kv-unified-per-slot", "2048",
-       "--batch-size", "2048", "--ubatch-size", "2048"]
+      [
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8080",
+        "-hf",
+        "${PRIMER_RERANK_GGUF:-ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF}",
+        "--alias",
+        *rerank-model,
+        "--reranking",
+        "--parallel",
+        "4",
+        "--kv-unified-per-slot",
+        "2048",
+        "--batch-size",
+        "2048",
+        "--ubatch-size",
+        "2048",
+      ]
     volumes:
       - rerank-cache:/data
 
@@ -371,7 +290,12 @@ services:
       - model-cache:/var/cache/primer/huggingface
       - embedding-cache:/var/cache/primer/embeddings
       - rerank-cache:/var/cache/primer/reranker
-    command: ["sh", "-c", "mkdir -p /var/lib/primer/sources/sources /var/lib/primer/sources/tmp && chown -R 10001:10001 /var/lib/primer/sources && chmod -R u+rwX /var/lib/primer/sources && mkdir -p /var/cache/primer/huggingface && chown -R 10001:10001 /var/cache/primer/huggingface /var/cache/primer/embeddings /var/cache/primer/reranker"]
+    command:
+      [
+        "sh",
+        "-c",
+        "mkdir -p /var/lib/primer/sources/sources /var/lib/primer/sources/tmp && chown -R 10001:10001 /var/lib/primer/sources && chmod -R u+rwX /var/lib/primer/sources && mkdir -p /var/cache/primer/huggingface && chown -R 10001:10001 /var/cache/primer/huggingface /var/cache/primer/embeddings /var/cache/primer/reranker",
+      ]
 
   control:
     <<: [*python-image, *hardening]
@@ -386,30 +310,36 @@ services:
       <<: [*service-env, *source-store-env]
       PRIMER_INTERNAL_API_TOKEN: *internal-token
       PRIMER_WORKER_TOKEN: *worker-token
-      # Fixed, not configurable: see the note at the top of this file.
       PRIMER_AUTH_MODE: disabled
       PRIMER_BROKER_URL: amqp://primer:${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}@rabbitmq:5672//
       PRIMER_CHAT_SERVICE_URL: http://chat:8000
-      # Set with the lab profile; Compose cannot tell Control which profiles are on.
       PRIMER_LAB_SERVICE_URL: ${PRIMER_LAB_SERVICE_URL:-}
       PRIMER_MAX_UPLOAD_BYTES: ${PRIMER_MAX_UPLOAD_BYTES:-104857600}
-      # Studio keeps its images in the source store. It is offered only once
-      # Chat has an image endpoint to call; see env.example.
       PRIMER_STUDIO_ENABLED: ${PRIMER_STUDIO_ENABLED:-false}
       PRIMER_STUDIO_GENERATIONS_PER_HOUR: ${PRIMER_STUDIO_GENERATIONS_PER_HOUR:-}
       PRIMER_STUDIO_QUOTA_BYTES: ${PRIMER_STUDIO_QUOTA_BYTES:-}
       PRIMER_STUDIO_RETENTION_DAYS: ${PRIMER_STUDIO_RETENTION_DAYS:-}
-      # Offers "Add to library" only when the parse worker below has a vision
-      # model to read the image with; empty leaves it off.
       PRIMER_VISION_ENABLED: ${PRIMER_VISION_MODEL:+true}
     volumes:
       - ${PRIMER_SOURCE_DIR:-source-objects}:/var/lib/primer/sources
     command:
-      ["uvicorn", "primer_control.app:create_app", "--factory",
-       "--host", "0.0.0.0", "--port", "8000"]
+      [
+        "uvicorn",
+        "primer_control.app:create_app",
+        "--factory",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
     healthcheck:
-      test: ["CMD", "python", "-c",
-             "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready')",
+        ]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -424,7 +354,6 @@ services:
       qdrant:
         condition: service_healthy
         required: false
-      # Not waited for when you name your own.
       embeddings:
         condition: service_healthy
         required: false
@@ -441,26 +370,34 @@ services:
       PRIMER_QDRANT_LAYOUT: ${PRIMER_QDRANT_LAYOUT:-memory}
       PRIMER_EMBEDDING_BASE_URL: ${PRIMER_EMBEDDING_BASE_URL:-http://embeddings:8080/v1}
       PRIMER_EMBEDDING_MODEL: *embedding-model
-      # Empty takes the width and prompts from Primer's table of known
-      # models. Set them for a model it does not know.
       PRIMER_EMBEDDING_DIMENSIONS: ${PRIMER_EMBEDDING_DIMENSIONS:-}
       PRIMER_EMBEDDING_QUERY_PREFIX: ${PRIMER_EMBEDDING_QUERY_PREFIX:-}
       PRIMER_EMBEDDING_DOCUMENT_PREFIX: ${PRIMER_EMBEDDING_DOCUMENT_PREFIX:-}
       PRIMER_EMBEDDING_API_KEY: ${PRIMER_EMBEDDING_API_KEY:-}
       PRIMER_EMBEDDING_BATCH_SIZE: ${PRIMER_EMBEDDING_BATCH_SIZE:-32}
-      # Set but empty turns reranking off. A rerank URL has no /v1.
       PRIMER_RERANK_BASE_URL: ${PRIMER_RERANK_BASE_URL-http://reranker:8080}
       PRIMER_RERANK_MODEL: *rerank-model
       PRIMER_RERANK_API_KEY: ${PRIMER_RERANK_API_KEY:-}
-      # Reading the shortlist is most of a search's time on CPU.
       PRIMER_RERANK_CANDIDATES: ${PRIMER_RERANK_CANDIDATES:-20}
       <<: *graph-env
     command:
-      ["uvicorn", "primer_retrieval.app:create_app", "--factory",
-       "--host", "0.0.0.0", "--port", "8000"]
+      [
+        "uvicorn",
+        "primer_retrieval.app:create_app",
+        "--factory",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
     healthcheck:
-      test: ["CMD", "python", "-c",
-             "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready')",
+        ]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -477,65 +414,46 @@ services:
     environment:
       <<: *service-env
       PRIMER_SERVICE_TOKEN: *internal-token
-      # Fixed, not configurable: see the note at the top of this file.
       PRIMER_AUTH_MODE: disabled
       PRIMER_CONTROL_URL: http://control:8000
       PRIMER_RETRIEVAL_URL: http://retrieval:8000
-      # Encrypts the API keys of providers added through the settings page.
-      # Optional here: without it, a provider that needs no key still works
-      # and one that does is refused rather than stored in the clear.
-      # Generate with: openssl rand -base64 32
       PRIMER_SETTINGS_ENCRYPTION_KEY: ${PRIMER_SETTINGS_ENCRYPTION_KEY:-}
-      # Optional: without it, providers are added on the settings page.
       PRIMER_CHAT_BASE_URL: ${PRIMER_CHAT_BASE_URL:-}
-      # Optional. Primer asks each provider what it serves, so this only
-      # says which model to offer first; a name nothing serves is ignored.
       PRIMER_CHAT_MODEL: ${PRIMER_CHAT_MODEL:-}
       PRIMER_CHAT_API_KEY: ${PRIMER_CHAT_API_KEY:-}
-      # Declared, never probed. See env.example.
       PRIMER_CHAT_SUPPORTS_LOGPROBS: ${PRIMER_CHAT_SUPPORTS_LOGPROBS:-false}
       PRIMER_CHAT_SUPPORTS_PROMPT_LOGPROBS: ${PRIMER_CHAT_SUPPORTS_PROMPT_LOGPROBS:-false}
-      # An image server you run, or a hosted API. Primer only calls it.
       PRIMER_IMAGES_BASE_URL: ${PRIMER_IMAGES_BASE_URL:-}
       PRIMER_IMAGES_API_KEY: ${PRIMER_IMAGES_API_KEY:-}
       PRIMER_IMAGES_CAPABILITIES: ${PRIMER_IMAGES_CAPABILITIES:-}
       PRIMER_IMAGES_TIMEOUT_SECONDS: ${PRIMER_IMAGES_TIMEOUT_SECONDS:-}
     command:
-      ["uvicorn", "primer_chat.app:create_app", "--factory",
-       "--host", "0.0.0.0", "--port", "8000"]
+      ["uvicorn", "primer_chat.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
     healthcheck:
-      test: ["CMD", "python", "-c",
-             "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready')",
+        ]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 20s
     restart: unless-stopped
 
-  # Two workers, as in the chart. Parsing holds the CPU and a whole document
-  # in memory; embedding and indexing wait on a model endpoint. One process
-  # for both made every document in flight wait behind the slowest parse,
-  # and sized its pool for the parse when most of its work is a socket.
   worker-parse:
     <<: *worker
     environment:
       <<: *worker-env
       PRIMER_ENABLE_OCR: ${PRIMER_ENABLE_OCR:-true}
-      # Docling's models run on torch, which otherwise starts a thread per
-      # core on the host and contends with itself.
       PRIMER_PARSE_DEVICE: ${PRIMER_PARSE_DEVICE:-auto}
       PRIMER_PARSE_THREADS: ${PRIMER_PARSE_THREADS:-4}
-      # Chunks are sized with this model's tokenizer, so they fit what
-      # Retrieval embeds them with. PRIMER_CHUNK_TOKENIZER overrides it, for
-      # a hosted model that publishes no tokenizer of its own.
       PRIMER_EMBEDDING_MODEL: *embedding-model
       PRIMER_CHUNK_TOKENIZER: ${PRIMER_CHUNK_TOKENIZER:-}
       PRIMER_MAX_CHUNK_TOKENS: ${PRIMER_MAX_CHUNK_TOKENS:-512}
-      # The worker refuses to start with chunks longer than this.
       PRIMER_EMBEDDING_MAX_INPUT_TOKENS: *embedding-input-limit
-      # Figures in documents, and Studio images added to a library, are
-      # indexed by what this model says they show. Unset, figures keep only
-      # the text OCR finds in them and Studio offers no way to add an image.
       PRIMER_VISION_BASE_URL: ${PRIMER_VISION_BASE_URL:-}
       PRIMER_VISION_MODEL: ${PRIMER_VISION_MODEL:-}
       PRIMER_VISION_API_KEY: ${PRIMER_VISION_API_KEY:-}
@@ -543,43 +461,50 @@ services:
       PRIMER_DESCRIBE_FIGURES: ${PRIMER_DESCRIBE_FIGURES:-true}
     volumes:
       - ${PRIMER_SOURCE_DIR:-source-objects}:/var/lib/primer/sources
-      # Docling downloads layout models on first use. A named volume keeps
-      # them across restarts; without it every container start re-downloads
-      # half a gigabyte.
       - model-cache:/var/cache/primer/huggingface
-    # One document at a time, in a process: two parses in one container is
-    # two copies of the document and of Docling's models.
     command:
-      ["celery", "-A", "primer_ingestion.worker", "worker",
-       "--loglevel", "info",
-       "--concurrency", "1", "--pool", "prefork",
-       "-Q", "ingestion.parse"]
+      [
+        "celery",
+        "-A",
+        "primer_ingestion.worker",
+        "worker",
+        "--loglevel",
+        "info",
+        "--concurrency",
+        "1",
+        "--pool",
+        "prefork",
+        "-Q",
+        "ingestion.parse",
+      ]
 
   worker-index:
     <<: *worker
     environment:
       <<: *worker-env
-      # Reads entities and relations out of each passage for the graph.
-      # Empty, the worker extracts with the chat endpoint and model below,
-      # when both are set. With neither, the graph stays empty.
       PRIMER_GRAPH_EXTRACTION_BASE_URL: ${PRIMER_GRAPH_EXTRACTION_BASE_URL:-}
       PRIMER_GRAPH_EXTRACTION_MODEL: ${PRIMER_GRAPH_EXTRACTION_MODEL:-}
       PRIMER_GRAPH_EXTRACTION_API_KEY: ${PRIMER_GRAPH_EXTRACTION_API_KEY:-}
-      # Passed whole rather than as a fallback in each variable above, so the
-      # worker can choose the endpoint, model and key together. Falling back
-      # one variable at a time would send the chat key to an extraction
-      # endpoint that was named without one.
       PRIMER_CHAT_BASE_URL: ${PRIMER_CHAT_BASE_URL:-}
       PRIMER_CHAT_MODEL: ${PRIMER_CHAT_MODEL:-}
       PRIMER_CHAT_API_KEY: ${PRIMER_CHAT_API_KEY:-}
     volumes:
       - ${PRIMER_SOURCE_DIR:-source-objects}:/var/lib/primer/sources
-    # Threads, because every task here waits on the network.
     command:
-      ["celery", "-A", "primer_ingestion.worker", "worker",
-       "--loglevel", "info",
-       "--concurrency", "8", "--pool", "threads",
-       "-Q", "ingestion.embed,ingestion.index,ingestion.delete"]
+      [
+        "celery",
+        "-A",
+        "primer_ingestion.worker",
+        "worker",
+        "--loglevel",
+        "info",
+        "--concurrency",
+        "8",
+        "--pool",
+        "threads",
+        "-Q",
+        "ingestion.embed,ingestion.index,ingestion.delete",
+      ]
 
   web:
     build:
@@ -595,9 +520,6 @@ services:
       PRIMER_LAB_URL: http://lab:8000
       PORT: ${PRIMER_WEB_PORT:-3000}
       ORIGIN: ${PRIMER_WEB_ORIGIN:-http://localhost:${PRIMER_WEB_PORT:-3000}}
-      # adapter-node's own 512K default rejects uploads long before Control's
-      # PRIMER_MAX_UPLOAD_BYTES gets a say, so this has to stay above it -
-      # with headroom for multipart overhead, not equal to it.
       BODY_SIZE_LIMIT: ${PRIMER_WEB_BODY_SIZE_LIMIT:-115343360}
     ports:
       - "127.0.0.1:${PRIMER_WEB_PORT:-3000}:3000"

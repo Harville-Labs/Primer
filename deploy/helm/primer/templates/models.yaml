@@ -123,9 +123,6 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          # The first start downloads the model, which is minutes on a slow
-          # link; a startup probe gives it that once without making a hung
-          # server wait as long to be restarted later.
           startupProbe:
             httpGet: { path: /health, port: http }
             periodSeconds: 10

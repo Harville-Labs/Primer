@@ -27,12 +27,8 @@ router = APIRouter(prefix="/api/v1", tags=["scoring"], route_class=DurableRoute)
 
 Session = Annotated[AsyncSession, Depends(get_session)]
 
-#: The most alternatives the OpenAI API allows per token, and vLLM's default
-#: `--max-logprobs`. More would be refused by most servers that exist.
 MAX_TOP_K = 20
 
-#: `generate` scores what the model writes in answer to `text`; `text`
-#: scores `text` itself.
 ScoreMode = Literal["generate", "text"]
 
 
@@ -46,13 +42,11 @@ class ScoreRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    #: Both required. A model is only fully named by the pair, as in `/models`.
     provider_id: UUID
     model: str = Field(min_length=1, max_length=200)
     mode: ScoreMode
     text: str = Field(min_length=1, max_length=20_000)
     top_k: int = Field(default=MAX_TOP_K, ge=1, le=MAX_TOP_K)
-    #: How long an answer to generate. Ignored when scoring supplied text.
     max_tokens: int = Field(default=256, ge=1, le=2048)
 
 
@@ -62,10 +56,7 @@ class ScoredText(BaseModel):
     provider_id: UUID
     model: str
     mode: ScoreMode
-    #: The answer that was generated, or the text as supplied.
     text: str
-    #: Always a truncated estimate: `estimate` says so and `top_k` says how
-    #: much of each distribution was seen.
     score: SequenceScore
 
 

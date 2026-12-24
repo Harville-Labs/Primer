@@ -26,34 +26,21 @@ from pydantic import Base64Bytes, Field, field_validator, model_validator
 
 from primer_contracts.base import WireModel
 
-#: How Primer talks to the backend. `openai` is `/images/generations` and
-#: `/images/edits`, which vLLM-Omni, LocalAI and hosted APIs serve.
-#: `comfyui` runs workflow templates the operator registered.
 ImageApi = Literal["openai", "comfyui"]
 
-#: `edit` changes a whole image by instruction; `inpaint` changes only the
-#: part a mask marks. They are separate because many servers that edit do
-#: not take a mask.
 ImageOperation = Literal["generate", "edit", "inpaint"]
 
-#: Width by height, as the OpenAI API spells it.
 ImageSize = Annotated[str, Field(pattern=r"^[1-9][0-9]{1,4}x[1-9][0-9]{1,4}$")]
 
 ImageModel = Annotated[str, Field(min_length=1, max_length=200)]
 
-#: The most images any request may ask for, whatever a provider declares.
 MAX_IMAGES_PER_REQUEST = 10
 
-#: An input image or mask, decoded. Bounded here because Chat holds the
-#: whole request in memory; Control's own upload limit is lower.
 MAX_INPUT_BYTES = 25 * 1024 * 1024
 
 
-#: A ComfyUI node's key in an API-format workflow, usually a number.
 NodeId = Annotated[str, Field(min_length=1, max_length=64)]
 
-#: Bounds on a stored template. Chat copies one per request and the
-#: settings page shows it, and nothing an operator exports is near these.
 MAX_WORKFLOW_NODES = 500
 MAX_WORKFLOW_BYTES = 1024 * 1024
 
@@ -82,8 +69,6 @@ class ComfyBindings(WireModel):
     steps: NodeInput | None = None
     image: NodeInput | None = None
     mask: NodeInput | None = None
-    #: The node whose images are the result. Others (previews, a saved
-    #: intermediate) are ignored.
     output: NodeId
 
 
@@ -96,19 +81,13 @@ class ComfyTemplate(WireModel):
     else.
     """
 
-    #: What a user picks, in the place a model name goes for other APIs.
     name: ImageModel
     operations: tuple[ImageOperation, ...] = Field(min_length=1, max_length=3)
-    #: In ComfyUI's API format: node id to `class_type` and `inputs`, as
-    #: "Export (API)" writes it. Not the format the editor saves.
     workflow: dict[NodeId, dict[str, Any]] = Field(min_length=1, max_length=MAX_WORKFLOW_NODES)
     bindings: ComfyBindings
 
     @model_validator(mode="after")
     def _bindings_exist(self) -> Self:
-        # Checked on save, because a binding that names nothing fails only
-        # when someone runs it, and ComfyUI's answer then names the node
-        # without saying it was the binding that was wrong.
         if len(json.dumps(self.workflow)) > MAX_WORKFLOW_BYTES:
             raise ValueError(f"the workflow is larger than {MAX_WORKFLOW_BYTES} bytes")
         for node_id, node in self.workflow.items():
@@ -148,26 +127,16 @@ class ImageCapabilities(WireModel):
     """What a provider has been declared to do with images."""
 
     api: ImageApi = "openai"
-    #: Which of the models it serves make images. Named rather than found
-    #: through `/models`, which lists chat and image models alike and does
-    #: not say which is which.
     models: tuple[ImageModel, ...] = Field(min_length=1, max_length=20)
     operations: tuple[ImageOperation, ...] = Field(min_length=1, max_length=3)
     sizes: tuple[ImageSize, ...] = Field(min_length=1, max_length=20)
     max_images: int = Field(default=1, ge=1, le=MAX_IMAGES_PER_REQUEST)
-    #: Send `response_format=b64_json`. DALL-E models and LocalAI return
-    #: links unless asked for the image itself; GPT Image models always
-    #: return it and refuse the parameter. Primer never follows a link a
-    #: backend returns, so a server that sends links needs this set.
     ask_for_base64: bool = False
-    #: For `comfyui` only. Each is offered as a model, named after it.
     templates: tuple[ComfyTemplate, ...] = Field(default=(), max_length=20)
 
     @model_validator(mode="before")
     @classmethod
     def _models_from_templates(cls, data: Any) -> Any:
-        # A ComfyUI provider's models and operations are its templates'.
-        # Derived rather than asked for twice, so the two cannot disagree.
         if isinstance(data, dict) and data.get("api") == "comfyui":
             templates = data.get("templates") or ()
             names = [t.name if isinstance(t, ComfyTemplate) else t.get("name") for t in templates]
@@ -184,7 +153,6 @@ class ImageCapabilities(WireModel):
     @field_validator("models", "operations", "sizes")
     @classmethod
     def _unique(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        # Order kept: it is the order they are offered in.
         return tuple(dict.fromkeys(value))
 
     @model_validator(mode="after")
@@ -200,8 +168,6 @@ class ImageCapabilities(WireModel):
             if set(self.models) != set(names):
                 raise ValueError("a ComfyUI provider's models are its templates' names")
             if self.max_images != 1:
-                # One run makes what the workflow makes. Counting would
-                # need a batch binding, and nothing asks for it yet.
                 raise ValueError("a ComfyUI provider makes one image per request")
         return self
 
@@ -216,11 +182,9 @@ class ImageParameters(WireModel):
     model: ImageModel
     operation: ImageOperation
     prompt: str = Field(min_length=1, max_length=4000)
-    #: Sent as an extension field. Servers that do not know it ignore it.
     negative_prompt: str | None = Field(default=None, max_length=4000)
     size: ImageSize
     count: int = Field(default=1, ge=1, le=MAX_IMAGES_PER_REQUEST)
-    #: Extension fields too, which vLLM-Omni and LocalAI read.
     seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
     steps: int | None = Field(default=None, ge=1, le=200)
 
@@ -239,8 +203,6 @@ class ImageParameters(WireModel):
 class ImageRequest(ImageParameters):
     """One generation or edit, as Control asks Chat for it."""
 
-    #: The image being edited, and for inpainting the mask: white where the
-    #: image may change.
     image: Base64Bytes | None = None
     mask: Base64Bytes | None = None
 
@@ -265,9 +227,6 @@ class ImageResult(WireModel):
     provider_id: UUID
     model: ImageModel
     images: tuple[Base64Bytes, ...] = Field(min_length=1, max_length=MAX_IMAGES_PER_REQUEST)
-    #: The seed the images were made with, when known: the one asked for,
-    #: or the one Primer chose for a template that binds a seed. Part of an
-    #: image's provenance, and what makes it reproducible.
     seed: int | None = Field(default=None, ge=0, le=2**32 - 1)
 
 

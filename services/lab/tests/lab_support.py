@@ -16,8 +16,6 @@ import torch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from primer_contracts.lab_status import HubModel, LocalModel
-from primer_lab.app import create_app
-from primer_lab.config import Settings
 from primer_service.credentials import WEB_TOKEN_HEADER
 from primer_service.db import Database
 from tokenizers import Tokenizer, models, pre_tokenizers
@@ -30,8 +28,10 @@ from transformers import (
     Qwen3ForCausalLM,
 )
 
+from primer_lab.app import create_app
+from primer_lab.config import Settings
+
 TINY = "tiny"
-#: The tiny model published to the fake hub, and the SAEs mapped to it.
 MODEL = "lab/tiny"
 SAES = "lab/tiny-saes"
 
@@ -69,10 +69,7 @@ def build_tiny_model(
     return directory
 
 
-#: The tiny hybrid model's layers, in Qwen3.5's pattern of three linear-attention
-#: layers to every softmax one.
 HYBRID_LAYERS = ["linear_attention", "linear_attention", "linear_attention", "full_attention"]
-#: The tiny hybrid model's end-of-sequence token, in its text config.
 HYBRID_EOS = 60
 
 
@@ -83,15 +80,19 @@ def save_qwen3_5_tokenizer(directory: Path) -> None:
     `Qwen3_5Tokenizer`, whatever its files name, so the word-level one the
     other tiny models use would encode a prompt to nothing here.
     """
-    merges = [("h", "e"), ("he", "l"), ("hel", "l"), ("hell", "o"), ("Ġ", "w")]
+    merges: Any = [
+        ("h", "e"),
+        ("he", "l"),
+        ("hel", "l"),
+        ("hell", "o"),
+        ("Ġ", "w"),
+    ]
     merges += [("Ġw", "o"), ("Ġwo", "r"), ("Ġwor", "l"), ("Ġworl", "d")]
     pieces = [*"helowrdĠ", *"0123456789", *("".join(pair) for pair in merges)]
     vocab = {piece: i for i, piece in enumerate(pieces)} | {"<|endoftext|>": 61}
-    # The annotation says `list[str]`, but space-joined strings are refused
-    # when the BPE model is built; the pairs are what it accepts.
     tokenizer = Qwen3_5Tokenizer(
         vocab=vocab,
-        merges=merges,  # ty: ignore[invalid-argument-type]
+        merges=merges,
         eos_token="<|endoftext|>",
     )
     tokenizer.save_pretrained(directory)
@@ -119,7 +120,6 @@ def build_tiny_hybrid_model(directory: Path, *, seed: int = 0) -> Path:
             "linear_key_head_dim": 8,
             "linear_value_head_dim": 8,
             "max_position_embeddings": 64,
-            # Not the tokenizer's, so a test can tell which one Lab stops at.
             "eos_token_id": HYBRID_EOS,
             "pad_token_id": 61,
         },
@@ -191,11 +191,9 @@ def lab(
         "web_token": WEB_TOKEN,
     }
     settings = Settings(**defaults | overrides)
-    return TestClient(
-        create_app(
-            settings, hub=hub, factory=factory, cuda_available=lambda: False, database=database
-        )
-    )
+    return TestClient(create_app(
+        settings, hub=hub, factory=factory, cuda_available=lambda: False, database=database
+    ))
 
 
 def lab_with_saes(weights_dir: Path, hub, factory, **overrides: Any) -> TestClient:
@@ -216,8 +214,6 @@ def settle(client: TestClient) -> dict:
     return client.get("/api/v1/lab/status").json()
 
 
-#: Wraps each turn in <eos> markers, so the template's own tokens are ones
-#: the tests can tell apart from the text's.
 CHAT_TEMPLATE = "{% for m in messages %}<eos> {{ m['content'] }} <eos>{% endfor %}"
 
 
@@ -228,8 +224,7 @@ def switch_to_chat_model(client: TestClient, weights_dir: Path) -> None:
     assert settle(client)["model"]["reference"]["path"] == "chatty"
 
 
-#: What the web app presents with the identity headers it forwards.
-WEB_TOKEN = "test-web-token"  # noqa: S105 - a test value
+WEB_TOKEN = "test-web-token"
 
 
 def as_user(name: str) -> dict[str, str]:

@@ -1,6 +1,6 @@
-import { eventStream } from '#lib/server/stream.ts';
-import { studioAnswer } from '#lib/server/studio.ts';
-import type { RequestHandler } from './$types';
+import { eventStream } from "#lib/server/stream.ts";
+import { studioAnswer } from "#lib/server/studio.ts";
+import type { RequestHandler } from "./$types";
 
 /**
  * Make images, with progress as it comes.
@@ -10,6 +10,6 @@ import type { RequestHandler } from './$types';
  * check here would be a third copy of the rules to keep in step.
  */
 export const POST: RequestHandler = (event) =>
-	studioAnswer(event, async (control) =>
-		eventStream((await control.generate(await event.request.json())).body),
-	);
+  studioAnswer(event, async (control) =>
+    eventStream((await control.generate(await event.request.json())).body),
+  );

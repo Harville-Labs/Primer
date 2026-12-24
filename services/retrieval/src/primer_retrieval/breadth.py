@@ -22,13 +22,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-#: Central passages scored per community. One would make a community's turn
-#: depend on whether its single most central passage happened to resemble
-#: the question; four gives it a choice without scoring the whole library.
 PROBES = 4
 
-#: Libraries whose clustering one replica keeps. Each entry is a few hundred
-#: chunk ids, so this bounds memory, not correctness.
 CACHE_SIZE = 32
 
 
@@ -53,8 +48,6 @@ class Communities:
     def _compute(
         self, library_id: UUID, generation_ids: tuple[UUID, ...]
     ) -> tuple[tuple[str, ...], ...]:
-        # One more than the limit, so a library exactly at it is answered
-        # and one past it is caught without reading the rest.
         found = self._graph.mentions(library_id, generation_ids, self._max_mentions + 1)
         if len(found) > self._max_mentions:
             raise too_many_mentions(self._max_mentions)

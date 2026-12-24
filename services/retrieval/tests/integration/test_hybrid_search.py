@@ -7,21 +7,11 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from primer_contracts.graph import ChunkGraph, GraphEntity, GraphRelation
-from primer_contracts.identity import Principal
+from scope_support import scope
 
 TOKEN_HEADER = {"X-Primer-Service-Token": "retrieval-service-token"}
 QUESTION = "What did Marie Curie discover?"
 LIMIT = 8
-
-
-def scope(library: uuid.UUID, version: uuid.UUID, generation: uuid.UUID) -> dict[str, Any]:
-    reader = Principal(subject="reader", user_id=uuid.uuid5(uuid.NAMESPACE_URL, "reader"))
-    return {
-        "principal": reader.model_dump(mode="json"),
-        "library_id": str(library),
-        "document_version_id": str(version),
-        "generation_id": str(generation),
-    }
 
 
 def passage(body: dict[str, Any], ordinal: int, content: str) -> dict[str, Any]:

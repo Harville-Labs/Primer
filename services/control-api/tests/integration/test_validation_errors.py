@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from control_support import UserClient
 
-#: One character past the contract's limit for a library name.
 TOO_LONG = "x" * 121
 
 

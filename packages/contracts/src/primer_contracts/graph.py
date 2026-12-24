@@ -35,9 +35,6 @@ def entity_key(name: str) -> str:
 
 class GraphEntity(WireModel):
     name: str = Field(min_length=1, max_length=200)
-    #: A free label such as "person" or "method". Not an enum: the useful
-    #: set depends on what a library is about, and a fixed list would force
-    #: a model to misfile whatever the list did not anticipate.
     type: str = Field(default="", max_length=64)
     description: str = Field(default="", max_length=1000)
 

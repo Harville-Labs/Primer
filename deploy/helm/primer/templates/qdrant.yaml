@@ -28,8 +28,6 @@ metadata:
     app.kubernetes.io/component: qdrant
 spec:
   type: ClusterIP
-  # REST only. Retrieval's client speaks HTTP, so the gRPC port would be one
-  # more way in with nothing using it.
   ports:
     - name: http
       port: 6333
@@ -73,7 +71,6 @@ spec:
             - name: QDRANT_INIT_FILE_PATH
               value: /tmp/.qdrant-initialized
             {{- with .Values.vectorStore.existingSecret }}
-            # The same Secret Retrieval reads, so the two cannot disagree.
             - name: QDRANT__SERVICE__API_KEY
               valueFrom:
                 secretKeyRef:
@@ -83,8 +80,6 @@ spec:
           ports:
             - name: http
               containerPort: 6333
-          # Qdrant serves its health endpoints without the API key, so the
-          # probes need no secret in their definition.
           startupProbe:
             httpGet: { path: /readyz, port: http }
             periodSeconds: 5

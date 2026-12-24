@@ -14,6 +14,7 @@ from __future__ import annotations
 from celery.events.receiver import EventReceiver
 from celery.utils.quorum_queues import detect_quorum_queues
 from kombu import Queue
+
 from primer_ingestion.celery_app import create_celery
 
 

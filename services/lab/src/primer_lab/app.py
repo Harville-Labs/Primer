@@ -24,9 +24,6 @@ from primer_lab.sources import Hub, HuggingFaceHub
 
 log = logging.getLogger(__name__)
 
-#: How often expired experiments are deleted. An expired one is already
-#: left out of every read, so this bounds how long its rows linger on disk,
-#: not how long anyone can see it.
 PURGE_SECONDS = 3600.0
 
 
@@ -78,10 +75,6 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
-        # A device the operator asked for and does not have is a deployment
-        # mistake, and refusing to start is how it reaches them. A model
-        # that fails to fetch or load is not: users can choose another, so
-        # the service stays up and the status says what went wrong.
         resolve_device(settings, cuda_available)
         host.request(settings.lab_model)
         purging = (

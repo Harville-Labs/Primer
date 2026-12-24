@@ -5,13 +5,12 @@ from __future__ import annotations
 import re
 from typing import LiteralString, cast
 
+from testcontainers.community.neo4j import Neo4jContainer
+
 from primer_retrieval.config import Settings
 from primer_retrieval.graph import SCHEMA
 from primer_retrieval.graph_schema import apply
-from testcontainers.community.neo4j import Neo4jContainer
 
-#: Read out of the statements themselves, so a constraint added to the
-#: schema is a constraint this test checks without being told about it.
 DECLARED = re.compile(r"CREATE (CONSTRAINT|INDEX) (\w+) IF NOT EXISTS")
 
 
@@ -43,7 +42,6 @@ def test_the_step_creates_every_constraint_and_index_the_store_declares(
     assert names, "the store declares no schema, so this test would check nothing"
     with neo4j.get_driver() as driver:
         for name, kind in names.items():
-            # Names read out of Primer's own schema constant, not input.
             driver.execute_query(cast(LiteralString, f"DROP {kind} {name} IF EXISTS"))
     assert not names.keys() & present(neo4j)
 

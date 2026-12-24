@@ -1,4 +1,4 @@
-import type { Passage, ScanFinding, ScannedPassage } from '#lib/api/types.ts';
+import type { Passage, ScanFinding, ScannedPassage } from "#lib/api/types.ts";
 
 /**
  * Deciding what a scan shows: the order of its findings, how a library is
@@ -22,27 +22,27 @@ export const KEPT = 50;
  * would look like a clean bill of health.
  */
 export function rank(findings: readonly ScanFinding[], byProbe: boolean): ScanFinding[] {
-	const key = (scored: ScannedPassage) => (byProbe ? scored.probe : scored.mean_bits);
-	return [...findings].sort((a, b) => {
-		const left = key(a.scored);
-		const right = key(b.scored);
-		if (left === null) return right === null ? 0 : 1;
-		if (right === null) return -1;
-		return right - left;
-	});
+  const key = (scored: ScannedPassage) => (byProbe ? scored.probe : scored.mean_bits);
+  return [...findings].sort((a, b) => {
+    const left = key(a.scored);
+    const right = key(b.scored);
+    if (left === null) return right === null ? 0 : 1;
+    if (right === null) return -1;
+    return right - left;
+  });
 }
 
 export function batches<T>(items: readonly T[], size = BATCH): T[][] {
-	const cut: T[][] = [];
-	for (let start = 0; start < items.length; start += size) {
-		cut.push(items.slice(start, start + size));
-	}
-	return cut;
+  const cut: T[][] = [];
+  for (let start = 0; start < items.length; start += size) {
+    cut.push(items.slice(start, start + size));
+  }
+  return cut;
 }
 
 /** The document a passage came from, at its page when it has one. */
 export function passageLink(libraryId: string, passage: Passage): string {
-	const document = `/libraries/${encodeURIComponent(libraryId)}/documents/${encodeURIComponent(passage.document_id)}/content`;
-	const page = passage.locator?.page;
-	return page ? `${document}#page=${page}` : document;
+  const document = `/libraries/${encodeURIComponent(libraryId)}/documents/${encodeURIComponent(passage.document_id)}/content`;
+  const page = passage.locator?.page;
+  return page ? `${document}#page=${page}` : document;
 }

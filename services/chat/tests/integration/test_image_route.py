@@ -18,13 +18,14 @@ from typing import Any
 import pytest
 from chat_support import ChatUser, GroupedUser
 from httpx2 import AsyncClient, Response
+from primer_contracts.images import ImageCapabilities
+
 from primer_chat.config import Settings
 from primer_chat.providers_store import deployment_image_provider, deployment_provider
-from primer_contracts.images import ImageCapabilities
 
 PNG = b"\x89PNG\r\n\x1a\n not really, but bytes all the same"
 ENCODED = base64.b64encode(PNG).decode()
-SECRET = "sk-the-images-key"  # noqa: S105 - a fake the stub echoes back
+SECRET = "sk-the-images-key"
 
 
 @dataclass(frozen=True)
@@ -51,14 +52,12 @@ class ImageEndpoint:
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:
                 length = int(self.headers.get("Content-Length", 0))
-                endpoint.received.append(
-                    Received(
-                        path=self.path.removeprefix("/v1"),
-                        content_type=self.headers.get("Content-Type", ""),
-                        body=self.rfile.read(length),
-                        authorization=self.headers.get("Authorization", ""),
-                    )
-                )
+                endpoint.received.append(Received(
+                    path=self.path.removeprefix("/v1"),
+                    content_type=self.headers.get("Content-Type", ""),
+                    body=self.rfile.read(length),
+                    authorization=self.headers.get("Authorization", ""),
+                ))
                 body = json.dumps(endpoint.body).encode()
                 self.send_response(endpoint.status)
                 self.send_header("Content-Type", "application/json")

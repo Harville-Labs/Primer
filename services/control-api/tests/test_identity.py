@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-from primer_control.app import create_app
-from primer_control.config import Settings
 from primer_service.identity import LOCAL_SUBJECT
 from pydantic import ValidationError
+
+from primer_control.app import create_app
+from primer_control.config import Settings
 
 
 def test_disabled_auth_ignores_spoofed_header(disabled_client: TestClient) -> None:
