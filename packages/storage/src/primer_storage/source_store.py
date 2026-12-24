@@ -13,6 +13,7 @@ half-written source that ingestion could pick up.
 from __future__ import annotations
 
 import hashlib
+import logging
 from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
@@ -22,7 +23,9 @@ from uuid import uuid4
 
 from anyio import to_thread
 
-from primer_storage.backends import open_filesystem, probe
+from primer_storage.backends import STORAGE_ERRORS, open_filesystem, probe
+
+logger = logging.getLogger(__name__)
 
 PREFIX_BYTES = 8192
 
@@ -168,7 +171,10 @@ class SourceStore:
 
     async def check(self) -> bool:
         """Readiness: whether an upload could be written here right now."""
-        return await self._run(probe, self._fs, self._root)
+        try:
+            return await self._run(probe, self._fs, self._root)
+        except STORAGE_ERRORS:
+            return False
 
     def _key(self, *parts: str) -> str:
         return str(PurePosixPath(self._root, *parts))
@@ -180,7 +186,7 @@ class SourceStore:
     async def _discard(self, key: str) -> None:
         try:
             await self._run(self._fs.rm_file, key)
-        except Exception:
+        except STORAGE_ERRORS:
             return
 
     async def put(
@@ -268,6 +274,9 @@ class SourceStore:
     def remove(self, sha256: str) -> None:
         """Delete a stored object, and say nothing if it is already gone.
 
+        Any other storage failure is logged rather than raised: a worker
+        removing several objects must still get to the rest of them.
+
         Synchronous, like `download`: only cleanup workers call it, and they
         have no event loop to block. Callers must have confirmed that nothing
         references these bytes - this class cannot know, because the answer
@@ -275,5 +284,7 @@ class SourceStore:
         """
         try:
             self._fs.rm_file(self._key("sources", sha256))
-        except Exception:
+        except FileNotFoundError:
             return
+        except STORAGE_ERRORS:
+            logger.exception("could not delete the stored source %s", sha256)

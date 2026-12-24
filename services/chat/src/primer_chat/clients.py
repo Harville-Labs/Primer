@@ -75,7 +75,7 @@ class SearchRefused(SearchFailed):
 def _problem_of(response: httpx2.Response) -> dict[str, object]:
     try:
         body = response.json()
-    except Exception:
+    except ValueError:
         return {}
     return body if isinstance(body, dict) else {}
 

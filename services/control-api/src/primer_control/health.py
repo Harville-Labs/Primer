@@ -27,18 +27,16 @@ class DependencyRegistry:
         self._checks[name] = check
 
     async def evaluate(self) -> dict[str, bool]:
-        """Run every check, treating a raised exception as unready.
+        """Run every check.
 
-        A probe that blows up is information about the dependency, not about
-        the readiness endpoint, so it reports False instead of a 500.
+        A check answers False when its dependency is down. One that raises
+        has a bug, and is left to fail the readiness request with a 500,
+        which an orchestrator reads as unready too.
         """
         results: dict[str, bool] = {}
         for name, check in self._checks.items():
-            try:
-                outcome = check()
-                if inspect.isawaitable(outcome):
-                    outcome = await outcome
-                results[name] = bool(outcome)
-            except Exception:
-                results[name] = False
+            outcome = check()
+            if inspect.isawaitable(outcome):
+                outcome = await outcome
+            results[name] = bool(outcome)
         return results

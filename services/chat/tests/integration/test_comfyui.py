@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 import uvicorn
 from chat_support import ChatUser
-from fastapi import FastAPI, Request, WebSocket
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, Response
 from httpx2 import AsyncClient
 from primer_contracts.images import ImageCapabilities
@@ -103,7 +103,7 @@ class FakeComfy:
             try:
                 while True:
                     await websocket.receive_text()
-            except Exception:
+            except WebSocketDisconnect:
                 return
 
         @app.get("/history/{prompt_id}")

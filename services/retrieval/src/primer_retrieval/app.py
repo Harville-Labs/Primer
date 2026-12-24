@@ -19,6 +19,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from haystack.document_stores.types import DuplicatePolicy
+from haystack_integrations.document_stores.qdrant.document_store import QdrantStoreError
 from primer_contracts.errors import ErrorCode
 from primer_contracts.indexing import (
     DeleteRequest,
@@ -39,6 +40,7 @@ from primer_contracts.indexing import (
 )
 from primer_service.credentials import require_credential
 from primer_service.errors import ProblemError, problem_response
+from qdrant_client.http.exceptions import ApiException
 
 from primer_retrieval import __version__
 from primer_retrieval.breadth import Communities, library_wide
@@ -158,7 +160,7 @@ def ready(state: State) -> JSONResponse:
     """
     try:
         state.store.count_documents_by_filter(READINESS_FILTER)
-    except Exception:
+    except (QdrantStoreError, ApiException, ValueError):
         logger.exception("Readiness check failed: the document store is unreachable")
         return JSONResponse(status_code=503, content={"status": "unready"})
     return JSONResponse(status_code=200, content={"status": "ok"})

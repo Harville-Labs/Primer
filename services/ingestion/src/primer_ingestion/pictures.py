@@ -32,6 +32,10 @@ MIN_READABLE_PIXELS = 64
 PictureReader = Callable[[Any], list[str]]
 
 
+class UnreadablePicture(Exception):
+    """OCR could not make anything of one picture."""
+
+
 def build_picture_reader() -> PictureReader:
     """The OCR engine, built on first use.
 
@@ -40,13 +44,28 @@ def build_picture_reader() -> PictureReader:
     for that at import - the same reason `DocumentParser` builds its
     converter lazily.
     """
+    import cv2
     import numpy
     from rapidocr import RapidOCR
+    from rapidocr.ch_ppocr_det.utils import ResizeImgError as DetectorResizeError
+    from rapidocr.inference_engine.onnxruntime.main import ONNXRuntimeError
+    from rapidocr.main import RapidOCRError
+    from rapidocr.utils.process_img import ResizeImgError
 
     engine = RapidOCR()
 
     def read(image: Any) -> list[str]:
-        result = engine(numpy.array(image.convert("RGB")))
+        try:
+            result = engine(numpy.array(image.convert("RGB")))
+        except (
+            RapidOCRError,
+            ONNXRuntimeError,
+            ResizeImgError,
+            DetectorResizeError,
+            cv2.error,
+            OSError,
+        ) as error:
+            raise UnreadablePicture("the OCR engine could not read the picture") from error
         return [line for line in (getattr(result, "txts", None) or []) if line.strip()]
 
     return read
@@ -92,7 +111,7 @@ def read_pictures(
     for picture, image in readable_pictures(document, max_pictures=max_pictures):
         try:
             lines = read(image)
-        except Exception:
+        except UnreadablePicture:
             logger.warning("a picture could not be read", exc_info=True)
             continue
         if not lines:

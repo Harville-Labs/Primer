@@ -31,7 +31,7 @@ from primer_contracts.studio import (
     StudioProgress,
     StudioProvenance,
 )
-from primer_service.db import Database
+from primer_service.db import DATABASE_ERRORS, Database
 from primer_service.errors import ProblemError
 from primer_storage import StudioStore
 
@@ -158,6 +158,16 @@ async def finish(run: Run, error_code: str | None) -> None:
         await StudioRepository(session).finish_generation(run.generation_id, error_code=error_code)
 
 
+async def conclude(run: Run, emit: Callable[[StudioEvent], None], outcome: StudioEvent) -> None:
+    """Record how the generation ended, and emit it even if that cannot be recorded."""
+    try:
+        await finish(run, outcome.code if isinstance(outcome, StudioFailed) else None)
+    except DATABASE_ERRORS:
+        logger.exception("could not record the end of studio generation %s", run.generation_id)
+    finally:
+        emit(outcome)
+
+
 async def execute(run: Run, emit: Callable[[StudioEvent], None]) -> None:
     """Run the generation, emitting progress and then exactly one done or failed."""
     counter = iter(range(2**31))
@@ -179,18 +189,16 @@ async def execute(run: Run, emit: Callable[[StudioEvent], None]) -> None:
         outcome = failed_from(error, next(counter))
     except Exception:
         logger.exception("studio generation %s failed", run.generation_id)
-        outcome = StudioFailed(
+        crashed = StudioFailed(
             id=next(counter),
             code=ErrorCode.INTERNAL_ERROR.value,
             title="Something went wrong",
             detail="The images could not be stored. This is a bug in Primer.",
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
-    try:
-        await finish(run, outcome.code if isinstance(outcome, StudioFailed) else None)
-    except Exception:
-        logger.exception("could not record the end of studio generation %s", run.generation_id)
-    emit(outcome)
+        await conclude(run, emit, crashed)
+        raise
+    await conclude(run, emit, outcome)
 
 
 def start(runs: set[asyncio.Task[None]], run: Run) -> asyncio.Queue[StudioEvent]:

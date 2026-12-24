@@ -14,7 +14,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+import httpx2
 import pytest
+from pydantic import ValidationError
 
 from primer_retrieval.reranking import Reranked, Reranker, reorder
 
@@ -46,7 +48,7 @@ class Fake(Reranker):
     def rank(self, query: str, passages: list[str], keep: int) -> list[Reranked]:
         self.asked.append((query, len(passages)))
         if self.fail:
-            raise RuntimeError("the reranker went away")
+            raise httpx2.ConnectError("the reranker went away")
         return [Reranked(index=index, score=1.0) for index in self.order][:keep]
 
 
@@ -215,6 +217,18 @@ def test_a_tei_score_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
     assert [(r.index, round(r.score, 5)) for r in ranked] == [(1, 0.48), (0, 0.00004)]
 
 
+@pytest.mark.parametrize("body", [{"error": "no model"}, [{"index": 0}], "busy", None])
+def test_an_answer_that_is_no_ranking_falls_back(
+    monkeypatch: pytest.MonkeyPatch, body: Any
+) -> None:
+    from primer_retrieval import reranking
+
+    monkeypatch.setattr(reranking.httpx2, "post", Recorder(body))
+    found = hits("a", "b")
+
+    assert reorder(Reranker("http://rerank", "m", None, 5.0), "q", found, text_of, 2) == found
+
+
 def test_a_cohere_relevance_score_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
     """Cohere, vLLM and Jina wrap results and call the field something else."""
     ranked, _ = rank_with(monkeypatch, {"results": [{"index": 1, "relevance_score": 0.7}]})
@@ -229,7 +243,7 @@ def test_a_result_with_no_score_is_not_read_as_zero(monkeypatch: pytest.MonkeyPa
     because the indices are honoured, and a relevance floor then discards
     the whole result - with nothing anywhere saying why.
     """
-    with pytest.raises(KeyError):
+    with pytest.raises(ValidationError):
         rank_with(monkeypatch, [{"index": 0}])
 
 

@@ -61,8 +61,8 @@ export class ChatApi {
     let response: Response;
     try {
       response = await this.fetch(`${this.baseUrl}${path}`, init);
-    } catch {
-      throw new ApiError(CHAT_UNREACHABLE);
+    } catch (error) {
+      throw new ApiError(CHAT_UNREACHABLE, { cause: error });
     }
     if (!response.ok) {
       let problem: ProblemDetail;

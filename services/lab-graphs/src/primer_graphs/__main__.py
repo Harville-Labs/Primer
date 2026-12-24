@@ -1,9 +1,9 @@
 """Read a `GraphBuild` on stdin, write a `BuiltGraph` on stdout.
 
-Lab runs this once per graph and kills it at its time limit. Anything that
-goes wrong is written to stderr as one line and the exit status is 1; Lab
-logs that line and tells the user the build failed, so it is the message
-an operator reads.
+Lab runs this once per graph and kills it at its time limit. A request it
+cannot read is one line on stderr, a build that fails is a traceback, and
+either way the exit status is 1. Lab logs the end of stderr and tells the
+user the build failed, so the last line is the message an operator reads.
 """
 
 from __future__ import annotations
@@ -28,12 +28,7 @@ def main() -> int:
 
     from primer_graphs.build import build
 
-    try:
-        graph = build(request)
-    except Exception as error:
-        print(f"{type(error).__name__}: {error}", file=sys.stderr)
-        return 1
-    sys.stdout.write(graph.model_dump_json())
+    sys.stdout.write(build(request).model_dump_json())
     return 0
 
 

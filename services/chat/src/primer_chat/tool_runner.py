@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from haystack.tools import Tool
+from haystack.tools.errors import ToolInvocationError
 from primer_contracts.chat import ToolPhase
 
 from primer_chat.tool_config import ToolConfiguration
@@ -32,7 +33,10 @@ MAX_ARGUMENT_CHARS = 2000
 
 
 class ToolInvoker(Protocol):
-    """What the runner needs from Haystack's MCP toolset."""
+    """What the runner needs from Haystack's MCP toolset.
+
+    A call that fails raises `ToolInvocationError`.
+    """
 
     def invoke(self, tool_name: str, arguments: dict[str, Any]) -> str: ...
 
@@ -99,7 +103,7 @@ class ToolRunner:
         started = time.monotonic()
         try:
             output = self._invoker.invoke(request.tool_name, request.arguments)
-        except Exception:
+        except ToolInvocationError:
             logger.exception("tool call %s failed", request.id)
             return ToolOutcome(
                 phase=ToolPhase.FAILED,

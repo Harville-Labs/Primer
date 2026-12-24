@@ -40,7 +40,7 @@ from primer_chat.clients import (
 )
 from primer_chat.compaction import Compactor
 from primer_chat.config import Settings
-from primer_chat.failures import describe
+from primer_chat.failures import describe, is_endpoint_failure
 from primer_chat.generation import ChatGenerator, Endpoint, ToolExchange
 from primer_chat.interruption import Event, Relayed, abandon
 from primer_chat.models import Conversation
@@ -360,6 +360,8 @@ class Responder:
             )
             await session.commit()
             yield StreamError(id=next_id(), code=code, detail=detail)
+            if not is_endpoint_failure(error):
+                raise
             return
 
         completed = await repository.finish_message(

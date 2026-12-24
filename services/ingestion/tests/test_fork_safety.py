@@ -26,6 +26,7 @@ from pathlib import Path
 
 import fsspec
 import pytest
+from botocore.exceptions import BotoCoreError
 from celery.signals import worker_process_init
 from primer_contracts.ingestion import StageName
 from primer_storage import SourceStore
@@ -54,7 +55,7 @@ def use_inherited(store: SourceStore, results: multiprocessing.Queue[str]) -> No
     """Read through the store this child inherited, and report what happened."""
     try:
         store.download(ABSENT_SHA256, Path(os.devnull))
-    except Exception as error:
+    except (RuntimeError, OSError, BotoCoreError) as error:
         results.put(f"{type(error).__name__}: {error}")
     else:
         results.put("no error")

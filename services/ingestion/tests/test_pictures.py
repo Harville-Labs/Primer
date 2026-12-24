@@ -21,7 +21,7 @@ import pytest
 from docling_core.types.doc import DoclingDocument
 
 from primer_ingestion.parsing import build_converter
-from primer_ingestion.pictures import MIN_READABLE_PIXELS, read_pictures
+from primer_ingestion.pictures import MIN_READABLE_PIXELS, UnreadablePicture, read_pictures
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DECK_WITH_A_PICTURE = FIXTURES / "slides-with-a-picture.pptx"
@@ -101,7 +101,7 @@ def test_a_picture_that_cannot_be_read_does_not_fail_the_document() -> None:
     document = converted(DECK_WITH_A_PICTURE)
 
     def refuse(_: Any) -> list[str]:
-        raise RuntimeError("that is not an image")
+        raise UnreadablePicture("that is not an image")
 
     assert read_pictures(document, refuse, max_pictures=10) == 0
     assert texts_of(document) == ["Results"]

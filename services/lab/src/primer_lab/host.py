@@ -132,9 +132,9 @@ class ModelHost:
         self._task = asyncio.create_task(self._switch_to(reference))
 
     async def wait(self) -> None:
-        """Until the switch in progress has finished. For tests and shutdown."""
+        """Until the switch in progress has finished, however it went. For tests and shutdown."""
         if self._task is not None:
-            await self._task
+            await asyncio.wait([self._task])
 
     async def _switch_to(self, reference: HubModel | LocalModel) -> None:
         try:
@@ -155,25 +155,28 @@ class ModelHost:
                 "The model passed Lab's checks but could not be loaded. Its architecture may "
                 "not be one Lab can inspect yet.",
             )
+            raise
         else:
             self.switch = None
             resident = self.resident
             if resident is not None and resident.saes is not None:
-                await self._attach(
+                saes = self._attach(
                     resident,
                     resident.saes,
                     fetch_saes,
                     lambda saes: saes.labelled(self._labels.get(saes.repository)),
                     "The SAEs passed Lab's checks but could not be opened.",
                 )
+                await asyncio.wait([asyncio.create_task(saes)])
             if resident is not None and resident.transcoders is not None:
-                await self._attach(
+                transcoders = self._attach(
                     resident,
                     resident.transcoders,
                     fetch_transcoders,
                     lambda transcoders: transcoders,
                     "The transcoders passed Lab's checks but could not be read.",
                 )
+                await asyncio.wait([asyncio.create_task(transcoders)])
 
     async def _attach[Ready: SaeSet | TranscoderSet, Status: (SaeStatus, TranscoderStatus)](
         self,
@@ -187,7 +190,9 @@ class ModelHost:
 
         Part of the switch's task, so waiting for a switch waits for these
         too, but after the switch is reported done: the model answers runs
-        while they download. A failure here leaves the model as it is.
+        while they download. A failure here leaves the model as it is, and
+        a crash is raised in this attachment's own task, so the next one is
+        still fetched.
         """
         config = resident.loaded.text_config
         try:
@@ -204,6 +209,7 @@ class ModelHost:
         except Exception:
             logger.exception("attaching %s failed", attachment.status.repository)
             attachment.failed(unexpected)
+            raise
         else:
             attachment.attached(finish(ready))
 

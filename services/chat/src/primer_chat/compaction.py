@@ -26,6 +26,7 @@ import logging
 
 from primer_chat.budget import truncate_to_tokens
 from primer_chat.config import Settings
+from primer_chat.failures import ENDPOINT_FAILURES
 from primer_chat.generation import ChatGenerator
 from primer_chat.rag import SUMMARY_SYSTEM_PROMPT, HistoryTurn, build_summary_prompt
 from primer_chat.reasoning import Channel, Fragment
@@ -66,7 +67,7 @@ class Compactor:
                 )
                 if isinstance(fragment, Fragment) and fragment.channel is Channel.ANSWER
             ]).strip()
-        except Exception:
+        except* ENDPOINT_FAILURES:
             logger.exception("compaction failed; the dropped turns are forgotten")
             written = ""
 

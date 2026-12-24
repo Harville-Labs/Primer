@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from primer_chat.config import Settings
 from primer_chat.models import Provider
-from primer_chat.secrets import SecretBox
+from primer_chat.secrets import SecretBox, SecretsUnavailable, UndecryptableSecret
 
 DEPLOYMENT_NAMESPACE = uuid.UUID("3f1b0c7a-2d54-4f8e-9a61-0c5b7e2d9a44")
 
@@ -154,7 +154,7 @@ class ProviderStore:
         if row.api_key_sealed:
             try:
                 api_key = self._box.open(row.api_key_sealed)
-            except Exception as error:
+            except (SecretsUnavailable, UndecryptableSecret) as error:
                 key_error = str(error)
         return ResolvedProvider(
             id=row.id,

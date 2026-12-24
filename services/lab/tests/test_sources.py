@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from primer_contracts.lab_status import HubModel, LocalModel
 
@@ -170,3 +171,13 @@ def test_a_multimodal_architecture_with_no_text_only_class_is_fetched(
     (source / "config.json").write_text(json.dumps(config))
     resolved = resolve(settings_for(weights_dir), HubModel(repository=REPO), hub)
     assert resolved.architecture == "qwen2_5_vl"
+
+
+def test_a_hub_that_does_not_answer_is_said_to_be_the_hub(weights_dir, hub, monkeypatch):
+    def refused(*_: Any) -> None:
+        raise httpx.ConnectError("Connection refused")
+
+    monkeypatch.setattr(hub, "describe", refused)
+    with pytest.raises(ModelUnavailable, match="could not fetch someone/tiny-qwen") as raised:
+        resolve(settings_for(weights_dir), HubModel(repository=REPO), hub)
+    assert raised.value.retryable

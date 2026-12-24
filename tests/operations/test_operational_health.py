@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from haystack_integrations.document_stores.qdrant.document_store import QdrantStoreError
 from primer_control.app import create_app as control_app
 from primer_control.config import Settings as ControlSettings
 from primer_retrieval.app import create_app as retrieval_app
@@ -42,8 +43,8 @@ class ReachableDatabase(Database):
 
 
 class UnreachableStore:
-    def count_documents(self) -> int:
-        raise ConnectionError(f"could not connect using {SECRET_URL}")
+    def count_documents_by_filter(self, filters: object) -> int:
+        raise QdrantStoreError(f"could not connect using {SECRET_URL}")
 
 
 class ReachableStore:

@@ -18,6 +18,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import Request
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -26,6 +27,8 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from primer_service.durable import SESSION_STATE
+
+DATABASE_ERRORS = (SQLAlchemyError, OSError)
 
 
 def _with_driver(url: str, driver: str) -> str:
@@ -83,7 +86,7 @@ class Database:
         try:
             async with self.engine.connect() as connection:
                 await connection.execute(text("SELECT 1"))
-        except Exception:
+        except DATABASE_ERRORS:
             return False
         return True
 

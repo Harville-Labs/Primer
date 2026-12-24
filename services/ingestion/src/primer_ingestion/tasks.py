@@ -75,6 +75,9 @@ def execute_stage(
     Every early return is a normal outcome of at-least-once delivery. The
     caller acknowledges the message in all of them: re-running a stage the
     job has already passed is exactly what this protocol exists to prevent.
+
+    A stage that crashes is reported to Control under a sanitized code and
+    then raised as a `StageError`, so the bug fails the task as well.
     """
     response = control.claim(job_id, stage)
     if response.outcome is not ClaimOutcome.CLAIMED or response.claim is None:
@@ -86,14 +89,11 @@ def execute_stage(
         handler(claim)
     except StageError as error:
         return _report_failure(control, claim, error, retries_left=retries_left)
-    except Exception:
+    except Exception as error:
         logger.exception("job %s: %s stage raised", job_id, stage)
-        return _report_failure(
-            control,
-            claim,
-            StageError("stage_error", "The stage failed unexpectedly."),
-            retries_left=retries_left,
-        )
+        crash = StageError("stage_error", "The stage failed unexpectedly.")
+        _report_failure(control, claim, crash, retries_left=retries_left)
+        raise crash from error
 
     if not control.heartbeat(job_id, stage, claim.generation_id).applied:
         logger.info("job %s: claim on %s no longer holds; discarding result", job_id, stage)
@@ -117,7 +117,7 @@ def _after_activation(handler: StageHandler, claim: JobClaim) -> None:
         return
     try:
         follow_up(claim)
-    except Exception:
+    except StageError:
         logger.exception("job %s: could not retire superseded generations", claim.job_id)
 
 
@@ -163,25 +163,34 @@ def backoff_seconds(retries: int, settings: Settings) -> float:
     return base * (0.5 + secrets.randbelow(1000) / 2000)
 
 
+def _retry(task: Task, settings: Settings, error: StageError | None) -> Exception:
+    return task.retry(
+        exc=error,
+        countdown=backoff_seconds(task.request.retries, settings),
+        max_retries=settings.max_retries,
+    )
+
+
 def run_task(task: Task, stage: StageName, job_id: str) -> str:
     settings: Settings = task.app.conf.primer_settings
     retries_left = task.request.retries < settings.max_retries
 
     with ControlClient(settings) as control:
-        result = execute_stage(
-            stage,
-            UUID(job_id),
-            control=control,
-            handler=HANDLERS.get(stage, stage_unavailable),
-            retries_left=retries_left,
-        )
+        try:
+            result = execute_stage(
+                stage,
+                UUID(job_id),
+                control=control,
+                handler=HANDLERS.get(stage, stage_unavailable),
+                retries_left=retries_left,
+            )
+        except StageError as crash:
+            if not retries_left:
+                raise
+            raise _retry(task, settings, crash) from crash
 
     if result.retry:
-        raise task.retry(
-            exc=result.error,
-            countdown=backoff_seconds(task.request.retries, settings),
-            max_retries=settings.max_retries,
-        )
+        raise _retry(task, settings, result.error)
     return result.outcome.value
 
 

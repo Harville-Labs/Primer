@@ -20,12 +20,23 @@ from dataclasses import dataclass
 
 import httpx2
 from primer_contracts.chat import ChatModel, ChatModelList
+from pydantic import BaseModel
 
 from primer_chat.providers_store import ResolvedProvider
 
 logger = logging.getLogger(__name__)
 
 LISTING_TIMEOUT_SECONDS = 10.0
+
+
+class _ServedModel(BaseModel):
+    id: str | None = None
+
+
+class _Listing(BaseModel):
+    """The part of an OpenAI-compatible `/models` answer the picker needs."""
+
+    data: list[_ServedModel] = []
 
 
 @dataclass(frozen=True)
@@ -38,7 +49,7 @@ class ProviderModels:
 
 
 async def models_of(provider: ResolvedProvider) -> ProviderModels:
-    """Ask one provider what it serves. Never raises."""
+    """Ask one provider what it serves, or say why it did not answer."""
     if provider.key_error:
         return ProviderModels(provider, error=provider.key_error)
     try:
@@ -48,7 +59,7 @@ async def models_of(provider: ResolvedProvider) -> ProviderModels:
                 headers={"Authorization": f"Bearer {provider.api_key or 'none'}"},
             )
         response.raise_for_status()
-        served = tuple(entry["id"] for entry in response.json().get("data", []) if entry.get("id"))
+        listing = _Listing.model_validate_json(response.content)
     except httpx2.RequestError as error:
         logger.warning(
             "provider %s at %s could not be reached (%s)",
@@ -57,10 +68,11 @@ async def models_of(provider: ResolvedProvider) -> ProviderModels:
             type(error).__name__,
         )
         return ProviderModels(provider, error=f"{provider.base_url} could not be reached.")
-    except Exception:
+    except (httpx2.HTTPStatusError, httpx2.InvalidURL, ValueError):
         logger.warning("provider %s did not list models", provider.name, exc_info=True)
         return ProviderModels(provider, error=f"{provider.base_url} did not answer usefully.")
 
+    served = tuple(model.id for model in listing.data if model.id)
     if not served:
         return ProviderModels(provider, error=f"{provider.name} is serving no models.")
     return ProviderModels(provider, models=served)
