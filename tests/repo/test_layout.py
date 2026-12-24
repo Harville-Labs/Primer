@@ -24,7 +24,7 @@ def test_project_requires_python_3_13() -> None:
 
 def test_dev_group_provides_the_supported_toolchain() -> None:
     dev = " ".join(_root_pyproject()["dependency-groups"]["dev"])
-    for tool in ("ty", "ruff", "pytest"):
+    for tool in ("ty", "pytest"):
         assert tool in dev
 
 

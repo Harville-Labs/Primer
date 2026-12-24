@@ -13,8 +13,18 @@ permissions:
   contents: read
 
 jobs:
+  xfmt:
+    name: xfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: Harville-Labs/xfmt@v0.5.1
+        with:
+          args: --skip types --skip graph-types --skip web-types --skip chart
+
   python:
-    name: Python (lint, types, tests)
+    name: Python (types, tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -45,12 +55,6 @@ jobs:
 
       - name: Check the schemas are current
         run: git diff --exit-code -- schemas/
-
-      - name: Ruff lint
-        run: uv run ruff check .
-
-      - name: Ruff format
-        run: uv run ruff format --check .
 
       - name: Type check
         run: uv run ty check
@@ -107,7 +111,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   lab-graphs:
-    name: Lab graph builder (lint, types, tests)
+    name: Lab graph builder (types, tests)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -127,8 +131,6 @@ jobs:
       - name: Sync the builder
         run: uv sync --locked
 
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
       - run: uv run ty check
       - run: uv run pytest tests -q
 
@@ -357,7 +359,7 @@ jobs:
           docker buildx imagetools inspect "$(jq -r '.tags[0]' <<< "$DOCKER_METADATA_OUTPUT_JSON")"
 
   web:
-    name: Web (lint, types, tests)
+    name: Web (types, tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -377,9 +379,6 @@ jobs:
 
       - name: Check the API types are current
         run: git diff --exit-code -- apps/web/src/lib/api/generated
-
-      - name: Biome
-        run: pnpm check
 
       - name: Svelte type check
         run: pnpm -r --if-present check

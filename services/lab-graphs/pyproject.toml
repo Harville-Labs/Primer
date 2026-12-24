@@ -13,7 +13,6 @@ dependencies = [
 [dependency-groups]
 dev = [
   "pytest",
-  "ruff",
   "ty",
 ]
 
@@ -32,12 +31,6 @@ torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
-
-[tool.ruff]
-extend = "../../pyproject.toml"
-
-[tool.ruff.lint.extend-per-file-ignores]
-"tests/**" = ["S101", "S106"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
